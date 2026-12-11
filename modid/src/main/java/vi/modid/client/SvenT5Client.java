@@ -45,8 +45,8 @@ public final class SvenT5Client {
 
     private static void render(WorldRender.Frame fr) {
         if (!feature.isEnabled() || !tracker.active()) return;
-        // the boss itself, whenever it's out (phases 1 and 3); never while it's inside a chief
-        if (feature.showBoss.get() && tracker.phase() != Phase.TWO && tracker.bossTag() != null && !tracker.bossTag().isRemoved()) {
+        // the boss itself whenever it's out; never while it's inside a chief
+        if (feature.showBoss.get() && !tracker.bossHidden() && tracker.bossTag() != null && !tracker.bossTag().isRemoved()) {
             var body = tracker.bossBody();
             Vec3 tp = tracker.bossTag().position();
             AABB b = body != null ? body.getBoundingBox().inflate(0.25)
@@ -57,8 +57,7 @@ public final class SvenT5Client {
             if (feature.tracer.get() && tracker.target() == null) tracer(fr, top.add(0, -0.6, 0), AQUA);
         }
 
-        Chief t = tracker.target();
-        if (tracker.phase() == Phase.THREE) t = null; // after the leap: only the boss
+        Chief t = tracker.target(); // null whenever Sven is out (except phase 1's "floating towards")
         for (Pup p : tracker.pups().values()) {
             boolean isTarget = p.type() == t;
             if (!isTarget) continue;
