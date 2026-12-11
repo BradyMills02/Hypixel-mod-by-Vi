@@ -10,7 +10,9 @@ import vi.modid.core.Setting;
  *
  * Phase 1: the chief the boss is floating towards.
  * Phase 2: the chief Sven possessed, from its tells (Ranger jumps, Explosive teleports,
- *          Warrior runs ~1.5x faster, orange blocks / glued-to-you = Howling).
+ *          Warrior runs ~1.5x faster, orange blocks / glued-to-you = Howling). Sven gets forced out
+ *          and possesses a new chief several times, so each possession is worked out again, and the
+ *          most recent strong tell always wins. Sven itself is outlined whenever it's out.
  * Phase 3: reminds you which attack pattern Sven copied.
  */
 public class SvenT5Feature extends Feature {
