@@ -55,6 +55,8 @@ public final class SvenT5Tracker {
         String strongWhy = "", weakWhy = "";
         double jumpBaseY = Double.NaN, jumpApexY; // a jump only counts once it comes back down (not a step up)
         int jumpStartTick;
+        double speedEma;        // smoothed blocks/second (~1.5 s), to compare Warrior with Explosive
+        final ArrayDeque<Integer> leapTicks = new ArrayDeque<>(); // Warrior: recent leaps at you
         Pup(Chief type) { this.type = type; }
         public Vec3 pos() { return body != null ? body.position() : tag.position().add(0, -1.5, 0); }
         public AABB box() {
@@ -234,10 +236,16 @@ public final class SvenT5Tracker {
         else if (byHp == null && phase == Phase.ONE && hidden) phase = Phase.TWO; // no HP: first possession
         if (phase != old) onPhaseChange(old, mc);
 
-        // ---- 5. decide ----
+        // ---- 5. fight-wide tells (Howling's pits) ----
+        if (phase != Phase.THREE || frac < 0) detectHowlingPits(mc, me);
+
+        // ---- 6. decide ----
+        // The possessed-only behaviours (from the chiefs' own descriptions) are checked all fight, so the
+        // possessed pup gets outlined even if we can't see Sven hide or read its HP.
         target = null; confirmed = false; reason = "";
+        boolean tellsOnly = !everHidden && f.phase2.get() && freshTell() != null;
         if (phase == Phase.THREE && frac >= 0) { if (possessed != null) reason = tip(possessed); } // after the leap: boss only
-        else if (hidden || phase == Phase.TWO && !everHidden) { if (f.phase2.get()) decidePossessed(mc, me); } // (never seen it hide: fall back to tells)
+        else if (hidden || tellsOnly || phase == Phase.TWO && !everHidden) { if (f.phase2.get()) decidePossessed(mc, me); }
         else if (phase == Phase.ONE && f.phase1.get()) decidePhase1();
         else if (everHidden) reason = "Sven is out - hit it";
 
@@ -246,6 +254,8 @@ public final class SvenT5Tracker {
 
     private static final int HIDE_DEBOUNCE = 10;          // ticks out of sight before it counts as "inside a chief"
     private static final int WEAK_TELL_TICKS = 5 * 20;    // weak tells only count while they're recent
+    private static final int STRONG_FRESH_TICKS = 8 * 20; // without a seen possession start, strong tells expire
+                                                          // (possessed chiefs repeat them every 2-5 s)
 
     // ---------------- per-chief signals ----------------
 
@@ -292,6 +302,23 @@ public final class SvenT5Tracker {
             Vec3 a = t[n - 21];
             p.lastSpeed = Math.hypot(now.x - a.x, now.z - a.z);
             p.maxAvgSpeed = Math.max(p.maxAvgSpeed, p.lastSpeed);
+            p.speedEma = p.speedEma * 0.97 + p.lastSpeed * 0.03;
+        }
+        // Warrior possessed: "every 3-5s, leaps towards you 3 times". A leap = rose over 0.7 blocks within
+        // 8 ticks while closing in on you by 2+ blocks. Two leaps within 4 s count (one could be a terrain hop).
+        if (p.type == Chief.WARRIOR && n >= 9) {
+            Vec3 a = t[n - 9];
+            double minY = Double.MAX_VALUE;
+            for (int i = n - 9; i < n; i++) minY = Math.min(minY, t[i].y);
+            double closed = a.distanceTo(me.position()) - now.distanceTo(me.position());
+            boolean leap = now.y - minY > 0.7 && closed > 2.0;
+            if (leap && (p.leapTicks.isEmpty() || ticks - p.leapTicks.peekLast() > 10)) {
+                p.leapTicks.addLast(ticks);
+                if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] WARRIOR leap? rose {} closed {}",
+                        String.format(Locale.ROOT, "%.1f", now.y - minY), String.format(Locale.ROOT, "%.1f", closed));
+            }
+            while (!p.leapTicks.isEmpty() && ticks - p.leapTicks.peekFirst() > 80) p.leapTicks.removeFirst();
+            if (p.leapTicks.size() >= 2 && ticks - p.strongTick > 10) strongTell(p, "Warrior leaped at you");
         }
         // glued: stays within 3 blocks of you
         double dist = now.distanceTo(me.position());
@@ -300,6 +327,12 @@ public final class SvenT5Tracker {
 
         if (p.type == Chief.WARRIOR && f.warriorNormal.get() > 0 && p.lastSpeed > f.warriorNormal.get() * f.warriorFactor.get())
             weakTell(p, String.format(Locale.ROOT, "Warrior is fast (%.1f b/s)", p.lastSpeed));
+        // Warrior and Explosive both just circle you when normal, so a possessed Warrior (+50% speed)
+        // shows up as running clearly faster than Explosive, no learning needed.
+        Pup ex = pups.get(Chief.EXPLOSIVE);
+        if (p.type == Chief.WARRIOR && ex != null && ex.seenTicks > 40 && p.seenTicks > 40 && ex.speedEma > 1.0
+                && p.speedEma > ex.speedEma * f.warriorFactor.get() && ticks - ex.strongTick > STRONG_FRESH_TICKS)
+            weakTell(p, String.format(Locale.ROOT, "Warrior faster than Explosive (%.1f vs %.1f b/s)", p.speedEma, ex.speedEma));
         if (p.type == Chief.HOWLING && p.gluedTicks > f.gluedTime.get() * 20) weakTell(p, "Howling is glued to you");
     }
 
@@ -314,7 +347,7 @@ public final class SvenT5Tracker {
         everHidden = true; rounds++;
         roundStart = ticks;
         possessed = null; announced = null; lastOrange = Set.of(); prevOrange = null;
-        for (Pup p : pups.values()) { p.maxAvgSpeed = 0; p.nearTicks = 0; p.gluedTicks = 0; p.jumpBaseY = Double.NaN; }
+        for (Pup p : pups.values()) { p.maxAvgSpeed = 0; p.nearTicks = 0; p.gluedTicks = 0; p.jumpBaseY = Double.NaN; p.leapTicks.clear(); }
         // If we saw Sven right next to one chief as it vanished, it went into that one.
         if (bossLastPos != null) {
             Pup into = null; double best = 2.5;
@@ -361,12 +394,7 @@ public final class SvenT5Tracker {
      */
     private void decidePossessed(Minecraft mc, Player me) {
         Pup howling = pups.get(Chief.HOWLING);
-        if (howling != null && orangeBlocksAppeared(mc, me) && ticks - howling.strongTick > 20)
-            strongTell(howling, "orange blocks appeared");
-
-        Pup best = null;
-        for (Pup p : pups.values())
-            if (p.strongTick >= roundStart && p.strongTick >= 0 && (best == null || p.strongTick > best.strongTick)) best = p;
+        Pup best = freshTell();
         String why = best != null ? best.strongWhy : null;
         if (best == null) {
             for (Pup p : pups.values())
@@ -393,6 +421,35 @@ public final class SvenT5Tracker {
             reason = "Walk up to Ranger (south) - if it jumps away, it's possessed";
         } else {
             reason = "Watching Warrior speed / Explosive teleports...";
+        }
+    }
+
+    /** The chief with the most recent strong tell that still counts (whole possession if we saw it start). */
+    private Pup freshTell() {
+        Pup best = null;
+        for (Pup p : pups.values()) {
+            if (p.strongTick < 0 || p.strongTick < roundStart) continue;
+            if (!hidden && ticks - p.strongTick > STRONG_FRESH_TICKS) continue;
+            if (best == null || p.strongTick > best.strongTick) best = p;
+        }
+        return best;
+    }
+
+    /** Howling possessed: pits around it (orange blocks) that turn into Evoker Fangs 2 s later. */
+    private void detectHowlingPits(Minecraft mc, Player me) {
+        Pup howling = pups.get(Chief.HOWLING);
+        if (howling == null) return;
+        if (orangeBlocksAppeared(mc, me) && ticks - howling.strongTick > 20) strongTell(howling, "orange blocks appeared");
+        if (ticks % 5 != 0) return;
+        Vec3 hp = howling.pos();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!"evoker_fangs".equals(EntityType.getKey(e.getType()).getPath())) continue;
+            if (e.position().distanceToSqr(hp) > 9 * 9 && e.distanceToSqr(me) > 6 * 6) continue;
+            if (ticks - howling.strongTick > 20) {
+                strongTell(howling, "Evoker Fangs appeared");
+                if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] evoker fangs near Howling/you");
+            }
+            break;
         }
     }
 
