@@ -6,6 +6,7 @@ import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.fishing.FishingFeature;
+import vi.modid.fishing.HookTimerFeature;
 import vi.modid.foraging.ForagingFeature;
 import vi.modid.misc.RareDropAnimationFeature;
 import vi.modid.hud.ModSettingsFeature;
@@ -33,6 +34,7 @@ public final class Features {
     public static ChocolateShopFeature CHOCOLATE_SHOP;
     public static SvenT5Feature SVEN_T5;
     public static FishingFeature FISHING;
+    public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
     public static RareDropAnimationFeature RARE_DROPS;
 
@@ -46,6 +48,7 @@ public final class Features {
                 .add(new Setting.Slider("scale", "HUD Scale", 1.0, 0.5, 2.0, 0.1));
 
         FISHING = FeatureRegistry.register(new FishingFeature());
+        HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
 
         FeatureRegistry.register(new Feature("sea_creature_alert", "Sea Creature Alert",
                 "(placeholder) Alerts you when a sea creature spawns.", Category.FISHING))

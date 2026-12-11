@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "modid",
+  "id": "modbyvi",
   "version": "${version}",
   "name": "Mod by Vi",
   "description": "All-in-one Hypixel SkyBlock QoL mod with a tabbed settings UI.",

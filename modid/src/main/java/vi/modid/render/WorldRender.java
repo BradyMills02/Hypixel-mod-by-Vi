@@ -45,9 +45,9 @@ public final class WorldRender {
     public static void init() {
         linesEspPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
                 .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-                .withLocation("modid/lines_esp")
+                .withLocation("modbyvi/lines_esp")
                 .build());
-        linesEsp = RenderType.create("modid_lines_esp", RenderSetup.builder(linesEspPipeline)
+        linesEsp = RenderType.create("modbyvi_lines_esp", RenderSetup.builder(linesEspPipeline)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
                 .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                 .createRenderSetup());
