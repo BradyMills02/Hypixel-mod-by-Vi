@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class SkyHubClient implements ClientModInitializer {
-    public static final String MOD_ID = "modid";
+    public static final String MOD_ID = "modbyvi";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static KeyMapping openMenuKey;
@@ -52,7 +52,7 @@ public class SkyHubClient implements ClientModInitializer {
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         openMenuKey = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.modid.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
+                new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openMenuKey.consumeClick()) {

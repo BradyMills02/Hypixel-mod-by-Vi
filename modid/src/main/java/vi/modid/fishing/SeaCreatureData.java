@@ -26,7 +26,7 @@ import java.util.Map;
 
 /**
  * Every sea creature with the chat line Hypixel shows when you catch it.
- * Data: SeaCreatures.json from SkyHanni-REPO (MIT, see assets/modid/fishing/SKYHANNI_REPO_LICENSE.txt).
+ * Data: SeaCreatures.json from SkyHanni-REPO (MIT, see assets/modbyvi/fishing/SKYHANNI_REPO_LICENSE.txt).
  * A copy ships in the jar; a fresh one is downloaded at most once a day into config/skyhub_fishing/.
  */
 public final class SeaCreatureData {
@@ -60,7 +60,7 @@ public final class SeaCreatureData {
         } catch (Exception e) {
             LOGGER.warn("Bad {}, using the built-in sea creature list", file, e);
         }
-        try (InputStream in = SeaCreatureData.class.getResourceAsStream("/assets/modid/fishing/SeaCreatures.json")) {
+        try (InputStream in = SeaCreatureData.class.getResourceAsStream("/assets/modbyvi/fishing/SeaCreatures.json")) {
             if (in == null) throw new IllegalStateException("missing SeaCreatures.json");
             load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (Exception e) {

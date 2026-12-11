@@ -1,7 +1,7 @@
 # Mod by Vi
 
-Client-side Fabric mod for **Hypixel SkyBlock** on **Minecraft 26.2** (Java 25). Mod id `modid`,
-package `vi.modid`, display name "Mod by Vi". Owner tests it in a Modrinth launcher profile
+Client-side Fabric mod for **Hypixel SkyBlock** on **Minecraft 26.2** (Java 25). Mod id `modbyvi`,
+package `vi.modid` (kept from the template on purpose), display name "Mod by Vi". Owner tests it in a Modrinth launcher profile
 ("Skyblock Enhanced") alongside IQ Addons, Devonian and Hypixel Mod API.
 
 ## Layout
@@ -21,7 +21,7 @@ modid/
     render/        WorldRender (waypoints, lines)
   src/main/resources/
     fabric.mod.json
-    assets/modid/  lang, data json (mining_items.json, shard and sea-creature data + their MIT licence files)
+    assets/modbyvi/  lang, data json (mining_items.json, shard and sea-creature data + their MIT licence files)
   README_SETUP.md  user-facing notes per feature, debug toggles, config file names
 ```
 
@@ -33,7 +33,7 @@ Config files are written to the game's `config/skyhub_*.json`.
 
 - Windows (owner): `cd modid` then `gradlew.bat build`
 - Linux/CI: `cd modid && ./gradlew build`
-- Output: `modid/build/libs/modid-<version>.jar` (ignore `-sources.jar`). Version is `mod_version` in gradle.properties.
+- Output: `modid/build/libs/modbyvi-<version>.jar` (ignore `-sources.jar`). Version is `mod_version` in gradle.properties.
 - GitHub Actions (`.github/workflows/build.yml`) builds every push and PR and uploads the jar as an artifact,
   so the owner can download it from the Actions tab instead of building locally.
 - There are no automated tests yet; a green `build` (compile) is the check. Real testing is in-game on Hypixel.
@@ -49,7 +49,7 @@ Config files are written to the game's `config/skyhub_*.json`.
 - Stay within Hypixel's rules: display and tracking only. No automation of player actions (no auto-click,
   auto-reparty, auto-kick, macros) and nothing that gives an unfair combat advantage.
 - Respect other mods' licences. Only reuse code or data under a compatible licence and ship its licence file
-  (see `assets/modid/**/..._LICENSE.txt`). Ideas from other mods are fine; copied code is not unless licensed.
+  (see `assets/modbyvi/**/..._LICENSE.txt`). Ideas from other mods are fine; copied code is not unless licensed.
 - Trackers must not count things that are not real drops (e.g. taking off armour or a Tiki Mask, moving items
   between inventory and storage). Guard against this whenever adding a tracker.
 - Hypixel chat/tooltip wording is often unconfirmed. Add a debug-log toggle for new parsers so the owner can send

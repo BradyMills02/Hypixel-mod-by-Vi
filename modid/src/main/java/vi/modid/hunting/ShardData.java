@@ -198,7 +198,7 @@ public final class ShardData {
     }
 
     private static InputStream resource(String name) {
-        InputStream in = ShardData.class.getResourceAsStream("/assets/modid/hunting/" + name);
+        InputStream in = ShardData.class.getResourceAsStream("/assets/modbyvi/hunting/" + name);
         if (in == null) throw new IllegalStateException("missing resource " + name);
         return in;
     }

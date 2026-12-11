@@ -19,7 +19,7 @@ import java.util.*;
  */
 public final class ItemDatabase {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    private static final String RESOURCE = "/assets/modid/mining_items.json";
+    private static final String RESOURCE = "/assets/modbyvi/mining_items.json";
     private static final String[] GEMS = {"Ruby", "Amber", "Sapphire", "Jade", "Amethyst", "Topaz",
             "Jasper", "Opal", "Onyx", "Aquamarine", "Citrine", "Peridot"};
 

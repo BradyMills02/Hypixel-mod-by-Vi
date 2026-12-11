@@ -7,10 +7,14 @@
    - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
    - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)
 3. Open this folder in IntelliJ (File > Open), let Gradle sync.
-4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modid-0.1.0.jar`
+4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modbyvi-0.1.0.jar`
    (ignore the -sources jar).
 5. Put the jar in your Modrinth instance's mods folder (instance > Folders > Mods).
 6. In game press Right Shift to open the menu (rebindable in Controls).
+
+**Mod id is now `modbyvi`** (it was the template's `modid`). When you update, delete the old `modid-*.jar` from the
+mods folder, or both copies load. Your settings and trackers are kept (they live in `config/skyhub*.json`). If you had
+changed the menu key, set it again in Controls.
 
 If the build fails, paste me the errors. The most likely spots are in
 `SkyHubClient.java` (keybind API) and `SkyHubScreen.java` (rendering/mouse API).
@@ -106,7 +110,7 @@ hunting or buying to refresh. Fix one by hand with `/vishards set <count> <shard
 - Shard tooltips anywhere show Have / Missing / Bazaar cost to max (toggle in the settings).
 
 Data: shards, fusion recipes and default hunting rates come from SkyShards (github.com/Campionnn/skyshards,
-MIT licence - see assets/modid/hunting/SKYSHARDS_LICENSE.txt). A copy ships in the jar and a fresh one downloads
+MIT licence - see assets/modbyvi/hunting/SKYSHARDS_LICENSE.txt). A copy ships in the jar and a fresh one downloads
 from GitHub once a day into `config/skyhub_hunting/`. The default rates assume max gear; put your own in
 `config/skyhub_hunting/my_rates.json` ("Grove": 120 = 120 shards/hour) and press Reload.
 
@@ -152,7 +156,7 @@ The same choices are in the feature settings.
   with "1 per N casts" for each creature and the full loot list.
 - Bait: read from the bait in your last hotbar slot ("Bait Remaining: N") or bait stacks; a drop right after a cast
   counts as used.
-- Sea creature list: from SkyHanni-REPO (MIT, see `assets/modid/fishing/SKYHANNI_REPO_LICENSE.txt`); refreshed from
+- Sea creature list: from SkyHanni-REPO (MIT, see `assets/modbyvi/fishing/SKYHANNI_REPO_LICENSE.txt`); refreshed from
   GitHub once a day into `config/skyhub_fishing/`.
 
 **Foraging Tracker**: separate piles for **Galatea**, **Torrhus Canyon** and **The Park** (toggle each), session and
