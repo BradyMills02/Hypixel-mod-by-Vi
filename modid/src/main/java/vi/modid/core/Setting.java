@@ -1,0 +1,114 @@
+package vi.modid.core;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
+
+import java.util.List;
+
+/** A single configurable value belonging to a Feature. */
+public abstract class Setting<T> {
+    private final String id;
+    private final String name;
+    protected T value;
+    private Group group; // null = always shown; otherwise only while that dropdown is open
+
+    protected Setting(String id, String name, T defaultValue) {
+        this.id = id;
+        this.name = name;
+        this.value = defaultValue;
+    }
+
+    public String id() { return id; }
+    public String name() { return name; }
+    public T get() { return value; }
+    public void set(T v) { this.value = v; }
+
+    /** Put this setting inside a dropdown group (hidden until the group is opened). */
+    public void setGroup(Group g) { this.group = g; }
+    public Group group() { return group; }
+    public boolean visible() { return group == null || group.get(); }
+
+    /** Buttons return false so they aren't written to the config file. */
+    public boolean persistent() { return true; }
+
+    public abstract JsonElement toJson();
+    public abstract void fromJson(JsonElement e);
+
+    public static final class Bool extends Setting<Boolean> {
+        public Bool(String id, String name, boolean def) { super(id, name, def); }
+        public void toggle() { value = !value; }
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) { value = e.getAsBoolean(); }
+    }
+
+    public static final class Slider extends Setting<Double> {
+        private final double min, max, step;
+
+        public Slider(String id, String name, double def, double min, double max, double step) {
+            super(id, name, def);
+            this.min = min; this.max = max; this.step = step;
+        }
+
+        public double fraction() { return (value - min) / (max - min); }
+
+        public void setFromFraction(double t) {
+            double v = min + Math.max(0, Math.min(1, t)) * (max - min);
+            if (step > 0) v = Math.round((v - min) / step) * step + min;
+            value = Math.max(min, Math.min(max, v));
+        }
+
+        public String display() {
+            return step >= 1 ? String.valueOf(Math.round(value)) : String.format("%.2f", value);
+        }
+
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) {
+            value = Math.max(min, Math.min(max, e.getAsDouble()));
+        }
+    }
+
+    public static final class Choice extends Setting<String> {
+        private final List<String> options;
+
+        public Choice(String id, String name, List<String> options, String def) {
+            super(id, name, def);
+            this.options = options;
+        }
+
+        public void cycle() {
+            int i = options.indexOf(value);
+            value = options.get((i + 1) % options.size());
+        }
+
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) {
+            String s = e.getAsString();
+            if (options.contains(s)) value = s;
+        }
+    }
+
+    /** A dropdown header: click it to show or hide the settings put in it with setGroup. Starts closed. */
+    public static final class Group extends Setting<Boolean> {
+        public Group(String id, String name) { super(id, name, false); }
+        public void toggle() { value = !value; }
+        @Override public boolean persistent() { return false; }
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) {}
+    }
+
+    /** A button that runs something when clicked (e.g. "Reset session"). */
+    public static final class Action extends Setting<String> {
+        private final Runnable action;
+
+        public Action(String id, String name, String buttonLabel, Runnable action) {
+            super(id, name, buttonLabel);
+            this.action = action;
+        }
+
+        public void run() { action.run(); }
+
+        @Override public boolean persistent() { return false; }
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) {}
+    }
+}

@@ -1,0 +1,58 @@
+package vi.modid.mining;
+
+import vi.modid.core.Category;
+import vi.modid.core.Feature;
+import vi.modid.core.Setting;
+
+import java.nio.file.Path;
+import java.util.List;
+
+public class MiningProfitFeature extends Feature {
+    private final ItemDatabase db = new ItemDatabase();
+    private final MiningSession session = new MiningSession(db);
+    private final BazaarPrices prices = new BazaarPrices();
+
+    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
+            List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+    public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
+    public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
+    public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));
+    public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "HUD X (%)", 1, 0, 100, 1));
+    public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 30, 0, 100, 1));
+    public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "HUD Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Action refreshPrices = add(new Setting.Action("refresh_prices", "Bazaar Prices", "Refresh Now", this::refreshPrices));
+    public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Sack Messages (debug)", false));
+    public final Setting.Action reset = add(new Setting.Action("reset", "Session", "Reset", this::resetSession));
+
+    public MiningProfitFeature() {
+        super("mining_profit", "Mining Profit Tracker",
+                "Tracks sack pickups, compacts them, shows profit per hour.", Category.MINING);
+    }
+
+    public void init(Path configDir) { db.loadDefaults(configDir); }
+
+    public void resetSession() { session.reset(); }
+
+    public void onSackItems(List<SackParser.Entry> items) {
+        long now = System.currentTimeMillis();
+        for (SackParser.Entry e : items) session.addItem(e.name(), e.amount(), now);
+    }
+
+    private long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
+
+    public void tick() {
+        if (!isEnabled()) return;
+        prices.tick();
+        session.tick(System.currentTimeMillis(), pauseMs());
+    }
+
+    public MiningSession.Snapshot snapshot() {
+        return session.snapshot(prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
+                System.currentTimeMillis(), pauseMs());
+    }
+
+    public boolean pricesLoaded() { return prices.isLoaded(); }
+    public String priceStatus() { return prices.status(); }
+    public void refreshPrices() { prices.refreshNow(); }
+    public boolean sellOffer() { return "Sell Offer".equals(priceMode.get()); }
+}

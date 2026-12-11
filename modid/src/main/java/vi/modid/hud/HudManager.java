@@ -1,0 +1,108 @@
+package vi.modid.hud;
+
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import vi.modid.client.SkyHubClient;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Draws every registered HudWidget at its saved position/scale. One HUD layer for the whole mod. */
+public final class HudManager {
+    private static final List<HudWidget> WIDGETS = new ArrayList<>();
+    private static ModSettingsFeature settings;
+    private static boolean interactiveFrame;
+
+    private HudManager() {}
+
+    public static void init(ModSettingsFeature s) {
+        settings = s;
+        HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath(SkyHubClient.MOD_ID, "hud"), HudManager::renderHud);
+
+        // Interactive widgets are drawn on top of any inventory / chest screen, where they can be clicked.
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (!(screen instanceof AbstractContainerScreen<?>)) return;
+            ScreenEvents.afterExtract(screen).register((scr, g, mx, my, delta) -> renderInteractive(g));
+            ScreenMouseEvents.allowMouseClick(screen).register((scr, ev) -> !click(ev.x(), ev.y(), ev.button()));
+        });
+    }
+
+    /** True while widgets are being drawn on top of an open inventory (panels draw their switches as buttons). */
+    public static boolean interactiveFrame() { return interactiveFrame; }
+
+    private static void renderInteractive(GuiGraphicsExtractor g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        interactiveFrame = true;
+        try { renderSet(g, false, true); }
+        finally { interactiveFrame = false; }
+    }
+
+    /** Routes a click on an open inventory to the widget under the mouse. True = handled (inventory doesn't see it). */
+    private static boolean click(double mx, double my, int button) {
+        for (int i = WIDGETS.size() - 1; i >= 0; i--) {
+            HudWidget w = WIDGETS.get(i);
+            if (!w.interactive || w.lastContent == null || !w.active.getAsBoolean()) continue;
+            if (mx < w.bx || mx >= w.bx + w.bw || my < w.by || my >= w.by + w.bh) continue;
+            if (w.lastContent.click((mx - w.bx) / w.drawScale, (my - w.by) / w.drawScale, button)) return true;
+        }
+        return false;
+    }
+
+    public static void register(HudWidget w) { WIDGETS.add(w); }
+    public static List<HudWidget> widgets() { return WIDGETS; }
+
+    public static void resetAll() { for (HudWidget w : WIDGETS) w.resetToDefault(); }
+
+    private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return; // editor draws its own copy
+        // with an inventory open, interactive widgets are drawn later on top of it instead
+        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> ? Boolean.FALSE : null);
+    }
+
+    /** editing=true draws every widget (with sample data) and records bounds for dragging. */
+    public static void renderAll(GuiGraphicsExtractor g, boolean editing) { renderSet(g, editing, null); }
+
+    /** onlyInteractive: null = every widget, TRUE = only interactive ones, FALSE = only non-interactive ones. */
+    private static void renderSet(GuiGraphicsExtractor g, boolean editing, Boolean onlyInteractive) {
+        Minecraft mc = Minecraft.getInstance();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+        double global = settings == null ? 1.0 : settings.hudScale.get();
+        for (HudWidget wd : WIDGETS) {
+            if (!editing && !wd.active.getAsBoolean()) continue;
+            if (onlyInteractive != null && wd.interactive != onlyInteractive) continue;
+            HudWidget.Content c = wd.content.apply(editing);
+            wd.lastContent = c;
+            if (c == null) continue;
+            float s = (float) (global * wd.scale.get());
+            int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
+            int px = (int) Math.max(0, (sw - w) * wd.x.get() / 100.0);
+            int py = (int) Math.max(0, (sh - h) * wd.y.get() / 100.0);
+            wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
+
+            g.pose().pushMatrix();
+            g.pose().translate((float) px, (float) py);
+            g.pose().scale(s, s);
+            c.draw(g);
+            g.pose().popMatrix();
+        }
+    }
+
+    /** Moves a widget so its top-left corner is at (px,py) screen pixels. */
+    static void moveTo(HudWidget wd, int px, int py) {
+        Minecraft mc = Minecraft.getInstance();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+        double freeX = Math.max(1, sw - wd.bw), freeY = Math.max(1, sh - wd.bh);
+        wd.x.set(Math.max(0, Math.min(100, px * 100.0 / freeX)));
+        wd.y.set(Math.max(0, Math.min(100, py * 100.0 / freeY)));
+    }
+}

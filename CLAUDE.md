@@ -1,0 +1,62 @@
+# Mod by Vi
+
+Client-side Fabric mod for **Hypixel SkyBlock** on **Minecraft 26.2** (Java 25). Mod id `modid`,
+package `vi.modid`, display name "Mod by Vi". Owner tests it in a Modrinth launcher profile
+("Skyblock Enhanced") alongside IQ Addons, Devonian and Hypixel Mod API.
+
+## Layout
+
+The Gradle project is in `modid/`, not the repo root. Run every Gradle command from there.
+
+```
+modid/
+  build.gradle, gradle.properties   versions: MC 26.2, Loom 1.17-SNAPSHOT, loader 0.19.3, Fabric API 0.154.0+26.2
+  src/main/java/vi/modid/
+    client/        entrypoint SkyHubClient (keybind Right Shift opens the menu), per-feature *Client and *Hud classes
+    client/gui/    screens: SkyHubScreen (tabbed menu), FishingStatsScreen, ShardPlannerScreen, CrownSourcesScreen
+    core/          Category (sidebar tabs), Feature, FeatureRegistry, Features (registers everything), Setting, ConfigManager
+    hud/           HudManager / HudWidget / Panel, HudEditorScreen (drag + scroll to resize)
+    skyblock/      shared helpers: ItemFeed, ItemPricer, SkyBlockLocation, Text
+    mining/ diana/ fishing/ foraging/ hunting/ chocolate/ crystalhollows/ slayer/ misc/   one package per feature area
+    render/        WorldRender (waypoints, lines)
+  src/main/resources/
+    fabric.mod.json
+    assets/modid/  lang, data json (mining_items.json, shard and sea-creature data + their MIT licence files)
+  README_SETUP.md  user-facing notes per feature, debug toggles, config file names
+```
+
+New features: add a `Feature` in its area package, register it in `core/Features.java` under the right
+`Category`, and register any HUD with `HudManager.register(new HudWidget(...))` so it shows in Edit HUD.
+Config files are written to the game's `config/skyhub_*.json`.
+
+## Build
+
+- Windows (owner): `cd modid` then `gradlew.bat build`
+- Linux/CI: `cd modid && ./gradlew build`
+- Output: `modid/build/libs/modid-<version>.jar` (ignore `-sources.jar`). Version is `mod_version` in gradle.properties.
+- GitHub Actions (`.github/workflows/build.yml`) builds every push and PR and uploads the jar as an artifact,
+  so the owner can download it from the Actions tab instead of building locally.
+- There are no automated tests yet; a green `build` (compile) is the check. Real testing is in-game on Hypixel.
+
+## Minecraft 26.x notes
+
+- 26.x is unobfuscated: no mappings line in build.gradle, and dependencies use `implementation`, not `modImplementation`.
+- APIs changed a lot from 1.21.x (GUI rendering, keybinds, world rendering). Check against the 26.2 sources
+  Loom decompiles rather than older tutorials. The `minecraft-modding` skill covers these changes.
+
+## Rules for this mod
+
+- Stay within Hypixel's rules: display and tracking only. No automation of player actions (no auto-click,
+  auto-reparty, auto-kick, macros) and nothing that gives an unfair combat advantage.
+- Respect other mods' licences. Only reuse code or data under a compatible licence and ship its licence file
+  (see `assets/modid/**/..._LICENSE.txt`). Ideas from other mods are fine; copied code is not unless licensed.
+- Trackers must not count things that are not real drops (e.g. taking off armour or a Tiki Mask, moving items
+  between inventory and storage). Guard against this whenever adding a tracker.
+- Hypixel chat/tooltip wording is often unconfirmed. Add a debug-log toggle for new parsers so the owner can send
+  `logs/latest.log` lines.
+
+## Working with the owner
+
+The owner is not a professional developer and works on Windows with IntelliJ and VS Code. Give click-by-click
+steps for anything they must do, and prefer changes that land as a PR with a CI-built jar they can drop into the
+Modrinth profile's mods folder.

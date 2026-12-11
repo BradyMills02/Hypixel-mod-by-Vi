@@ -1,0 +1,76 @@
+package vi.modid.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import vi.modid.client.gui.SkyHubScreen;
+import vi.modid.core.ConfigManager;
+import vi.modid.core.Features;
+import vi.modid.crystalhollows.CrystalHollowsClient;
+import vi.modid.hud.HudManager;
+import vi.modid.hunting.ShardData;
+import vi.modid.hunting.ShardOwnership;
+import vi.modid.render.WorldRender;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class SkyHubClient implements ClientModInitializer {
+    public static final String MOD_ID = "modid";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static KeyMapping openMenuKey;
+
+    @Override
+    public void onInitializeClient() {
+        Features.registerAll();
+        var configDir = FabricLoader.getInstance().getConfigDir();
+        ConfigManager.init(configDir);
+        Features.MINING_PROFIT.init(configDir);
+        Features.DIANA.init(configDir);
+        Features.FISHING.init(configDir);
+        Features.FORAGING.init(configDir);
+        ShardData.init(configDir);
+        ShardOwnership.init(configDir);
+        HudManager.init(Features.MOD_SETTINGS);
+        WorldRender.init();
+        MiningProfitClient.register(Features.MINING_PROFIT);
+        DianaClient.register(Features.DIANA);
+        HuntingClient.register(Features.SHARD_PLANNER, Features.HUNTING_TRACKER, Features.CHOCOLATE_SHOP);
+        ChocolateShopClient.register(Features.CHOCOLATE_SHOP);
+        CrystalHollowsClient.register();
+        SvenT5Client.register(Features.SVEN_T5);
+        registerSkyBlockData();
+        FishingClient.register(Features.FISHING);
+        ForagingClient.register(Features.FORAGING);
+        RareDropAnimationClient.register(Features.RARE_DROPS);
+
+        KeyMapping.Category category =
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        openMenuKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.modid.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (openMenuKey.consumeClick()) {
+                mc.setScreenAndShow(new SkyHubScreen()); // 26.2 name (was setScreen)
+            }
+        });
+
+        LOGGER.info("SkyHub loaded");
+    }
+
+    /** Island detection and the shared item feed (sack messages + inventory gains) used by several trackers. */
+    private static void registerSkyBlockData() {
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            vi.modid.skyblock.SkyBlockLocation.tick(mc);
+            vi.modid.skyblock.ItemFeed.setDebug(Features.MOD_SETTINGS.debug.get());
+            vi.modid.skyblock.ItemFeed.tick(mc);
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) vi.modid.skyblock.ItemFeed.onChat(message, vi.modid.skyblock.Text.strip(message.getString()));
+        });
+    }
+}

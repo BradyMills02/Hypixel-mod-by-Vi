@@ -1,0 +1,126 @@
+package vi.modid.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import vi.modid.hud.HudManager;
+import vi.modid.hud.HudWidget;
+import vi.modid.render.WorldRender;
+import vi.modid.slayer.SvenT5Feature;
+import vi.modid.slayer.SvenT5Tracker;
+import vi.modid.slayer.SvenT5Tracker.Chief;
+import vi.modid.slayer.SvenT5Tracker.Phase;
+import vi.modid.slayer.SvenT5Tracker.Pup;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Tick, chat, world outlines and the HUD panel for {@link SvenT5Feature}. */
+public final class SvenT5Client {
+    private static final int AQUA = 0xFF55FFFF;
+    private static final int GREEN = 0xFF55FF55, YELLOW = 0xFFFFFF55, GRAY = 0xFFAAAAAA, WHITE = 0xFFFFFFFF;
+    private static final int BG = 0xA0101010;
+
+    private static SvenT5Feature feature;
+    private static SvenT5Tracker tracker;
+
+    private SvenT5Client() {}
+
+    public static void register(SvenT5Feature f) {
+        feature = f;
+        tracker = new SvenT5Tracker(f);
+        ClientTickEvents.END_CLIENT_TICK.register(tracker::tick);
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) tracker.onChat(message.getString().replaceAll("§.", ""));
+        });
+        WorldRender.register(SvenT5Client::render);
+        HudManager.register(new HudWidget("Sven T5", f.hudX, f.hudY, f.hudScale,
+                () -> f.isEnabled() && f.hud.get() && tracker.active(), SvenT5Client::panel));
+    }
+
+    private static void render(WorldRender.Frame fr) {
+        if (!feature.isEnabled() || !tracker.active()) return;
+        // the boss itself, whenever it's out (phases 1 and 3); never while it's inside a chief
+        if (feature.showBoss.get() && tracker.phase() != Phase.TWO && tracker.bossTag() != null && !tracker.bossTag().isRemoved()) {
+            var body = tracker.bossBody();
+            Vec3 tp = tracker.bossTag().position();
+            AABB b = body != null ? body.getBoundingBox().inflate(0.25)
+                    : new AABB(tp.x - 0.6, tp.y - 2.2, tp.z - 0.6, tp.x + 0.6, tp.y - 0.4, tp.z + 0.6);
+            fr.box(b, AQUA, 4f);
+            Vec3 top = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.6, (b.minZ + b.maxZ) / 2);
+            fr.label("Sven", top, 1.6f, AQUA);
+            if (feature.tracer.get() && tracker.target() == null) tracer(fr, top.add(0, -0.6, 0), AQUA);
+        }
+
+        Chief t = tracker.target();
+        if (tracker.phase() == Phase.THREE) t = null; // after the leap: only the boss
+        for (Pup p : tracker.pups().values()) {
+            boolean isTarget = p.type() == t;
+            if (!isTarget) continue;
+            int col = tracker.confirmed() ? GREEN : YELLOW;
+            AABB b = p.box().inflate(0.25);
+            fr.box(b, col, tracker.confirmed() ? 4f : 2.5f);
+            Vec3 top = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.6, (b.minZ + b.maxZ) / 2);
+            fr.label((tracker.confirmed() ? "HIT " : "Likely ") + p.type().label, top, 1.6f, col);
+            fr.line(new Vec3(top.x, b.maxY, top.z), top.add(0, 25, 0), col, 3f);
+            if (feature.tracer.get()) tracer(fr, new Vec3(top.x, (b.minY + b.maxY) / 2, top.z), col);
+        }
+    }
+
+    private static void tracer(WorldRender.Frame fr, Vec3 to, int col) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = mc.player.getEyePosition().add(mc.player.getLookAngle().scale(0.6));
+        fr.line(eye, to, col, 2f);
+    }
+
+    private static HudWidget.Content panel(boolean preview) {
+        List<String> lines = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        if (preview) {
+            lines.add("Sven T5 - Phase 2"); colors.add(WHITE);
+            lines.add("HIT: Explosive"); colors.add(GREEN);
+            lines.add("Explosive teleported"); colors.add(GRAY);
+        } else {
+            Phase ph = tracker.phase();
+            double frac = tracker.bossHpFraction();
+            String hp = frac >= 0 ? String.format(Locale.ROOT, "  (%.0f%%)", frac * 100) : "";
+            lines.add("Sven T5 - " + switch (ph) {
+                case ONE -> "Phase 1"; case TWO -> "Phase 2"; case THREE -> "Phase 3"; default -> "Spawned";
+            } + hp);
+            colors.add(WHITE);
+            Chief t = tracker.target();
+            if (t != null) {
+                lines.add((tracker.confirmed() ? "HIT: " : "Likely: ") + t.label);
+                colors.add(tracker.confirmed() ? GREEN : YELLOW);
+            } else if (ph == Phase.THREE && tracker.possessed() != null) {
+                lines.add("Copied: " + tracker.possessed().label);
+                colors.add(tracker.possessed().color);
+            }
+            if (!tracker.reason().isEmpty()) { lines.add(tracker.reason()); colors.add(GRAY); }
+            Pup w = tracker.pups().get(Chief.WARRIOR);
+            if (ph == Phase.TWO && w != null) {
+                double normal = feature.warriorNormal.get();
+                lines.add(String.format(Locale.ROOT, "Warrior %.1f b/s%s", w.speed(),
+                        normal > 0 ? String.format(Locale.ROOT, " (normal %.1f)", normal) : " (learning)"));
+                colors.add(GRAY);
+            }
+        }
+        Font font = Minecraft.getInstance().font;
+        int w = 0;
+        for (String l : lines) w = Math.max(w, font.width(l));
+        final int width = w + 8, height = lines.size() * 11 + 5;
+        return new HudWidget.Content() {
+            @Override public int width() { return width; }
+            @Override public int height() { return height; }
+            @Override public void draw(GuiGraphicsExtractor g) {
+                g.fill(0, 0, width, height, BG);
+                for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), 4, 4 + i * 11, colors.get(i));
+            }
+        };
+    }
+}

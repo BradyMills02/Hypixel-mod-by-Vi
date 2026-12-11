@@ -1,0 +1,91 @@
+package vi.modid.diana;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Recognises the Diana chat lines we care about. Works on the plain message text
+ * (colour codes stripped). No Minecraft classes here, so it can be tested on its own.
+ */
+public final class DianaChat {
+    public enum Kind { BURROW, COINS, MOB, DROP }
+
+    public record Event(Kind kind, String item, long amount) {}
+
+    private static final Pattern COLOR = Pattern.compile("§.");
+    private static final Pattern BURROW = Pattern.compile(
+            "^(?:You dug out a Griffin Burrow!|You finished the Griffin burrow chain!).*");
+    private static final Pattern COINS = Pattern.compile("^Wow! You dug out ([\\d,.]+) coins!.*");
+    // "RARE DROP! Chimera I (+312% ✯ Magic Find)", "VERY RARE DROP! ...", "RARE DROP! You dug out a Griffin Feather!"
+    private static final Pattern DROP = Pattern.compile("^(?:[A-Z]+ )*DROP! (.+)$");
+    private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\([^)]*Magic Find\\)\\s*$");
+    private static final Pattern DUG_OUT = Pattern.compile("^You dug out (?:an? )?(.+?)!?$");
+    // "Uh oh! You dug out a Minos Hunter!", "Woah! You dug out a Minos Inquisitor!" (prefix varies)
+    private static final Pattern MOB_LINE = Pattern.compile("^(?!.*DROP!).*You dug out (?:a |an |the )?(.+?)!?$");
+    /** Diana mobs, longest first so "Minos Champion" wins over shorter matches. Siamese Lynxes come as a pair. */
+    public static final java.util.List<String> MOBS = java.util.List.of(
+            "Minos Inquisitor", "Minos Champion", "Gaia Construct", "Stranded Nymph", "Siamese Lynx",
+            "Minos Hunter", "Cretan Bull", "King Minos", "Manticore", "Minotaur", "Sphinx", "Harpy");
+    // "Enchanted Book (Chimera I)" -> "Chimera I". A bare "Enchanted Book" from Diana can only be Chimera.
+    private static final Pattern BOOK = Pattern.compile("^Enchanted Book(?:\\s*\\((.+)\\))?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern COUNT = Pattern.compile("^(\\d[\\d,]*)x (.+)$");
+
+    private DianaChat() {}
+
+    public static String clean(String raw) { return COLOR.matcher(raw).replaceAll("").trim(); }
+
+    /** Returns null for anything that isn't a Diana line we track. */
+    public static Event parse(String raw) {
+        String s = clean(raw);
+        if (BURROW.matcher(s).matches()) return new Event(Kind.BURROW, null, 1);
+
+        Matcher m = COINS.matcher(s);
+        if (m.matches()) {
+            long coins = parseAmount(m.group(1));
+            return coins > 0 ? new Event(Kind.COINS, null, coins) : null;
+        }
+
+        m = MOB_LINE.matcher(s);
+        if (m.matches()) {
+            String dug = m.group(1).toLowerCase(java.util.Locale.ROOT);
+            for (String mob : MOBS) {
+                if (dug.contains(mob.toLowerCase(java.util.Locale.ROOT))) return new Event(Kind.MOB, mob, 1);
+            }
+        }
+
+        m = DROP.matcher(s);
+        if (m.matches()) {
+            String body = MAGIC_FIND.matcher(m.group(1)).replaceAll("").trim();
+            Matcher d = DUG_OUT.matcher(body);
+            if (d.matches()) body = d.group(1).trim();
+            long count = 1;
+            Matcher c = COUNT.matcher(body);
+            if (c.matches()) { count = parseAmount(c.group(1)); body = c.group(2).trim(); }
+            if (body.endsWith("!")) body = body.substring(0, body.length() - 1).trim();
+            body = unwrapBook(body);
+            if (body.isEmpty()) return null;
+            return new Event(Kind.DROP, body, Math.max(1, count));
+        }
+        return null;
+    }
+
+    /** "Enchanted Book (Chimera I)" -> "Chimera I"; plain "Enchanted Book" -> "Chimera I" (the only Diana book). */
+    public static String unwrapBook(String name) {
+        Matcher b = BOOK.matcher(name.trim());
+        if (!b.matches()) return name;
+        return b.group(1) != null ? b.group(1).trim() : "Chimera I";
+    }
+
+    /** Lowercase, letters/digits/spaces only, trailing "(Some Sack)" removed. Used to match names. */
+    public static String norm(String s) {
+        String t = s.replaceAll("\\s*\\([^)]*\\)\\s*$", "");
+        StringBuilder b = new StringBuilder();
+        for (char ch : t.toCharArray()) if (Character.isLetterOrDigit(ch) || ch == ' ') b.append(Character.toLowerCase(ch));
+        return b.toString().trim().replaceAll("\\s+", " ");
+    }
+
+    private static long parseAmount(String s) {
+        try { return (long) Double.parseDouble(s.replace(",", "")); }
+        catch (NumberFormatException e) { return 0; }
+    }
+}

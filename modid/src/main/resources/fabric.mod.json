@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "modid",
+  "version": "${version}",
+  "name": "Mod by Vi",
+  "description": "All-in-one Hypixel SkyBlock QoL mod with a tabbed settings UI.",
+  "authors": ["Vi"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["vi.modid.client.SkyHubClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

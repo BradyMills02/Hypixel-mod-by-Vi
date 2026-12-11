@@ -1,0 +1,173 @@
+# Mod by Vi setup
+
+1. Install JDK 25 and IntelliJ IDEA Community Edition.
+2. This zip has no Gradle wrapper (I couldn't generate it offline). Easiest fix:
+   - Go to https://fabricmc.net/develop/template, pick Minecraft 26.2, mod id `modid`,
+     package `vi.modid`, Mojang mappings, and download it.
+   - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
+   - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)
+3. Open this folder in IntelliJ (File > Open), let Gradle sync.
+4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modid-0.1.0.jar`
+   (ignore the -sources jar).
+5. Put the jar in your Modrinth instance's mods folder (instance > Folders > Mods).
+6. In game press Right Shift to open the menu (rebindable in Controls).
+
+If the build fails, paste me the errors. The most likely spots are in
+`SkyHubClient.java` (keybind API) and `SkyHubScreen.java` (rendering/mouse API).
+
+---
+# Mining Profit Tracker (v0.2)
+
+Enable it in the menu: Mining tab > Mining Profit Tracker (toggle on, click the card to open settings).
+Drag the HUD around with the HUD X / HUD Y sliders. "Reset" starts a new session.
+
+How it works
+- Reads Hypixel's "[Sacks] +X items" chat messages (the hover text lists each item). Only items
+  that go into sacks are counted. Items that land in your inventory are NOT counted yet.
+- Every item is converted to raw units, then re-packed into the most compact sack-safe form:
+  the first enchanted tier (Enchanted Coal, etc.) for normal items, Flawless for gemstones
+  (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.
+- Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
+  minus a Bazaar tax % (default 1.25, change it to match your perks).
+- Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
+
+Fixing data without recompiling
+- config/skyhub_mining_items.json is copied out on first run. Edit a ratio / bazaar id / add an
+  item and restart the game. A few ratios and ids are unverified: Nether Quartz, Glacite, Tungsten,
+  Umber, Sulphur, Gravel, Netherrack. If a tier isn't on the Bazaar it is skipped
+  automatically and the next tier down is used.
+
+If nothing shows up when you mine
+- Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
+  from logs/latest.log. The hover-text format is the one thing I couldn't confirm offline.
+
+---
+
+## What's new in this version
+
+- **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays
+  to move them and scroll the mouse wheel over one to resize it. Also a global HUD size slider and a reset button.
+  Any HUD element registered through `HudManager.register(new HudWidget(...))` shows up there automatically.
+- **Mining Profit prices fixed/diagnosed**: prices now come from the top of the Bazaar order book (with a fallback),
+  the HTTP status is checked, and the HUD shows the reason in red if prices can't load. Unpriced lines show `n/a`
+  instead of `0`. There is a "Refresh Now" button in the tracker's settings, and a per-widget HUD size slider.
+- **Jungle Crystal Cheese** (Mining tab): when the Jungle Key leaves your inventory in the Crystal Hollows, a
+  waypoint is placed at (reference guardian + offset). It stays until you pick up the Amethyst crystal.
+  The offset defaults (+61, -44, +18) are unverified community numbers - use **Calibrate** while standing on the
+  real spot to save your own.
+- **Crystal Path Lines** (Mining tab): remembers where you picked up each crystal in the current lobby; once you
+  have all five it draws the shortest route (or lines between every pair).
+
+Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
+`[crystal chat]` lines if a trigger doesn't fire.
+
+---
+# Diana Tracker (Misc > Diana)
+
+Turn it on in the menu: Misc tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
+
+What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
+- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
+- **Burrows** dug, and burrows/hour.
+- **Crown coins**: coins eaten by your Crown of Avarice, read from the crown's own counter
+  (`collected_coins` on the item). Each crown is tracked by its item UUID, so swapping crowns mid-session
+  never counts as a fake jump; "[2 crowns]" shows when you used more than one. The "Crown" line shows the
+  crown you're wearing, its total out of 1B, and how long until it maxes at your session rate.
+- **Burrow coins**: "Wow! You dug out X coins!" coins that went to your purse (only when no Avarice crown is
+  eating them, so nothing is counted twice).
+- **Loot value**: RARE DROP messages plus [Sacks] gains while you're digging (a drop and its later sack
+  message count once). Bazaar items are priced live. Auction House items (Minos Relic, Crown of Greed...) have
+  no free live price: put your own in `config/skyhub_diana_prices.json` (name -> coins each), then press
+  "Refresh Now". Unpriced items show `n/a` and don't count toward profit.
+- **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
+  not count coins sitting in the helmet).
+
+Session totals reset with the Session > Reset button or when you restart the game. Mayor-term totals are saved in
+`config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Mayor Terms > Print to Chat"
+lists every term you've tracked.
+
+If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
+`[diana crown]` lines from logs/latest.log.
+
+---
+# Hunting tab + Chocolate Shop Shards
+
+**Your shard counts.** Open `/huntingbox` (and page through it) or `/am` once. The mod reads each shard's level,
+progress and un-syphoned count from the tooltips and saves them to `config/skyhub_shards.json`. Re-open it after
+hunting or buying to refresh. Fix one by hand with `/vishards set <count> <shard name>`; check one with
+`/vishards <shard name>`.
+
+**Hunting > Shard Planner** (click Open):
+- *Max Next*: every attribute you haven't maxed, cheapest first. "By: Coins" uses Bazaar prices (Instant Buy or
+  Buy Order); "By: Hunting Time" uses hunting rates. Each shard uses whichever is cheapest: buying/hunting it, or
+  fusing it. "Sort: Next Level" ranks by the cost of just the next level. "Started Only" hides attributes at 0.
+- *Fusion Only*: shards you can't hunt, with their cheapest fusion.
+- Click any row to see the full fusion tree and a shopping list. Type to search (name, attribute, family, skill).
+- Shard tooltips anywhere show Have / Missing / Bazaar cost to max (toggle in the settings).
+
+Data: shards, fusion recipes and default hunting rates come from SkyShards (github.com/Campionnn/skyshards,
+MIT licence - see assets/modid/hunting/SKYSHARDS_LICENSE.txt). A copy ships in the jar and a fresh one downloads
+from GitHub once a day into `config/skyhub_hunting/`. The default rates assume max gear; put your own in
+`config/skyhub_hunting/my_rates.json` ("Grove": 120 = 120 shards/hour) and press Reload.
+
+**Hunting > Hunting Tracker**: shards caught this session, shards/hour and coins/hour, as a HUD panel (move it in
+Mod Settings > Edit HUD). It counts chat messages that name a shard, and adds them to your saved counts.
+
+**Misc > Chocolate Factory > Chocolate Shop Shards** (on by default): hover a rabbit shard in the Chocolate Shop to
+see Have / Missing, "Buy now" (missing, capped by what's left of the yearly limit) and chocolate to finish.
+Purchases from chat are counted straight away. `/vishards` lists all four.
+
+**Not confirmed in-game yet**: Hypixel's exact wording in the Hunting Box / Attribute Menu tooltips, the shop
+tooltip, and shard chat messages. If something is off, turn on the debug toggle for that feature and send me the
+`[shard menu]`, `[shard chat]` or `[chocolate shop]` lines from logs/latest.log.
+
+**Bazaar fix**: Hypixel's `buy_summary` is the sell offers and `sell_summary` the buy orders (the names are back to
+front). BazaarPrices had them swapped, so Mining Profit and Diana loot were valued at the instant-BUY price. They now
+use the real instant-sell price, so those numbers will read a bit lower (and correct).
+
+---
+# Fishing Tracker, Foraging Tracker, Rare Drop Animation
+
+Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Misc > Drops > Rare Drop
+Animation**. Move/resize the panels with Mod Settings > Edit HUD.
+
+**Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
+top of it. Their header tags are buttons: click **Session / Total** to switch. On the Fishing Profit panel, click the
+**type** tag (e.g. "Auto: Water") to switch fishing type: Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
+The same choices are in the feature settings.
+
+**Fishing Tracker** keeps a separate pile for every *area + fishing type* (e.g. "Crimson Isle | Trophy Fish",
+"Galatea | Water"), each for the session and for all time (`config/skyhub_fishing.json`).
+- Area = the island from the tab list's "Area:" line. Galatea shows as "Galatea" (its tab name is now Moonglade Marsh).
+- Type on Auto: Water or Lava from where your bobber is; **Trophy Fish** when lava fishing on the Crimson Isle with
+  Trophy Hunter/Ember armor or after a trophy fish in the last 10 min; **Trophy Frogs** on the Lotus Atoll after a
+  trophy frog in the last 10 min. **Treasure** has no reliable signal, so pick it yourself (click the tag).
+- **Fishing Profit panel**: items you gain while fishing ([Sacks] messages + items that land in your inventory),
+  treasure coins, profit and profit/hr, casts, time. Bazaar price, or NPC price for things not on the Bazaar
+  (setting). Your own prices: `config/skyhub_fishing_prices.json`.
+- **Sea Creatures & Bait panel**: every sea creature, its share of your catches and per hour, creature-per-cast %,
+  double hooks; bait used per type, per hour, bait per creature and bait cost/hr; trophies by tier; treasure by
+  GOOD/GREAT/OUTSTANDING.
+- **Fishing Stats screen** (Fishing Tracker > Open): the same for any area/type or all of them, session or all-time,
+  with "1 per N casts" for each creature and the full loot list.
+- Bait: read from the bait in your last hotbar slot ("Bait Remaining: N") or bait stacks; a drop right after a cast
+  counts as used.
+- Sea creature list: from SkyHanni-REPO (MIT, see `assets/modid/fishing/SKYHANNI_REPO_LICENSE.txt`); refreshed from
+  GitHub once a day into `config/skyhub_fishing/`.
+
+**Foraging Tracker**: separate piles for **Galatea**, **Torrhus Canyon** and **The Park** (toggle each), session and
+all time (`config/skyhub_foraging.json`). Counts logs and drops (sacks + inventory) while you're chopping (axe in hand),
+Tree Gifts (trees helped, whole trees), Forest/Desert Whispers, HOTF XP, Tree Gift bonus drops and tree mobs, profit/hr.
+"All-Time Per Island > Print to Chat" lists each island. Your own prices: `config/skyhub_foraging_prices.json`.
+
+**Mining Profit** now ignores sack items while the Fishing or Foraging tracker is active, so loot isn't counted twice.
+
+**Rare Drop Animation**: the Totem of Undying pop-up, showing the item you got. It waits ~1.5s for the real item to
+land in your inventory (so heads and glint look right); if it went to your sacks it builds the item from Hypixel's
+item list instead. Filters: drop message level (RARE / VERY RARE / CRAZY RARE / INSANE), minimum item rarity
+(default Epic; items whose rarity is unknown, like enchanted books, always pass), pet drops, fishing treasure,
+trophy fish/frog tier, Tree Gift bonus drops. Optional totem sound. "Test With Held Item" plays it with what you hold.
+
+**Not confirmed in-game yet**: the Trophy Frog chat wording (I match "TROPHY FROG! You caught ... TIER"), the
+exact Tree Gift hover text, and the inventory-click buttons. Debug toggles: "Log Fishing Chat / Bait / Items",
+"Log Tree Gift Chat", "Log Drops", and Mod Settings > Verbose Debug Logging for `[item feed]` lines.

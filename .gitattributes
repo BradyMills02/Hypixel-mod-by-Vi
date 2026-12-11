@@ -1,0 +1,7 @@
+# Keep line endings sane between Windows and the Linux build runner
+* text=auto
+*.bat text eol=crlf
+gradlew text eol=lf
+*.sh text eol=lf
+*.jar binary
+*.png binary
