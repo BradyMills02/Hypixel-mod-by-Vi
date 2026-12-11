@@ -171,3 +171,15 @@ trophy fish/frog tier, Tree Gift bonus drops. Optional totem sound. "Test With H
 **Not confirmed in-game yet**: the Trophy Frog chat wording (I match "TROPHY FROG! You caught ... TIER"), the
 exact Tree Gift hover text, and the inventory-click buttons. Debug toggles: "Log Fishing Chat / Bait / Items",
 "Log Tree Gift Chat", "Log Drops", and Mod Settings > Verbose Debug Logging for `[item feed]` lines.
+
+# Hook & Bobber Timer (Fishing > Hook & Bobber Timer)
+
+A small HUD panel that shows while your bobber is out:
+- **Bobber**: seconds since you cast. Turns red after a time you choose (default 30s), so you notice a forgotten cast.
+- **Fish**: Hypixel's own countdown that floats above the bobber ("1.5s"), then **!!! Reel in** in green when a fish
+  bites. Optional sound on "!!!" (volume setting).
+
+Display and sound only: it never reels in or recasts for you. Move/resize it with Mod Settings > Edit HUD.
+
+**Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
+"Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.

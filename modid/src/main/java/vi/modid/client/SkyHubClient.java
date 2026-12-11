@@ -45,6 +45,7 @@ public class SkyHubClient implements ClientModInitializer {
         SvenT5Client.register(Features.SVEN_T5);
         registerSkyBlockData();
         FishingClient.register(Features.FISHING);
+        HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
 
