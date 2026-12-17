@@ -59,6 +59,9 @@ public class SkyHubClient implements ClientModInitializer {
         ChatCleanupClient.register(Features.CHAT_CLEANUP);
         WaypointsClient.register(Features.WAYPOINTS);
         PriceTooltipClient.register(Features.PRICE_TOOLTIP);
+        MiningInfoClient.register(Features.MINING_INFO);
+        PetDisplayClient.register(Features.PET_DISPLAY);
+        PestAlertClient.register(Features.PEST_ALERT);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

@@ -8,6 +8,7 @@ import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
 import vi.modid.diana.DianaTrackerFeature;
+import vi.modid.farming.PestAlertFeature;
 import vi.modid.fishing.BaitWarningFeature;
 import vi.modid.fishing.FishingFeature;
 import vi.modid.fishing.SeaCreatureAlertFeature;
@@ -18,7 +19,9 @@ import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.items.PriceTooltipFeature;
+import vi.modid.mining.MiningInfoFeature;
 import vi.modid.mining.MiningProfitFeature;
+import vi.modid.pets.PetDisplayFeature;
 import vi.modid.slayer.SlayerTimerFeature;
 import vi.modid.slayer.SvenT5Feature;
 import vi.modid.waypoints.WaypointsFeature;
@@ -52,6 +55,9 @@ public final class Features {
     public static ChatCleanupFeature CHAT_CLEANUP;
     public static WaypointsFeature WAYPOINTS;
     public static PriceTooltipFeature PRICE_TOOLTIP;
+    public static MiningInfoFeature MINING_INFO;
+    public static PetDisplayFeature PET_DISPLAY;
+    public static PestAlertFeature PEST_ALERT;
 
     private Features() {}
 
@@ -63,6 +69,8 @@ public final class Features {
                 "(placeholder) Shows progress to your next crop milestone.", Category.FARMING))
                 .add(new Setting.Slider("scale", "HUD Scale", 1.0, 0.5, 2.0, 0.1));
 
+        PEST_ALERT = FeatureRegistry.register(new PestAlertFeature());
+
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
 
@@ -70,6 +78,7 @@ public final class Features {
         BAIT_WARNING = FeatureRegistry.register(new BaitWarningFeature());
 
         MINING_PROFIT = FeatureRegistry.register(new MiningProfitFeature());
+        MINING_INFO = FeatureRegistry.register(new MiningInfoFeature());
 
         CH_STATE = new CrystalHollowsState();
         JUNGLE_CHEESE = FeatureRegistry.register(new JungleCheeseFeature(CH_STATE));
@@ -102,6 +111,7 @@ public final class Features {
         WAYPOINTS = FeatureRegistry.register(new WaypointsFeature());
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
+        PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));
