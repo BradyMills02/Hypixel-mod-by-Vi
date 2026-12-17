@@ -216,3 +216,15 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Misc > Items): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
   plus the whole-stack value.
+- **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
+  this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).
+  Needs the Commissions / Powders widgets on in Hypixel's /tab settings. Debug: `[mining info]`.
+- **Active Pet Display** (Misc > Items): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
+  Debug: `[pet display]`.
+- **Pest Alert** (Farming): big alert + sound with the plot number when pests spawn. Debug: `[pest alert]`.
+- **Trophy Fish Checklist** (Fishing): Bronze / Silver / Gold / Diamond counts for all 18 trophy fish, from the Fishing
+  Tracker's all-time numbers (catches before Mod by Vi tracked them aren't known). Shows on the Crimson Isle while the
+  fishing panels are up.
+- **Hoppity Egg Alert** (Misc > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
+- **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
+- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
