@@ -243,3 +243,19 @@ The first time you open a minion it just remembers what's there; profit starts f
 
 **Not confirmed in-game yet**: which slots of the minion menu are storage (rows 2-5, columns 4-8). If counts look wrong,
 turn on "Log Minion Storage Reads (debug)", open the minion, and send the `[minion profit]` lines.
+
+---
+# Rift tab: Ubik's Cube Timer
+
+Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
+
+- When a Split or Steal match ends Hypixel says "You earned X Motes in this match!". That starts a 2-hour timer
+  (change it with "Cooldown (minutes)"). The timer is saved in `config/skyhub_rift.json`, so it keeps counting while
+  the game is closed.
+- A HUD panel shows "Ready in 1h 23m 05s" or "READY". Move/resize it in Mod Settings > Edit HUD. "Show Panel" can
+  hide it outside the Rift.
+- When it runs out you get a chat line and a sound. "Hold Reminder Until I'm In The Rift" waits until you enter the
+  Rift; "Remind Again Every" repeats it until you play again.
+- Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
+- If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
+  `[ubik cube]` lines from `logs/latest.log`.
