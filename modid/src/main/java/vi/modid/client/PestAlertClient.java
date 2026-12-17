@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * (from memory; the debug toggle logs every line that mentions a pest so the pattern can be fixed).
  */
 public final class PestAlertClient {
-    private static final Pattern SPAWN = Pattern.compile("(?i)^.*?(?:(\\d+) |an? )?\\W*Pests? ha(?:s|ve) (?:appeared|spawned) in (?:the )?(?:Plot\\s*-?\\s*)?(.+?)!?$");
+    static final Pattern SPAWN = Pattern.compile("(?i)^.*?(?:(\\d+) |an? )?\\W*Pests? ha(?:s|ve) (?:appeared|spawned) in (?:the )?(?:Plot\\s*-?\\s*)?(.+?)!?$");
 
     private PestAlertClient() {}
 

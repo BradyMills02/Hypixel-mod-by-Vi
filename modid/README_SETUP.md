@@ -301,6 +301,12 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - **Active Pet Display** (Misc > Items): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
   Debug: `[pet display]`.
 - **Pest Alert** (Farming): big alert + sound with the plot number when pests spawn. Debug: `[pest alert]`.
+- **Pest Loadout Swap** (Farming): popup + sound telling you when to swap for pest farming. Just before the pest
+  cooldown ends: swap to your pest chance pet (Mosquito) and Pesthunter equipment. When pests spawn: swap to your
+  killing pet (Hedgehog) and Blossom. When they're all dead: swap back to your farming pet. Pick your pets and the
+  warning time in its settings; a small Pests panel (Edit HUD) shows the cooldown, pests alive and which loadout you
+  should be in. Reads the tab list "Pests" widget (turn it on with /widgets if the panel shows "?"); without it, it
+  times from the last spawn using "Your Pest Cooldown". Debug: `[pest swap]`.
 - **Trophy Fish Checklist** (Fishing): Bronze / Silver / Gold / Diamond counts for all 18 trophy fish, from the Fishing
   Tracker's all-time numbers (catches before Mod by Vi tracked them aren't known). Shows on the Crimson Isle while the
   fishing panels are up.
