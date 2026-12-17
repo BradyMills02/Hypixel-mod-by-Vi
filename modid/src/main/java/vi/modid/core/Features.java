@@ -12,6 +12,7 @@ import vi.modid.farming.PestAlertFeature;
 import vi.modid.fishing.BaitWarningFeature;
 import vi.modid.fishing.FishingFeature;
 import vi.modid.fishing.SeaCreatureAlertFeature;
+import vi.modid.fishing.TrophyChecklistFeature;
 import vi.modid.fishing.HookTimerFeature;
 import vi.modid.foraging.ForagingFeature;
 import vi.modid.misc.RareDropAnimationFeature;
@@ -58,6 +59,7 @@ public final class Features {
     public static MiningInfoFeature MINING_INFO;
     public static PetDisplayFeature PET_DISPLAY;
     public static PestAlertFeature PEST_ALERT;
+    public static TrophyChecklistFeature TROPHY_CHECKLIST;
 
     private Features() {}
 
@@ -76,6 +78,7 @@ public final class Features {
 
         SEA_CREATURE_ALERT = FeatureRegistry.register(new SeaCreatureAlertFeature());
         BAIT_WARNING = FeatureRegistry.register(new BaitWarningFeature());
+        TROPHY_CHECKLIST = FeatureRegistry.register(new TrophyChecklistFeature());
 
         MINING_PROFIT = FeatureRegistry.register(new MiningProfitFeature());
         MINING_INFO = FeatureRegistry.register(new MiningInfoFeature());
