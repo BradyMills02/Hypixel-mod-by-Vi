@@ -8,10 +8,16 @@ import net.minecraft.network.chat.Component;
 import vi.modid.client.gui.SkyHubScreen;
 import vi.modid.core.ConfigManager;
 
-/** Drag widgets to move them, scroll the mouse wheel over one to resize it. Esc returns to the menu. */
+/**
+ * Drag widgets to move them, scroll the mouse wheel over one to resize it. Esc returns to the menu.
+ * While dragging, a widget snaps to the screen edges, the screen centre and the edges of other widgets
+ * when it comes within a few pixels (a blue guide line shows the snap).
+ */
 public class HudEditorScreen extends Screen {
     private HudWidget dragged;
     private int grabX, grabY;
+    private static final int SNAP = 4;
+    private int guideX = -1, guideY = -1; // screen x / y of the active snap guide, -1 = none
 
     public HudEditorScreen() { super(Component.literal("Edit HUD")); }
 
@@ -37,7 +43,9 @@ public class HudEditorScreen extends Screen {
                 g.text(font, label, w.bx, Math.max(2, w.by - 11), 0xFFFFFFFF);
             }
         }
-        String help = "Drag to move  |  Scroll over a widget to resize  |  Esc to go back";
+        if (dragged != null && guideX >= 0) g.fill(guideX, 0, guideX + 1, height, 0xFF4FC3F7);
+        if (dragged != null && guideY >= 0) g.fill(0, guideY, width, guideY + 1, 0xFF4FC3F7);
+        String help = "Drag to move (snaps to edges)  |  Scroll over a widget to resize  |  Esc to go back";
         g.text(font, help, (width - font.width(help)) / 2, 6, 0xFFFFFFFF);
     }
 
@@ -68,15 +76,51 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         if (dragged != null) {
-            HudManager.moveTo(dragged, (int) event.x() - grabX, (int) event.y() - grabY);
+            int px = (int) event.x() - grabX, py = (int) event.y() - grabY;
+            px = snapX(px);
+            py = snapY(py);
+            HudManager.moveTo(dragged, px, py);
             return true;
         }
         return super.mouseDragged(event, dx, dy);
     }
 
+    /** Snaps the dragged widget's left or right edge (or centre) to a nearby line. Remembers the guide to draw. */
+    private int snapX(int px) {
+        int w = dragged.bw;
+        guideX = -1;
+        int best = SNAP + 1, out = px;
+        java.util.List<Integer> lines = new java.util.ArrayList<>(java.util.List.of(0, width / 2, width));
+        for (HudWidget o : HudManager.widgets()) if (o != dragged && o.bw > 0) { lines.add(o.bx); lines.add(o.bx + o.bw); }
+        for (int line : lines) {
+            int[][] cand = {{line, line}, {line - w, line}, {line - w / 2, line}}; // left edge, right edge, centre on the line
+            for (int[] c : cand) {
+                int d = Math.abs(px - c[0]);
+                if (d < best) { best = d; out = c[0]; guideX = Math.min(width - 1, Math.max(0, c[1])); }
+            }
+        }
+        return out;
+    }
+
+    private int snapY(int py) {
+        int h = dragged.bh;
+        guideY = -1;
+        int best = SNAP + 1, out = py;
+        java.util.List<Integer> lines = new java.util.ArrayList<>(java.util.List.of(0, height / 2, height));
+        for (HudWidget o : HudManager.widgets()) if (o != dragged && o.bh > 0) { lines.add(o.by); lines.add(o.by + o.bh); }
+        for (int line : lines) {
+            int[][] cand = {{line, line}, {line - h, line}, {line - h / 2, line}};
+            for (int[] c : cand) {
+                int d = Math.abs(py - c[0]);
+                if (d < best) { best = d; out = c[0]; guideY = Math.min(height - 1, Math.max(0, c[1])); }
+            }
+        }
+        return out;
+    }
+
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (dragged != null) { dragged = null; ConfigManager.save(); return true; }
+        if (dragged != null) { dragged = null; guideX = -1; guideY = -1; ConfigManager.save(); return true; }
         return super.mouseReleased(event);
     }
 

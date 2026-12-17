@@ -259,3 +259,43 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
 - If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
   `[ubik cube]` lines from `logs/latest.log`.
+---
+# New in this batch (settings search, alerts, slayer timer, calendar, chat cleanup, waypoints, prices)
+
+- **Search bar** (top-right of the menu): click it or just start typing. Shows matching features from every tab,
+  with the tab name in blue, and opens the settings that match. Esc clears the search; Esc again closes the menu.
+- **On-Screen Alerts** (Mod Settings): shared position, size, how long alerts stay and their sound volume.
+  "Show" tries one. The alert also appears in Edit HUD as "On-Screen Alerts".
+- **Sea Creature Alert** (Fishing): big alert + sound for rare sea creatures (or Legendary+/Epic+/every creature), a chat
+  line with how many sea creatures it took this game session, and an optional Double Hook alert. Debug: `[sea creature alert]`.
+- **Bait Warning** (Fishing): while your bobber has been out in the last 30 s, counts bait in your inventory
+  (stacks, or "Bait Remaining: N" in the lore). Alerts once at "low" (slider) and once at "none". Small "Bait" panel too.
+- **Slayer Boss Timer** (Combat > Slayers): spawn-to-kill time, best per boss (saved in `config/skyhub_slayer.json`),
+  session average, kills and bosses/hour, failed quests, and a "boss spawned" alert. Reads "SLAYER QUEST STARTED!",
+  "NICE! SLAYER BOSS SLAIN!" / "SLAYER QUEST COMPLETE!", "SLAYER QUEST FAILED!" and the sidebar's "Slayer Quest" /
+  "Slay the boss!" lines. Debug: `[slayer timer]` logs both.
+- **SkyBlock Calendar** (Misc > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
+  Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
+  Hunt, new mayor and bank interest. Pick events in "Which Events To Show"; optional chat reminder N minutes before.
+  Only shows while you're on SkyBlock.
+- **Chat Cleanup** (Misc > Chat): switches to hide ability damage, ability cooldown, "blocks in the way", mana,
+  kill combo, Watchdog, friend/guild join, lobby join and profile lines. Your own phrases go in
+  `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
+- **Custom Waypoints** (Misc > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
+  `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
+  disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
+- **Item Price Tooltip** (Misc > Items): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
+  plus the whole-stack value.
+- **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
+  this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).
+  Needs the Commissions / Powders widgets on in Hypixel's /tab settings. Debug: `[mining info]`.
+- **Active Pet Display** (Misc > Items): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
+  Debug: `[pet display]`.
+- **Pest Alert** (Farming): big alert + sound with the plot number when pests spawn. Debug: `[pest alert]`.
+- **Trophy Fish Checklist** (Fishing): Bronze / Silver / Gold / Diamond counts for all 18 trophy fish, from the Fishing
+  Tracker's all-time numbers (catches before Mod by Vi tracked them aren't known). Shows on the Crimson Isle while the
+  fishing panels are up.
+- **Hoppity Egg Alert** (Misc > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
+- **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
+- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
