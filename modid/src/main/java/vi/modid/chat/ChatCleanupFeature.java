@@ -55,7 +55,7 @@ public class ChatCleanupFeature extends Feature {
     public ChatCleanupFeature() {
         super("chat_cleanup", "Chat Cleanup",
                 "Hides ability-damage, cooldown, kill combo, Watchdog and other spam lines, plus phrases you add.",
-                Category.MISC, "Chat");
+                Category.SOCIAL, "Chat");
     }
 
     private Setting.Bool rule(String id, String name, boolean def, String regex) {

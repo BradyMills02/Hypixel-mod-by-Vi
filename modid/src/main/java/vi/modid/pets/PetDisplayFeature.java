@@ -16,7 +16,7 @@ public class PetDisplayFeature extends Feature {
     public PetDisplayFeature() {
         super("pet_display", "Active Pet Display",
                 "Shows your active pet and its XP progress (read from the tab list's Pet widget), with a level-up alert.",
-                Category.MISC, "Items");
+                Category.ITEMS_PETS);
     }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }

@@ -29,7 +29,7 @@ public class CalendarFeature extends Feature {
     public CalendarFeature() {
         super("skyblock_calendar", "SkyBlock Calendar",
                 "SkyBlock date, and countdowns to Jacob's Contest, Dark Auction, Spooky Festival, Jerry, new mayor and more.",
-                Category.MISC, "Calendar");
+                Category.EVENTS, "Calendar");
     }
 
     public boolean shows(String id) {

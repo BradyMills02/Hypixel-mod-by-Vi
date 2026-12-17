@@ -66,9 +66,9 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 `[crystal chat]` lines if a trigger doesn't fire.
 
 ---
-# Diana Tracker (Misc > Diana)
+# Diana Tracker (Events > Diana)
 
-Turn it on in the menu: Misc tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
+Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
 What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
 - **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
@@ -122,7 +122,7 @@ from GitHub once a day into `config/skyhub_hunting/`. The default rates assume m
 **Hunting > Hunting Tracker**: shards caught this session, shards/hour and coins/hour, as a HUD panel (move it in
 Mod Settings > Edit HUD). It counts chat messages that name a shard, and adds them to your saved counts.
 
-**Misc > Chocolate Factory > Chocolate Shop Shards** (on by default): hover a rabbit shard in the Chocolate Shop to
+**Events > Chocolate Factory > Chocolate Shop Shards** (on by default): hover a rabbit shard in the Chocolate Shop to
 see Have / Missing, "Buy now" (missing, capped by what's left of the yearly limit) and chocolate to finish.
 Purchases from chat are counted straight away. `/vishards` lists all four.
 
@@ -137,7 +137,7 @@ use the real instant-sell price, so those numbers will read a bit lower (and cor
 ---
 # Fishing Tracker, Foraging Tracker, Rare Drop Animation
 
-Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Misc > Drops > Rare Drop
+Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Items & Pets > Rare Drop
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
 **Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
@@ -193,7 +193,7 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
 
-# Party Glow (Misc > Party > Party Glow)
+# Party Glow (Social > Party > Party Glow)
 
 Players in your party get a coloured glowing outline (the same outline as vanilla's Glowing effect).
 
@@ -282,23 +282,23 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   low health with a heal ability ready, and abilities with a long cooldown (default 20s+) ready when your slayer boss
   spawns. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
   and chat lines.
-- **SkyBlock Calendar** (Misc > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
+- **SkyBlock Calendar** (Events > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
   Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
   Hunt, new mayor and bank interest. Pick events in "Which Events To Show"; optional chat reminder N minutes before.
   Only shows while you're on SkyBlock.
-- **Chat Cleanup** (Misc > Chat): switches to hide ability damage, ability cooldown, "blocks in the way", mana,
+- **Chat Cleanup** (Social > Chat): switches to hide ability damage, ability cooldown, "blocks in the way", mana,
   kill combo, Watchdog, friend/guild join, lobby join and profile lines. Your own phrases go in
   `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
-- **Custom Waypoints** (Misc > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
+- **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
   `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
   Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
-- **Item Price Tooltip** (Misc > Items): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
+- **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
   plus the whole-stack value.
 - **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
   this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).
   Needs the Commissions / Powders widgets on in Hypixel's /tab settings. Debug: `[mining info]`.
-- **Active Pet Display** (Misc > Items): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
+- **Active Pet Display** (Items & Pets): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
   Debug: `[pet display]`.
 - **Pest Alert** (Farming): big alert + sound with the plot number when pests spawn. Debug: `[pest alert]`.
 - **Pest Loadout Swap** (Farming): popup + sound telling you when to swap for pest farming. Just before the pest
@@ -310,6 +310,6 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - **Trophy Fish Checklist** (Fishing): Bronze / Silver / Gold / Diamond counts for all 18 trophy fish, from the Fishing
   Tracker's all-time numbers (catches before Mod by Vi tracked them aren't known). Shows on the Crimson Isle while the
   fishing panels are up.
-- **Hoppity Egg Alert** (Misc > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
+- **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
 - **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.

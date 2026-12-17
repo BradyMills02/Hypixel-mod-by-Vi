@@ -54,7 +54,7 @@ public class WaypointsFeature extends Feature {
     public WaypointsFeature() {
         super("custom_waypoints", "Custom Waypoints",
                 "Your own waypoints per island (/viwp add <name>), plus temporary ones from coords posted in party chat.",
-                Category.MISC, "Waypoints");
+                Category.SOCIAL, "Waypoints");
     }
 
     public static String currentIsland() {

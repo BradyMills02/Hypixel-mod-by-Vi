@@ -13,6 +13,6 @@ public class PriceTooltipFeature extends Feature {
     public PriceTooltipFeature() {
         super("price_tooltip", "Item Price Tooltip",
                 "Bazaar instant-buy / instant-sell and NPC sell price on item tooltips, for one item and for the stack.",
-                Category.MISC, "Items");
+                Category.ITEMS_PETS);
     }
 }

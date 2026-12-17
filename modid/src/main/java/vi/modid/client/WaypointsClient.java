@@ -87,7 +87,7 @@ public final class WaypointsClient {
     }
 
     private static int add(String name, int x, int y, int z) {
-        if (!feature.isEnabled()) { Chat.say("§cTurn on Custom Waypoints first (Misc > Waypoints)."); return 0; }
+        if (!feature.isEnabled()) { Chat.say("§cTurn on Custom Waypoints first (Social > Waypoints)."); return 0; }
         String island = WaypointsFeature.currentIsland();
         feature.add(island, new Waypoint(name, x, y, z));
         Chat.say("Added §e" + name + "§r at " + x + ", " + y + ", " + z + " on " + island + ".");

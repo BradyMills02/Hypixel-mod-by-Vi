@@ -7,7 +7,7 @@ import vi.modid.core.Setting;
 import java.util.List;
 
 /**
- * Misc > Party > Party Glow: gives the players in your party a coloured glowing outline (the same
+ * Social > Party > Party Glow: gives the players in your party a coloured glowing outline (the same
  * outline vanilla's Glowing effect uses) so they are easy to spot in a crowd.
  *
  * Display only. A party member only glows while you can actually see them: there is deliberately no
@@ -26,7 +26,7 @@ public class PartyGlowFeature extends Feature {
     public PartyGlowFeature() {
         super("party_glow", "Party Glow",
                 "Party members get a coloured glowing outline so you can find them easily.",
-                Category.MISC, "Party");
+                Category.SOCIAL, "Party");
         setEnabled(true);
     }
 

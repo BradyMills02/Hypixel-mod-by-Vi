@@ -84,7 +84,7 @@ public class SkyHubScreen extends Screen {
         g.fill(px, py, px + SIDEBAR_W, py + ph, SIDEBAR_BG);
         text(g, "Mod by Vi", px + 12, py + 10, ACCENT);
 
-        drawSidebar(g, mx, my, px, py);
+        drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);
         drawSearch(g, px, py, pw);
     }
@@ -107,27 +107,36 @@ public class SkyHubScreen extends Screen {
         }
     }
 
-    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py) {
+    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py, int ph) {
         int y = py + 28;
+        // squeeze the rows a little when there are more tabs than fit (big GUI scale / small window)
+        int rows = Category.values().length, subs = selCategory.subcategories().size();
+        int avail = ph - 32;
+        int tabH = TAB_H, subH = SUB_H;
+        if (rows * tabH + subs * subH > avail) {
+            tabH = Math.max(11, (avail - subs * 12) / rows);
+            subH = Math.max(10, Math.min(SUB_H, tabH - 2));
+        }
+        int tabText = (tabH - 8) / 2, subText = (subH - 8) / 2;
         for (Category c : Category.values()) {
             boolean exact = c == selCategory && selSub == null;
             boolean parent = c == selCategory;
-            Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + TAB_H, () -> select(c, null));
+            Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + tabH, () -> select(c, null));
             g.fill(tab.x1, tab.y1, tab.x2, tab.y2, exact ? TAB_SEL : tab.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-            if (parent) g.fill(px + 4, y + 2, px + 6, y + TAB_H - 2, ACCENT);
-            text(g, c.displayName(), px + 12, y + 4, parent ? WHITE : GRAY);
+            if (parent) g.fill(px + 4, y + 2, px + 6, y + tabH - 2, ACCENT);
+            text(g, c.displayName(), px + 12, y + tabText, parent ? WHITE : GRAY);
             tabHits.add(tab);
-            y += TAB_H;
+            y += tabH;
 
             // subcategory tabs only under the open category, so the sidebar fits as tabs are added
             for (String sub : parent ? c.subcategories() : java.util.List.<String>of()) {
                 boolean subSel = parent && sub.equals(selSub);
-                Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + SUB_H, () -> select(c, sub));
+                Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + subH, () -> select(c, sub));
                 g.fill(st.x1, st.y1, st.x2, st.y2, subSel ? TAB_SEL : st.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-                if (subSel) g.fill(px + 12, y + 2, px + 14, y + SUB_H - 2, ACCENT);
-                text(g, sub, px + 20, y + 3, subSel ? WHITE : GRAY);
+                if (subSel) g.fill(px + 12, y + 2, px + 14, y + subH - 2, ACCENT);
+                text(g, sub, px + 20, y + subText, subSel ? WHITE : GRAY);
                 tabHits.add(st);
-                y += SUB_H;
+                y += subH;
             }
         }
     }

@@ -13,6 +13,6 @@ public class HoppityEggFeature extends Feature {
     public HoppityEggFeature() {
         super("hoppity_egg_alert", "Hoppity Egg Alert",
                 "Big alert + sound when a Hoppity's Hunt egg (Breakfast, Lunch, Dinner...) appears.",
-                Category.MISC, "Chocolate Factory");
+                Category.EVENTS, "Chocolate Factory");
     }
 }
