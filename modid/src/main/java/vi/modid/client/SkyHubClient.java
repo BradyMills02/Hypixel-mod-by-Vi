@@ -33,6 +33,9 @@ public class SkyHubClient implements ClientModInitializer {
         Features.DIANA.init(configDir);
         Features.FISHING.init(configDir);
         Features.FORAGING.init(configDir);
+        Features.SLAYER_TIMER.init(configDir);
+        Features.CHAT_CLEANUP.init(configDir);
+        Features.WAYPOINTS.init(configDir);
         ShardData.init(configDir);
         ShardOwnership.init(configDir);
         HudManager.init(Features.MOD_SETTINGS);
@@ -48,6 +51,14 @@ public class SkyHubClient implements ClientModInitializer {
         HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
+        vi.modid.alerts.Alerts.register(Features.ALERTS);
+        SeaCreatureAlertClient.register(Features.SEA_CREATURE_ALERT);
+        BaitWarningClient.register(Features.BAIT_WARNING);
+        SlayerTimerClient.register(Features.SLAYER_TIMER);
+        CalendarClient.register(Features.CALENDAR);
+        ChatCleanupClient.register(Features.CHAT_CLEANUP);
+        WaypointsClient.register(Features.WAYPOINTS);
+        PriceTooltipClient.register(Features.PRICE_TOOLTIP);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

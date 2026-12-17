@@ -1,21 +1,28 @@
 package vi.modid.core;
 
+import vi.modid.alerts.AlertsFeature;
+import vi.modid.calendar.CalendarFeature;
+import vi.modid.chat.ChatCleanupFeature;
 import vi.modid.chocolate.ChocolateShopFeature;
 import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
 import vi.modid.diana.DianaTrackerFeature;
+import vi.modid.fishing.BaitWarningFeature;
 import vi.modid.fishing.FishingFeature;
+import vi.modid.fishing.SeaCreatureAlertFeature;
 import vi.modid.fishing.HookTimerFeature;
 import vi.modid.foraging.ForagingFeature;
 import vi.modid.misc.RareDropAnimationFeature;
 import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
+import vi.modid.items.PriceTooltipFeature;
 import vi.modid.mining.MiningProfitFeature;
+import vi.modid.slayer.SlayerTimerFeature;
 import vi.modid.slayer.SvenT5Feature;
+import vi.modid.waypoints.WaypointsFeature;
 
-import java.util.List;
 
 /**
  * Central place where features are registered.
@@ -37,11 +44,20 @@ public final class Features {
     public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
     public static RareDropAnimationFeature RARE_DROPS;
+    public static AlertsFeature ALERTS;
+    public static SeaCreatureAlertFeature SEA_CREATURE_ALERT;
+    public static BaitWarningFeature BAIT_WARNING;
+    public static SlayerTimerFeature SLAYER_TIMER;
+    public static CalendarFeature CALENDAR;
+    public static ChatCleanupFeature CHAT_CLEANUP;
+    public static WaypointsFeature WAYPOINTS;
+    public static PriceTooltipFeature PRICE_TOOLTIP;
 
     private Features() {}
 
     public static void registerAll() {
         MOD_SETTINGS = FeatureRegistry.register(new ModSettingsFeature());
+        ALERTS = FeatureRegistry.register(new AlertsFeature());
 
         FeatureRegistry.register(new Feature("crop_milestone_hud", "Crop Milestone HUD",
                 "(placeholder) Shows progress to your next crop milestone.", Category.FARMING))
@@ -50,9 +66,8 @@ public final class Features {
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
 
-        FeatureRegistry.register(new Feature("sea_creature_alert", "Sea Creature Alert",
-                "(placeholder) Alerts you when a sea creature spawns.", Category.FISHING))
-                .add(new Setting.Choice("style", "Alert Style", List.of("Chat", "Title", "Sound"), "Chat"));
+        SEA_CREATURE_ALERT = FeatureRegistry.register(new SeaCreatureAlertFeature());
+        BAIT_WARNING = FeatureRegistry.register(new BaitWarningFeature());
 
         MINING_PROFIT = FeatureRegistry.register(new MiningProfitFeature());
 
@@ -71,8 +86,7 @@ public final class Features {
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));
 
-        FeatureRegistry.register(new Feature("slayer_timer", "Slayer Boss Timer",
-                "(placeholder) Times your slayer boss kills.", Category.COMBAT, "Slayers"));
+        SLAYER_TIMER = FeatureRegistry.register(new SlayerTimerFeature());
         SVEN_T5 = FeatureRegistry.register(new SvenT5Feature());
 
         FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
@@ -84,6 +98,10 @@ public final class Features {
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
         RARE_DROPS = FeatureRegistry.register(new RareDropAnimationFeature());
+        CHAT_CLEANUP = FeatureRegistry.register(new ChatCleanupFeature());
+        WAYPOINTS = FeatureRegistry.register(new WaypointsFeature());
+        CALENDAR = FeatureRegistry.register(new CalendarFeature());
+        PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));
