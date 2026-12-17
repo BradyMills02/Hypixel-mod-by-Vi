@@ -35,6 +35,7 @@ public class SkyHubClient implements ClientModInitializer {
         Features.FORAGING.init(configDir);
         ShardData.init(configDir);
         ShardOwnership.init(configDir);
+        vi.modid.minions.MinionStore.init(configDir);
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
@@ -49,6 +50,7 @@ public class SkyHubClient implements ClientModInitializer {
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
         vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
+        MinionClient.register(Features.MINION_FUEL);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
