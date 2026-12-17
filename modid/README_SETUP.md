@@ -187,3 +187,19 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
+
+---
+# Rift tab: Ubik's Cube Timer
+
+Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
+
+- When a Split or Steal match ends Hypixel says "You earned X Motes in this match!". That starts a 2-hour timer
+  (change it with "Cooldown (minutes)"). The timer is saved in `config/skyhub_rift.json`, so it keeps counting while
+  the game is closed.
+- A HUD panel shows "Ready in 1h 23m 05s" or "READY". Move/resize it in Mod Settings > Edit HUD. "Show Panel" can
+  hide it outside the Rift.
+- When it runs out you get a chat line and a sound. "Hold Reminder Until I'm In The Rift" waits until you enter the
+  Rift; "Remind Again Every" repeats it until you play again.
+- Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
+- If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
+  `[ubik cube]` lines from `logs/latest.log`.
