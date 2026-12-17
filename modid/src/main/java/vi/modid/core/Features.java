@@ -10,6 +10,7 @@ import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.farming.PestAlertFeature;
+import vi.modid.farming.PestSwapFeature;
 import vi.modid.fishing.BaitWarningFeature;
 import vi.modid.fishing.FishingFeature;
 import vi.modid.fishing.SeaCreatureAlertFeature;
@@ -60,6 +61,7 @@ public final class Features {
     public static MiningInfoFeature MINING_INFO;
     public static PetDisplayFeature PET_DISPLAY;
     public static PestAlertFeature PEST_ALERT;
+    public static PestSwapFeature PEST_SWAP;
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
 
@@ -74,6 +76,7 @@ public final class Features {
                 .add(new Setting.Slider("scale", "HUD Scale", 1.0, 0.5, 2.0, 0.1));
 
         PEST_ALERT = FeatureRegistry.register(new PestAlertFeature());
+        PEST_SWAP = FeatureRegistry.register(new PestSwapFeature());
 
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
