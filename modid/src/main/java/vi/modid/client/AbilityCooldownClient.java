@@ -1,0 +1,334 @@
+package vi.modid.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import vi.modid.alerts.Alerts;
+import vi.modid.combat.AbilityCooldownFeature;
+import vi.modid.hud.HudManager;
+import vi.modid.hud.HudWidget;
+import vi.modid.hud.Panel;
+import vi.modid.skyblock.Sidebar;
+import vi.modid.skyblock.Text;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static vi.modid.hud.Panel.*;
+
+/**
+ * Item ability cooldowns, from what Hypixel shows you:
+ *  - the abilities and their cooldowns come from the lore of the items in your hotbar
+ *    ("Ability: Instant Heal  RIGHT CLICK" ... "Mana Cost: 70" ... "Cooldown: 1s");
+ *  - a use is seen when the action bar shows "-70 Mana (Instant Heal)", or, for abilities that cost no mana,
+ *    when you right-click with the item. A right-click with a mana ability also counts unless Hypixel answers
+ *    "not enough mana" or "on cooldown" within a moment;
+ *  - "This ability is on cooldown for 3s." corrects the timer to what Hypixel says.
+ * Dungeon class abilities announce themselves ("... is now available!"); those are passed on as an alert.
+ * Hints: low health while a heal ability is ready, and big abilities ready when your slayer boss spawns.
+ * Chat and lore wording is from memory of the game; the debug toggle logs the real lines. Never uses anything for you.
+ */
+public final class AbilityCooldownClient {
+    private static final Pattern ABILITY = Pattern.compile(
+            "^(?:Item )?Ability: (.+?)(?:\\s+((?:SNEAK )?(?:HOLD )?(?:RIGHT|LEFT) CLICK|SNEAK))?$");
+    private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: (.+)$");
+    private static final Pattern MANA = Pattern.compile("^Mana Cost: ([\\d,]+)");
+    private static final Pattern DURATION_PART = Pattern.compile("([\\d.]+)\\s*([hms])");
+    private static final Pattern MANA_USE = Pattern.compile("-([\\d,.]+) Mana \\(([^)]+)\\)");
+    private static final Pattern HEALTH = Pattern.compile("([\\d,]+)/([\\d,]+)❤");
+    private static final Pattern ON_COOLDOWN = Pattern.compile("on cooldown for ([\\d.]+)s", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NO_MANA = Pattern.compile("not have enough mana|not enough mana", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CLASS_READY = Pattern.compile("^(.+) is now available!$");
+    private static final long PENDING_MS = 700, SAME_USE_MS = 1500, READY_SHOWN_MS = 3000, HEAL_HINT_EVERY_MS = 8000,
+            BOSS_HINT_DELAY_MS = 1500;
+
+    record Ability(String name, String click, long cooldownMs, int mana, String item) {}
+
+    private static AbilityCooldownFeature feature;
+    private static int ticks;
+    private static final Map<String, Ability> known = new LinkedHashMap<>();
+    private static final Map<String, Long> started = new LinkedHashMap<>(), readyAt = new LinkedHashMap<>(),
+            justReady = new LinkedHashMap<>();
+    private static String knownKey = "";
+    private static boolean useWasDown;
+    private static Ability pending;
+    private static long pendingAt;
+    private static String lastBarAbility, lastLoggedBar = "";
+    private static long barHealthAt, lastHealHint, bossHintAt;
+    private static double barHealth = 1;
+    private static boolean bossUp;
+    private static ItemStack icon;
+
+    private AbilityCooldownClient() {}
+
+    public static void register(AbilityCooldownFeature f) {
+        feature = f;
+        // ALLOW_GAME in an early phase: Chat Cleanup hides "on cooldown" lines, and a hidden line never reaches GAME
+        Identifier early = Identifier.fromNamespaceAndPath(SkyHubClient.MOD_ID, "ability_cooldowns");
+        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
+        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
+            if (!feature.isEnabled()) return true;
+            String s = Text.strip(message.getString());
+            if (overlay) onActionBar(s); else onChat(s);
+            return true;
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(AbilityCooldownClient::tick);
+        HudManager.register(new HudWidget("Ability Cooldowns", f.x, f.y, f.scale,
+                () -> f.isEnabled() && f.panel.get() && (!readyAt.isEmpty() || !justReady.isEmpty()),
+                AbilityCooldownClient::panel));
+    }
+
+    // ---------------------------------------------------------------- lore
+
+    /** Every ability on an item with its cooldown and mana cost. Abilities without a "Cooldown:" line get 0. */
+    static List<Ability> abilities(ItemStack stack) {
+        List<Ability> out = new ArrayList<>();
+        if (stack.isEmpty()) return out;
+        String item = Text.name(stack);
+        String name = null, click = "";
+        long cd = 0;
+        int mana = 0;
+        for (String line : Text.lore(stack)) {
+            Matcher m = ABILITY.matcher(line);
+            if (m.matches()) {
+                if (name != null) out.add(new Ability(name, click, cd, mana, item));
+                name = m.group(1).trim();
+                click = m.group(2) == null ? "" : m.group(2);
+                cd = 0;
+                mana = 0;
+                continue;
+            }
+            if (name == null) continue;
+            Matcher c = COOLDOWN.matcher(line);
+            if (c.find()) { cd = duration(c.group(1)); continue; }
+            Matcher mm = MANA.matcher(line);
+            if (mm.find()) mana = (int) Text.amount(mm.group(1));
+        }
+        if (name != null) out.add(new Ability(name, click, cd, mana, item));
+        return out;
+    }
+
+    /** "10s" / "1m 30s" / "0.5s" -> ms. */
+    static long duration(String s) {
+        Matcher m = DURATION_PART.matcher(s);
+        double total = 0;
+        while (m.find()) {
+            double v;
+            try { v = Double.parseDouble(m.group(1)); } catch (NumberFormatException e) { continue; }
+            total += switch (m.group(2)) { case "h" -> v * 3_600_000; case "m" -> v * 60_000; default -> v * 1000; };
+        }
+        return Math.round(total);
+    }
+
+    // ---------------------------------------------------------------- events
+
+    private static void onActionBar(String s) {
+        long now = System.currentTimeMillis();
+        Matcher h = HEALTH.matcher(s);
+        if (h.find()) {
+            long cur = Text.amount(h.group(1)), max = Text.amount(h.group(2));
+            if (max > 0) { barHealth = (double) cur / max; barHealthAt = now; }
+        }
+        Matcher m = MANA_USE.matcher(s);
+        String barAbility = m.find() ? m.group(2).trim() : null;
+        if (feature.debug.get() && s.contains("(") && !s.equals(lastLoggedBar)) {
+            lastLoggedBar = s;
+            SkyHubClient.LOGGER.info("[ability cd] action bar '{}'", s);
+        }
+        // the action bar repeats the same text for a while: only the moment it appears is a use
+        if (barAbility != null && !barAbility.equals(lastBarAbility)) {
+            Ability a = find(barAbility);
+            if (a != null) {
+                if (pending != null && pending.name().equals(a.name())) pending = null;
+                Long st = started.get(a.name());
+                if (st == null || now - st > SAME_USE_MS) start(a, now, "action bar");
+            } else if (feature.debug.get()) {
+                SkyHubClient.LOGGER.info("[ability cd] '{}' used but not found in hotbar lore", barAbility);
+            }
+        }
+        lastBarAbility = barAbility;
+    }
+
+    private static void onChat(String s) {
+        long now = System.currentTimeMillis();
+        String low = s.toLowerCase(Locale.ROOT);
+        if (feature.debug.get() && (low.contains("cooldown") || low.contains("mana") || low.contains("available")))
+            SkyHubClient.LOGGER.info("[ability cd] chat '{}'", s);
+
+        Matcher cd = ON_COOLDOWN.matcher(s);
+        if (cd.find()) {
+            Ability a = pending != null ? pending : heldRightClick(Minecraft.getInstance());
+            pending = null;
+            if (a == null) return;
+            long left;
+            try { left = Math.round(Double.parseDouble(cd.group(1)) * 1000); } catch (NumberFormatException e) { return; }
+            started.putIfAbsent(a.name(), now);
+            readyAt.put(a.name(), now + left); // Hypixel knows best (cooldown reductions, rounding)
+            justReady.remove(a.name());
+            return;
+        }
+        if (NO_MANA.matcher(s).find()) { pending = null; return; }
+
+        Matcher cls = CLASS_READY.matcher(s);
+        if (cls.matches() && feature.classAbilities.get() && s.length() < 60) remind(cls.group(1).trim());
+    }
+
+    private static void tick(Minecraft mc) {
+        if (feature == null || !feature.isEnabled() || mc.player == null) return;
+        long now = System.currentTimeMillis();
+        ticks++;
+
+        if (ticks % 20 == 0) scanHotbar(mc);
+
+        // right-click with an ability item
+        boolean useDown = mc.options.keyUse.isDown() && mc.gui.screen() == null;
+        if (useDown && !useWasDown) {
+            Ability a = heldRightClick(mc);
+            if (a != null && a.cooldownMs() > 0 && !readyAt.containsKey(a.name())) {
+                if (a.mana() == 0) start(a, now, "right click");
+                else { pending = a; pendingAt = now; }
+            }
+        }
+        useWasDown = useDown;
+        if (pending != null && now - pendingAt > PENDING_MS) {
+            Long st = started.get(pending.name());
+            if (!readyAt.containsKey(pending.name()) && (st == null || now - st > SAME_USE_MS)) start(pending, pendingAt, "right click");
+            pending = null;
+        }
+
+        // cooldowns ending
+        for (Iterator<Map.Entry<String, Long>> it = readyAt.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, Long> e = it.next();
+            if (now < e.getValue()) continue;
+            it.remove();
+            justReady.put(e.getKey(), now);
+            Ability a = known.get(e.getKey());
+            Long st = started.get(e.getKey());
+            long cdMs = a != null ? a.cooldownMs() : st != null ? now - st : 0;
+            if (cdMs >= feature.minCooldown.get() * 1000) remind(e.getKey());
+        }
+        justReady.values().removeIf(t -> now - t > READY_SHOWN_MS);
+
+        if (ticks % 10 == 0) {
+            healHint(mc, now);
+            bossCheck(mc, now);
+        }
+        if (bossHintAt > 0 && now >= bossHintAt) { bossHintAt = 0; bossHint(); }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static void scanHotbar(Minecraft mc) {
+        Map<String, Ability> found = new LinkedHashMap<>();
+        Inventory inv = mc.player.getInventory();
+        for (int i = 0; i < 9 && i < inv.getContainerSize(); i++)
+            for (Ability a : abilities(inv.getItem(i))) found.putIfAbsent(a.name(), a);
+        String key = found.values().toString();
+        if (key.equals(knownKey)) return;
+        knownKey = key;
+        // keep abilities that left the hotbar while a timer is still running for them
+        known.keySet().removeIf(n -> !found.containsKey(n) && !readyAt.containsKey(n));
+        known.putAll(found);
+        if (feature.debug.get()) SkyHubClient.LOGGER.info("[ability cd] hotbar abilities {}", found.values());
+    }
+
+    /** The held item's right-click ability (the SNEAK one while sneaking, if it has one). */
+    private static Ability heldRightClick(Minecraft mc) {
+        if (mc.player == null) return null;
+        boolean sneaking = mc.player.isShiftKeyDown();
+        Ability plain = null, sneak = null;
+        for (Ability a : abilities(mc.player.getMainHandItem())) {
+            if (!a.click().contains("RIGHT CLICK")) continue;
+            if (a.click().startsWith("SNEAK")) { if (sneak == null) sneak = a; }
+            else if (plain == null) plain = a;
+        }
+        return sneaking && sneak != null ? sneak : plain;
+    }
+
+    private static Ability find(String name) {
+        Ability a = known.get(name);
+        if (a != null) return a;
+        for (Ability k : known.values()) if (k.name().equalsIgnoreCase(name)) return k;
+        return null;
+    }
+
+    private static void start(Ability a, long at, String why) {
+        if (a.cooldownMs() <= 0) return;
+        started.put(a.name(), at);
+        readyAt.put(a.name(), at + a.cooldownMs());
+        justReady.remove(a.name());
+        if (feature.debug.get()) SkyHubClient.LOGGER.info("[ability cd] started '{}' {}ms ({})", a.name(), a.cooldownMs(), why);
+    }
+
+    private static void remind(String name) {
+        if (feature.readyAlert.get()) Alerts.show(name + " ready!", GREEN, false);
+        if (feature.readySound.get()) Alerts.ding(1.4f);
+        if (feature.readyChat.get()) Chat.say("§a" + name + " §7is ready");
+    }
+
+    private static boolean ready(Ability a) { return a.cooldownMs() > 0 && !readyAt.containsKey(a.name()); }
+
+    private static void healHint(Minecraft mc, long now) {
+        if (!feature.healHint.get() || now - lastHealHint < HEAL_HINT_EVERY_MS) return;
+        double ratio = now - barHealthAt < 3000 ? barHealth
+                : mc.player.getMaxHealth() > 0 ? mc.player.getHealth() / mc.player.getMaxHealth() : 1;
+        if (ratio <= 0 || ratio * 100 >= feature.healAt.get()) return;
+        for (Ability a : known.values()) {
+            if (!a.name().toLowerCase(Locale.ROOT).contains("heal") || !ready(a)) continue;
+            lastHealHint = now;
+            Alerts.show("Low health: use " + a.name() + "!", ORANGE, false);
+            if (feature.readySound.get()) Alerts.ding(0.8f);
+            return;
+        }
+    }
+
+    private static void bossCheck(Minecraft mc, long now) {
+        boolean up = false;
+        for (String l : Sidebar.lines(mc)) if (l.toLowerCase(Locale.ROOT).contains("slay the boss")) { up = true; break; }
+        if (up && !bossUp && feature.bossHint.get()) bossHintAt = now + BOSS_HINT_DELAY_MS; // after the spawn alert
+        bossUp = up;
+    }
+
+    private static void bossHint() {
+        List<String> names = new ArrayList<>();
+        for (Ability a : known.values())
+            if (a.cooldownMs() >= feature.bigCooldown.get() * 1000 && ready(a)) names.add(a.name());
+        if (names.isEmpty()) return;
+        String list = String.join(", ", names);
+        Alerts.show("Boss up: use " + list + "!", GOLD, false);
+        Chat.say("§6Boss spawned: §e" + list + " §7ready");
+    }
+
+    // ---------------------------------------------------------------- panel
+
+    private static HudWidget.Content panel(boolean preview) {
+        if (icon == null) icon = new ItemStack(Items.CLOCK);
+        Panel p = new Panel("Abilities", AQUA, icon);
+        if (preview) {
+            p.line("Raging Wind", WHITE, "", WHITE, "14.2s", ORANGE);
+            p.line("Instant Heal", WHITE, "", WHITE, "Ready", GREEN);
+            return p.build();
+        }
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Long> e : readyAt.entrySet())
+            p.line(e.getKey(), WHITE, "", WHITE, left(e.getValue() - now), ORANGE);
+        for (String n : justReady.keySet()) p.line(n, WHITE, "", WHITE, "Ready", GREEN);
+        return p.isEmpty() ? null : p.build();
+    }
+
+    private static String left(long ms) {
+        if (ms < 0) ms = 0;
+        return ms >= 60_000 ? Text.duration(ms) : String.format(Locale.ROOT, "%.1fs", ms / 1000.0);
+    }
+}
