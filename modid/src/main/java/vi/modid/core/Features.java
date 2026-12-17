@@ -4,6 +4,7 @@ import vi.modid.alerts.AlertsFeature;
 import vi.modid.calendar.CalendarFeature;
 import vi.modid.chat.ChatCleanupFeature;
 import vi.modid.chocolate.ChocolateShopFeature;
+import vi.modid.combat.AbilityCooldownFeature;
 import vi.modid.chocolate.HoppityEggFeature;
 import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
@@ -62,6 +63,7 @@ public final class Features {
     public static PestAlertFeature PEST_ALERT;
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
+    public static AbilityCooldownFeature ABILITY_COOLDOWNS;
 
     private Features() {}
 
@@ -96,6 +98,8 @@ public final class Features {
 
         SHARD_PLANNER = FeatureRegistry.register(new ShardPlannerFeature());
         HUNTING_TRACKER = FeatureRegistry.register(new HuntingTrackerFeature());
+
+        ABILITY_COOLDOWNS = FeatureRegistry.register(new AbilityCooldownFeature());
 
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));
