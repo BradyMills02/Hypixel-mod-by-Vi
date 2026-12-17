@@ -274,6 +274,14 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   session average, kills and bosses/hour, failed quests, and a "boss spawned" alert. Reads "SLAYER QUEST STARTED!",
   "NICE! SLAYER BOSS SLAIN!" / "SLAYER QUEST COMPLETE!", "SLAYER QUEST FAILED!" and the sidebar's "Slayer Quest" /
   "Slay the boss!" lines. Debug: `[slayer timer]` logs both.
+- **Ability Cooldowns** (Combat): a timer for each item ability you use, with a panel (Edit HUD: "Ability Cooldowns"),
+  an alert + ding when it is ready again (only for cooldowns of at least N seconds, default 3), and dungeon class
+  abilities' "... is now available!" passed on as an alert. Cooldowns come from your hotbar items' lore
+  ("Ability: X RIGHT CLICK" / "Cooldown: 10s"). A use is seen from the action bar ("-70 Mana (Instant Heal)") or a
+  right-click; "This ability is on cooldown for 3s." corrects the timer. Hints (dropdown "Best Time To Use Hints"):
+  low health with a heal ability ready, and abilities with a long cooldown (default 20s+) ready when your slayer boss
+  spawns. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
+  and chat lines.
 - **SkyBlock Calendar** (Misc > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
   Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
   Hunt, new mayor and bank interest. Pick events in "Which Events To Show"; optional chat reminder N minutes before.

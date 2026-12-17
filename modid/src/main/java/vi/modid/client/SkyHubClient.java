@@ -69,6 +69,7 @@ public class SkyHubClient implements ClientModInitializer {
         PestAlertClient.register(Features.PEST_ALERT);
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
         HoppityEggClient.register(Features.HOPPITY_EGG);
+        AbilityCooldownClient.register(Features.ABILITY_COOLDOWNS);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
