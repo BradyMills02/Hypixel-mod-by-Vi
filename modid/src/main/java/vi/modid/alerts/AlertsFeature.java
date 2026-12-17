@@ -15,7 +15,7 @@ public class AlertsFeature extends Feature {
     public final Setting.Group layout = add(new Setting.Group("layout", "Alert Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Alert X (%)", 50, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Alert Y (%)", 30, 0, 100, 1));
-    public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Alert Size", 2.5, 1.0, 5.0, 0.1));
+    public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Alert Size", 2.5, 0.5, 3.0, 0.1));
 
     public AlertsFeature() {
         super("alerts", "On-Screen Alerts",
