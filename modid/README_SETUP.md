@@ -207,7 +207,7 @@ Players in your party get a coloured glowing outline (the same outline as vanill
 - Debug: "Log Party Messages (debug)" writes every party chat line and Mod API answer to `logs/latest.log`
   (lines start with `[PartyGlow]`).
 
-# Minion Fuel Tracker (Misc > Minions > Minion Fuel Tracker)
+# Minion Fuel Tracker (Private Island > Minion Fuel Tracker)
 
 Open each minion's menu once on your island (right-click it like normal). The mod reads the fuel slot and remembers
 that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
@@ -228,3 +228,18 @@ Display only: it reads the menu you opened and never clicks or moves anything.
 **Not confirmed in-game yet**: Hypixel's exact remaining-time wording on the fuel, and that fuel sits in slot 19. If a
 minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (debug)", open that minion, and send the
 `[minion fuel]` lines from `logs/latest.log`. Data file: `config/skyhub_minions.json`.
+
+# Minion Profit Tracker (Private Island > Minion Profit Tracker)
+
+Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
+The first time you open a minion it just remembers what's there; profit starts from the next visit.
+- Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
+  and the most valuable items made. A minion shows "watching…" until it has been watched for an hour.
+- Prices: Bazaar instant sell (or sell offer, or NPC sell), minus Bazaar tax, NPC price for items not on the Bazaar.
+  Your own prices go in `config/skyhub_minion_prices.json` (item name -> coins each, or "npc").
+- Only storage going UP counts. Collecting, or a hopper selling items, never adds profit.
+- Not counted: items in storage chests placed next to the minion, and items a hopper sold between your visits.
+- By default the panel only shows on your Private Island. "Profit History > Reset" starts over.
+
+**Not confirmed in-game yet**: which slots of the minion menu are storage (rows 2-5, columns 4-8). If counts look wrong,
+turn on "Log Minion Storage Reads (debug)", open the minion, and send the `[minion profit]` lines.

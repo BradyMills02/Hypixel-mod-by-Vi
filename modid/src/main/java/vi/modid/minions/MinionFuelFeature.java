@@ -31,7 +31,7 @@ public class MinionFuelFeature extends Feature {
     public MinionFuelFeature() {
         super("minion_fuel", "Minion Fuel Tracker",
                 "Open a minion once and see when its fuel runs out from anywhere. Handles stacked fuel, like several Inferno fuels at once.",
-                Category.MISC, "Minions");
+                Category.PRIVATE_ISLAND);
     }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }

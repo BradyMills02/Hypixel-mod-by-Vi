@@ -50,6 +50,7 @@ public class SkyHubClient implements ClientModInitializer {
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
         vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
+        MinionProfitClient.register(Features.MINION_PROFIT, configDir);
         MinionClient.register(Features.MINION_FUEL);
 
         KeyMapping.Category category =
