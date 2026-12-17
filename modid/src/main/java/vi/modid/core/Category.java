@@ -16,7 +16,8 @@ public enum Category {
     HUNTING("Hunting"),
     COMBAT("Combat", "Slayers", "Kuudra"),
     DUNGEONS("Dungeons"),
-    MISC("Misc", "Diana", "Chocolate Factory", "Drops", "Minions");
+    PRIVATE_ISLAND("Private Island"),
+    MISC("Misc", "Diana", "Chocolate Factory", "Drops");
 
     private final String displayName;
     private final List<String> subcategories;

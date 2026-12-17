@@ -49,6 +49,7 @@ public class SkyHubClient implements ClientModInitializer {
         HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
+        MinionProfitClient.register(Features.MINION_PROFIT, configDir);
         MinionClient.register(Features.MINION_FUEL);
 
         KeyMapping.Category category =

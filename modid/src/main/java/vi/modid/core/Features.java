@@ -14,6 +14,7 @@ import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.mining.MiningProfitFeature;
 import vi.modid.minions.MinionFuelFeature;
+import vi.modid.minions.MinionProfitFeature;
 import vi.modid.slayer.SvenT5Feature;
 
 import java.util.List;
@@ -39,6 +40,7 @@ public final class Features {
     public static ForagingFeature FORAGING;
     public static RareDropAnimationFeature RARE_DROPS;
     public static MinionFuelFeature MINION_FUEL;
+    public static MinionProfitFeature MINION_PROFIT;
 
     private Features() {}
 
@@ -87,6 +89,7 @@ public final class Features {
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
         RARE_DROPS = FeatureRegistry.register(new RareDropAnimationFeature());
         MINION_FUEL = FeatureRegistry.register(new MinionFuelFeature());
+        MINION_PROFIT = FeatureRegistry.register(new MinionProfitFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));

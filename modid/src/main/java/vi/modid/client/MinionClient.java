@@ -66,7 +66,7 @@ public final class MinionClient {
     private static Slot openFuelSlot;
     private static boolean dirty;
     private static String lastLog = "";
-    private static int ticks;
+    private static int ticks, openedAt;
 
     private MinionClient() {}
 
@@ -83,7 +83,9 @@ public final class MinionClient {
     // ------------------------------------------------------------------ reading the minion menu
 
     private static void tick(Minecraft mc) {
-        if (feature == null || !feature.isEnabled() || mc.player == null || mc.level == null) {
+        boolean fuelOn = feature != null && feature.isEnabled();
+        boolean profitOn = MinionProfitClient.enabled();
+        if ((!fuelOn && !profitOn) || mc.player == null || mc.level == null) {
             closeMenu();
             return;
         }
@@ -106,12 +108,17 @@ public final class MinionClient {
                 closeMenu();
                 openTitle = title;
                 openKey = findMinion(mc);
+                openedAt = ticks;
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[minion fuel] opened '{}' -> minion at {}", title, openKey);
             }
-            if (openKey != null && ticks % 5 == 0) read(cs, m.group(1), m.group(2));
+            // wait half a second so Hypixel has filled the menu in before we read it
+            if (openKey != null && ticks - openedAt >= 10 && ticks % 5 == 0 && menuLoaded(cs)) {
+                if (fuelOn) read(cs, m.group(1), m.group(2));
+                if (profitOn && MinionProfitClient.read(cs, openKey, m.group(1), m.group(2))) dirty = true;
+            }
         }
 
-        if (ticks % 20 == 0) checkAlerts(mc);
+        if (fuelOn && ticks % 20 == 0) checkAlerts(mc);
     }
 
     private static void closeMenu() {
@@ -120,6 +127,13 @@ public final class MinionClient {
         openTitle = "";
         openKey = null;
         openFuelSlot = null;
+    }
+
+    /** True once the minion menu has its buttons in (an empty menu means Hypixel hasn't sent it yet). */
+    private static boolean menuLoaded(AbstractContainerScreen<?> cs) {
+        int items = 0;
+        for (Slot s : cs.getMenu().slots) if (!(s.container instanceof Inventory) && !s.getItem().isEmpty()) items++;
+        return items >= 5;
     }
 
     private static boolean isArmorStand(Entity e) {
