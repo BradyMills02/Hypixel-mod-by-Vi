@@ -4,6 +4,7 @@ import vi.modid.alerts.AlertsFeature;
 import vi.modid.calendar.CalendarFeature;
 import vi.modid.chat.ChatCleanupFeature;
 import vi.modid.chocolate.ChocolateShopFeature;
+import vi.modid.chocolate.HoppityEggFeature;
 import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
@@ -60,6 +61,7 @@ public final class Features {
     public static PetDisplayFeature PET_DISPLAY;
     public static PestAlertFeature PEST_ALERT;
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
+    public static HoppityEggFeature HOPPITY_EGG;
 
     private Features() {}
 
@@ -109,6 +111,7 @@ public final class Features {
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
+        HOPPITY_EGG = FeatureRegistry.register(new HoppityEggFeature());
         RARE_DROPS = FeatureRegistry.register(new RareDropAnimationFeature());
         CHAT_CLEANUP = FeatureRegistry.register(new ChatCleanupFeature());
         WAYPOINTS = FeatureRegistry.register(new WaypointsFeature());
