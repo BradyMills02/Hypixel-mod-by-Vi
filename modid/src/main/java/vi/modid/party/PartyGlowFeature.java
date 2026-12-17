@@ -10,15 +10,13 @@ import java.util.List;
  * Misc > Party > Party Glow: gives the players in your party a coloured glowing outline (the same
  * outline vanilla's Glowing effect uses) so they are easy to spot in a crowd.
  *
- * Display only. By default a party member only glows while you can actually see them; "Through Walls"
- * is an opt-in toggle because Hypixel has not said whether seeing players behind blocks is allowed.
+ * Display only. A party member only glows while you can actually see them: there is deliberately no
+ * "through walls" option, because Hypixel's rules ban seeing past blocks.
  */
 public class PartyGlowFeature extends Feature {
     public static final List<String> COLOURS = List.of("Green", "Aqua", "Yellow", "Gold", "Pink", "White", "Red", "Blue");
 
     public final Setting.Choice colour = add(new Setting.Choice("colour", "Glow Colour", COLOURS, "Aqua"));
-    public final Setting.Bool throughWalls = add(new Setting.Bool("through_walls",
-            "Glow Through Walls (use at your own risk, Hypixel hasn't said if it's allowed)", false));
     public final Setting.Slider maxDistance = add(new Setting.Slider("max_dist", "Max Distance (blocks, 0 = no limit)", 0, 0, 200, 5));
     public final Setting.Bool chatNotes = add(new Setting.Bool("chat_notes", "Say In Chat When The Party List Changes", false));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Re-read Party Now", "Refresh", PartyTracker::requestRefreshNow));

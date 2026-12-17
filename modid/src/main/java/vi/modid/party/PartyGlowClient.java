@@ -39,13 +39,12 @@ public final class PartyGlowClient {
         Set<Integer> next = new HashSet<>();
         if (feature.isEnabled() && mc.level != null && mc.player != null && !PartyTracker.isEmpty()) {
             double max = feature.maxDistance.get();
-            boolean walls = feature.throughWalls.get();
             for (Player p : mc.level.players()) {
                 if (p == mc.player) continue;
                 if (!PartyTracker.isMember(p.getUUID(), p.getName().getString())) continue;
                 if (max > 0 && p.distanceTo(mc.player) > max) continue;
-                // Without "through walls", only glow someone you could already see.
-                if (!walls && !mc.player.hasLineOfSight(p)) continue;
+                // Only glow someone you can already see. Never through walls (Hypixel rules).
+                if (!mc.player.hasLineOfSight(p)) continue;
                 next.add(p.getId());
             }
         }
