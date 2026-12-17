@@ -119,7 +119,8 @@ public class SkyHubScreen extends Screen {
             tabHits.add(tab);
             y += TAB_H;
 
-            for (String sub : c.subcategories()) {
+            // subcategory tabs only under the open category, so the sidebar fits as tabs are added
+            for (String sub : parent ? c.subcategories() : java.util.List.<String>of()) {
                 boolean subSel = parent && sub.equals(selSub);
                 Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + SUB_H, () -> select(c, sub));
                 g.fill(st.x1, st.y1, st.x2, st.y2, subSel ? TAB_SEL : st.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
