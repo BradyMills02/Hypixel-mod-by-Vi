@@ -66,7 +66,9 @@ public final class HudManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return; // editor draws its own copy
         // with an inventory open, interactive widgets are drawn later on top of it instead
-        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> ? Boolean.FALSE : null);
+        // peek mode: tracker panels (the interactive ones) stay hidden until you open an inventory
+        boolean peek = settings != null && settings.peek.get();
+        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> || peek ? Boolean.FALSE : null);
     }
 
     /** editing=true draws every widget (with sample data) and records bounds for dragging. */
