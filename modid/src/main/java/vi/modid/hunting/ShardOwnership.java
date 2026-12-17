@@ -71,10 +71,20 @@ public final class ShardOwnership {
         return Math.max(0, s.rarity.maxShards() - have(s.id));
     }
 
-    /** Sets the counts; returns true if anything changed. */
+    /**
+     * Sets the counts; returns true if anything changed. Pass null for a count the menu didn't show.
+     *
+     * Syphoning only ever takes shards out of the Hunting Box, so if the syphoned count went up and the box count
+     * wasn't shown (e.g. read from /am), the box loses the same amount. Without this, syphoning 10 shards and then
+     * opening /am would count those 10 twice until the next /huntingbox visit.
+     */
     public static boolean set(String id, Integer syphoned, Integer inBox) {
         Entry e = get(id);
         boolean changed = e.updatedAt == 0;
+        if (e.updatedAt > 0 && syphoned != null && inBox == null && syphoned > e.syphoned && e.inBox > 0) {
+            e.inBox = Math.max(0, e.inBox - (syphoned - e.syphoned));
+            changed = true;
+        }
         if (syphoned != null && syphoned != e.syphoned) { e.syphoned = syphoned; changed = true; }
         if (inBox != null && inBox != e.inBox) { e.inBox = inBox; changed = true; }
         e.updatedAt = System.currentTimeMillis();

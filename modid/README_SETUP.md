@@ -107,7 +107,12 @@ hunting or buying to refresh. Fix one by hand with `/vishards set <count> <shard
   fusing it. "Sort: Next Level" ranks by the cost of just the next level. "Started Only" hides attributes at 0.
 - *Fusion Only*: shards you can't hunt, with their cheapest fusion.
 - Click any row to see the full fusion tree and a shopping list. Type to search (name, attribute, family, skill).
-- Shard tooltips anywhere show Have / Missing / Bazaar cost to max (toggle in the settings).
+- Shard tooltips anywhere (Bazaar, Hunting Box, /am, your inventory, chests) show how many you have, how many
+  more you need to max, shards to syphon for the next level, any you're carrying, and the Bazaar cost to max
+  (toggle in the settings).
+- Syphoning keeps the counts right: syphoning in /huntingbox is re-read from the menu, syphoning from /am takes
+  the same amount off your un-syphoned count, and right-clicking shard items (one or a whole stack) adds them to
+  your Hunting Box count. Dropping shards or moving them into chests doesn't count.
 
 Data: shards, fusion recipes and default hunting rates come from SkyShards (github.com/Campionnn/skyshards,
 MIT licence - see assets/modbyvi/hunting/SKYSHARDS_LICENSE.txt). A copy ships in the jar and a fresh one downloads
@@ -123,7 +128,7 @@ Purchases from chat are counted straight away. `/vishards` lists all four.
 
 **Not confirmed in-game yet**: Hypixel's exact wording in the Hunting Box / Attribute Menu tooltips, the shop
 tooltip, and shard chat messages. If something is off, turn on the debug toggle for that feature and send me the
-`[shard menu]`, `[shard chat]` or `[chocolate shop]` lines from logs/latest.log.
+`[shard menu]`, `[shard syphon]`, `[shard chat]` or `[chocolate shop]` lines from logs/latest.log.
 
 **Bazaar fix**: Hypixel's `buy_summary` is the sell offers and `sell_summary` the buy orders (the names are back to
 front). BazaarPrices had them swapped, so Mining Profit and Diana loot were valued at the instant-BUY price. They now
