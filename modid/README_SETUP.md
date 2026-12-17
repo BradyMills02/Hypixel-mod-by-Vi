@@ -187,3 +187,25 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
+
+# Minion Fuel Tracker (Misc > Minions > Minion Fuel Tracker)
+
+Open each minion's menu once on your island (right-click it like normal). The mod reads the fuel slot and remembers
+that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
+Fuel keeps burning while you're offline, so the countdown does too.
+- **Stacked fuel**: put as many fuels in as you like (e.g. 5 Inferno fuels). The total time for the whole stack is
+  shown, and it updates whenever you open the minion again after topping it up.
+- Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
+  one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
+  that are worked out or only shown in whole days get a `~`.
+- Permanent fuels (Plasma Bucket, Everburning Flame, Solar Panel...) show `∞`.
+- Chat message and sound when a minion runs out (also for minions that ran out while you were away).
+- Hover the fuel in a minion's menu to see when it runs out, as a day and time.
+- Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
+  fuel name, "Forget All Minions" (use it after you move minions around).
+
+Display only: it reads the menu you opened and never clicks or moves anything.
+
+**Not confirmed in-game yet**: Hypixel's exact remaining-time wording on the fuel, and that fuel sits in slot 19. If a
+minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (debug)", open that minion, and send the
+`[minion fuel]` lines from `logs/latest.log`. Data file: `config/skyhub_minions.json`.
