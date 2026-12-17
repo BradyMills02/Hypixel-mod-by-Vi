@@ -12,6 +12,9 @@ import java.util.List;
  * Only storage going up counts, so collecting items never adds anything. Display only.
  */
 public class MinionProfitFeature extends Feature {
+    /** Set by MinionProfitClient: reloads prices. Declared first so the Refresh button below can use it. */
+    public Runnable onRefresh;
+
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer", "NPC Sell"), "Instant Sell"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
@@ -30,7 +33,6 @@ public class MinionProfitFeature extends Feature {
     public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Minion Storage Reads (debug)", false));
 
-    public Runnable onRefresh;
 
     public MinionProfitFeature() {
         super("minion_profit", "Minion Profit Tracker",
