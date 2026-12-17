@@ -124,7 +124,15 @@ public final class ShardMenuReader {
         Integer syphoned = null;
         if (maxed) syphoned = rarity.maxShards();
         else if (overall != null) syphoned = overall;
-        else if (level != null) syphoned = rarity.shardsForLevel(level) + (progress == null ? 0 : Math.max(0, progress));
+        else if (level != null) {
+            int floor = rarity.shardsForLevel(level);
+            syphoned = floor + (progress == null ? 0 : Math.max(0, progress));
+            // only the level was shown: keep a more exact count we already have for that same level
+            if (progress == null && ShardOwnership.known(shard.id)) {
+                int old = ShardOwnership.get(shard.id).syphoned;
+                if (old >= floor && old < floor + rarity.shardsForNext(level)) syphoned = old;
+            }
+        }
         if (syphoned == null && box == null) return;
         ShardOwnership.set(shard.id, syphoned, box);
     }
