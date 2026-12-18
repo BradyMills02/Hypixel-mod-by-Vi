@@ -323,3 +323,16 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - **Hoppity Egg Alert** (Misc > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
 - **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+
+# Beacon Reminder (Foraging > Beacon Reminder)
+
+- Popup + sound when a foraging beacon (Moonglade Beacon) stack wears off on Galatea. Tuning the beacon gives everyone
+  on the island +1 stack for 20 minutes, and each stack runs out on its own timer.
+- **Remind Me When**: "Every Stack Lost" (default) or "All Stacks Gone" (only when the last one runs out).
+- **Early Warning**: a heads-up this many seconds before a stack runs out (0 turns it off). It only knows the timing of
+  stacks it saw get added, so stacks that were already there when you joined show "?" until they're gone.
+- **Also Tell Me When I Can Tune It Again**: popup when the widget's Cooldown says AVAILABLE.
+- A small Beacon panel (Edit HUD) shows stacks, when the next one wears off, and the tune cooldown.
+- Reads the tab list beacon widget, so turn it on with /widgets if nothing shows. It never alerts when you change
+  servers, leave Galatea or hide the widget. Debug: `[beacon]` (turn on "Log Beacon Tab Lines" and send the
+  `[beacon]` lines from logs/latest.log so the wording can be confirmed).

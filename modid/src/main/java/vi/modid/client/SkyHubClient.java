@@ -51,6 +51,7 @@ public class SkyHubClient implements ClientModInitializer {
         FishingClient.register(Features.FISHING);
         HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
+        ForagingBeaconClient.register(Features.FORAGING_BEACON);
         RareDropAnimationClient.register(Features.RARE_DROPS);
         vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
         MinionProfitClient.register(Features.MINION_PROFIT, configDir);
