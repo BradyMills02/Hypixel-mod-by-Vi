@@ -198,7 +198,8 @@ Fuel keeps burning while you're offline, so the countdown does too.
 - Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
   one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
   that are worked out or only shown in whole days get a `~`.
-- Permanent fuels (Plasma Bucket, Everburning Flame, Solar Panel...) show `∞`.
+- Minions with permanent fuel (Plasma Bucket, Everburning Flame, Solar Panel...) are hidden, since they never run
+  out. Turn on "List Minions With Permanent Fuel" to show them with `∞`.
 - Chat message and sound when a minion runs out (also for minions that ran out while you were away).
 - Hover the fuel in a minion's menu to see when it runs out, as a day and time.
 - Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
