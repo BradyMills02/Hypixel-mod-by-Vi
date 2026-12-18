@@ -48,6 +48,7 @@ public class SkyHubClient implements ClientModInitializer {
         HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
         RareDropAnimationClient.register(Features.RARE_DROPS);
+        vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

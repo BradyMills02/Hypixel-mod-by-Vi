@@ -187,3 +187,17 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
+
+# Party Glow (Misc > Party > Party Glow)
+
+Players in your party get a coloured glowing outline (the same outline as vanilla's Glowing effect).
+
+- **Who counts as party:** if the **Hypixel Mod API** mod is installed (it is in Skyblock Enhanced), the list
+  comes straight from Hypixel and is exact. On top of that, party chat lines are read: `/party list`,
+  "X joined the party", "You'll be partying with", leaves, kicks, disbands, Party Finder joins and party chat.
+  Without the Mod API, type `/party list` once after joining a party.
+- A party member only glows while you can actually see them. There is no through-walls option on purpose:
+  Hypixel's rules ban mods that let you see past blocks.
+- Settings: Glow Colour, Max Distance, chat notes when the list changes, "Re-read Party Now", "Forget Party List".
+- Debug: "Log Party Messages (debug)" writes every party chat line and Mod API answer to `logs/latest.log`
+  (lines start with `[PartyGlow]`).
