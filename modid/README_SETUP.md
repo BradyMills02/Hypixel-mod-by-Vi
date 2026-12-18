@@ -336,3 +336,27 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - Reads the tab list beacon widget, so turn it on with /widgets if nothing shows. It never alerts when you change
   servers, leave Galatea or hide the widget. Debug: `[beacon]` (turn on "Log Beacon Tab Lines" and send the
   `[beacon]` lines from logs/latest.log so the wording can be confirmed).
+
+# Mining Routes and Foraging Routes (Mining > Mining Routes, Foraging > Foraging Routes)
+
+Follow a route: a line through numbered points, with the next point boxed in white and a short line from you to
+it. When you get within the "reached" distance (3 blocks by default) the next point moves on, and the route loops
+back to point 1 at the end. Nothing is drawn through blocks.
+
+**Import a route you found online**
+1. Copy the route text (select it, Ctrl+C). Route posts are usually a long `[{"x":...` block.
+2. In game press Right Shift, open Mining (or Foraging), click the route feature to turn it on, then press **Import**.
+   Or type `/viroute mining import <name>` / `/viroute foraging import <name>`.
+3. Import while you are on the route's island; the route only shows on the island it was imported on
+   (`/viroute <kind> here` moves it to the island you are on).
+
+Formats read: ColeWeight / SkyHanni JSON (the usual one), Skytils exports (`<Skytils-Waypoint-Data>...`),
+Skyblocker exports (`[Skyblocker-Waypoint-Data-V1]...`), any JSON with x/y/z per point, and plain text with one
+`x y z` per line. An export with several groups becomes several routes.
+
+**Commands** (`/viroute mining ...` or `/viroute foraging ...`): `import [name]`, `list`, `use <name>`, `off`,
+`delete <name>`, `export` (copies the route as ColeWeight JSON to share), `new [name]` then `add` at each spot
+(`undo` removes the last), `skip`, `back`, `restart`, `here`.
+
+Saved in `config/skyhub_routes_mining.json` and `config/skyhub_routes_foraging.json`.
+Debug: "Log Route Imports (debug)" writes `[routes] import ...` lines to `logs/latest.log` if a route won't import.

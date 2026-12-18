@@ -64,6 +64,7 @@ public class SkyHubClient implements ClientModInitializer {
         CalendarClient.register(Features.CALENDAR);
         ChatCleanupClient.register(Features.CHAT_CLEANUP);
         WaypointsClient.register(Features.WAYPOINTS);
+        RoutesClient.register(Features.MINING_ROUTES, Features.FORAGING_ROUTES);
         PriceTooltipClient.register(Features.PRICE_TOOLTIP);
         MiningInfoClient.register(Features.MINING_INFO);
         PetDisplayClient.register(Features.PET_DISPLAY);

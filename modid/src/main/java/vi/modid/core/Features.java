@@ -33,6 +33,7 @@ import vi.modid.rift.UbikCubeFeature;
 import vi.modid.pets.PetDisplayFeature;
 import vi.modid.slayer.SlayerTimerFeature;
 import vi.modid.slayer.SvenT5Feature;
+import vi.modid.routes.RoutesFeature;
 import vi.modid.waypoints.WaypointsFeature;
 
 
@@ -68,6 +69,8 @@ public final class Features {
     public static CalendarFeature CALENDAR;
     public static ChatCleanupFeature CHAT_CLEANUP;
     public static WaypointsFeature WAYPOINTS;
+    public static RoutesFeature MINING_ROUTES;
+    public static RoutesFeature FORAGING_ROUTES;
     public static PriceTooltipFeature PRICE_TOOLTIP;
     public static MiningInfoFeature MINING_INFO;
     public static PetDisplayFeature PET_DISPLAY;
@@ -103,9 +106,11 @@ public final class Features {
         CH_STATE = new CrystalHollowsState();
         JUNGLE_CHEESE = FeatureRegistry.register(new JungleCheeseFeature(CH_STATE));
         CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE));
+        MINING_ROUTES = FeatureRegistry.register(new RoutesFeature(RoutesFeature.Kind.MINING));
 
         FORAGING = FeatureRegistry.register(new ForagingFeature());
         FORAGING_BEACON = FeatureRegistry.register(new ForagingBeaconFeature());
+        FORAGING_ROUTES = FeatureRegistry.register(new RoutesFeature(RoutesFeature.Kind.FORAGING));
 
         FeatureRegistry.register(new Feature("experiments_helper", "Experiments Helper",
                 "(placeholder) Helps with Enchanting and Alchemy experiments.", Category.ENCHANTING_ALCHEMY));
