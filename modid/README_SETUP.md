@@ -187,3 +187,44 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
+
+# Minion Fuel Tracker (Private Island > Minion Fuel Tracker)
+
+Open each minion's menu once on your island (right-click it like normal). The mod reads the fuel slot and remembers
+that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
+Fuel keeps burning while you're offline, so the countdown does too.
+- **Stacked fuel**: put as many fuels in as you like (e.g. 5 Inferno fuels). The total time for the whole stack is
+  shown, and it updates whenever you open the minion again after topping it up.
+- Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
+  one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
+  that are worked out or only shown in whole days get a `~`.
+- Minions with permanent fuel (Plasma Bucket, Everburning Flame, Solar Panel...) are hidden, since they never run
+  out. Turn on "List Minions With Permanent Fuel" to show them with `∞`.
+- The panel only shows on your Private Island (setting "Only Show Panel On Private Island").
+- Chat message and sound when a minion runs out, wherever you are (also for minions that ran out while you were away).
+- Hover the fuel in a minion's menu to see when it runs out, as a day and time.
+- Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
+  fuel name, "Forget All Minions" (use it after you move minions around).
+
+Display only: it reads the menu you opened and never clicks or moves anything.
+
+**Not confirmed in-game yet**: Hypixel's exact remaining-time wording on the fuel, and that fuel sits in slot 19. If a
+minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (debug)", open that minion, and send the
+`[minion fuel]` lines from `logs/latest.log`. Data file: `config/skyhub_minions.json`.
+
+# Minion Profit Tracker (Private Island > Minion Profit Tracker)
+
+Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
+The first time you open a minion it just remembers what's there; profit starts from the next visit.
+- Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
+  and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
+  "List Drops Under Each Minion" to see each minion's own drops and rates. Rates show after an hour of watching.
+- Prices: Bazaar instant sell (or sell offer, or NPC sell), minus Bazaar tax, NPC price for items not on the Bazaar.
+  Your own prices go in `config/skyhub_minion_prices.json` (item name -> coins each, or "npc").
+- Only storage going UP counts. Collecting, or a hopper selling items, never adds profit. Items you collect into
+  your sacks were already counted while they sat in the minion, so sack messages aren't counted again.
+- Not counted: items in storage chests placed next to the minion, and items a hopper sold between your visits.
+- By default the panel only shows on your Private Island. "Profit History > Reset" starts over.
+
+**Not confirmed in-game yet**: which slots of the minion menu are storage (rows 2-5, columns 4-8). If counts look wrong,
+turn on "Log Minion Storage Reads (debug)", open the minion, and send the `[minion profit]` lines.
