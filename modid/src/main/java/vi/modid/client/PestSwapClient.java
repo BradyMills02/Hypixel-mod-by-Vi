@@ -66,7 +66,8 @@ public final class PestSwapClient {
             if (PestAlertClient.SPAWN.matcher(s).matches()) onSpawn();
         });
         HudManager.register(new HudWidget("Pest Loadout Swap", f.x, f.y, f.scale,
-                () -> f.isEnabled() && f.hud.get() && SkyBlockLocation.is("Garden"), PestSwapClient::panel));
+                () -> f.isEnabled() && f.hud.get() && SkyBlockLocation.is("Garden"), PestSwapClient::panel)
+                .where(HudWidget.Where.GARDEN).when(HudWidget.When.ALWAYS));
     }
 
     private static void onSpawn() {

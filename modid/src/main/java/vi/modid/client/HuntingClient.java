@@ -77,7 +77,8 @@ public final class HuntingClient {
 
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
 
-        HudManager.register(new HudWidget("Hunting Tracker", t.hudX, t.hudY, t.hudScale, t::isEnabled, HuntingClient::content));
+        HudManager.register(new HudWidget("Hunting Tracker", t.hudX, t.hudY, t.hudScale, t::isEnabled, HuntingClient::content)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.HUNTING));
 
         registerCommands();
     }

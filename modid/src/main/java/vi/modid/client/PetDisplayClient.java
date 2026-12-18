@@ -42,7 +42,8 @@ public final class PetDisplayClient {
             if (m.matches()) Alerts.show(m.group(1) + " is now level " + m.group(2) + "!", GREEN, true);
         });
         HudManager.register(new HudWidget("Active Pet", f.x, f.y, f.scale,
-                () -> f.isEnabled() && !pet.isEmpty(), PetDisplayClient::panel));
+                () -> f.isEnabled() && !pet.isEmpty(), PetDisplayClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
     }
 
     private static void tick(Minecraft mc) {

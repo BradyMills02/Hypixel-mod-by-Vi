@@ -30,7 +30,8 @@ public final class TrophyChecklistClient {
         HudManager.register(new HudWidget("Trophy Fish Checklist", f.x, f.y, f.scale,
                 () -> f.isEnabled() && fishing.isEnabled() && FishingClient.visibleNow()
                         && (f.anywhere.get() || SkyBlockLocation.isCrimsonIsle()),
-                TrophyChecklistClient::panel));
+                TrophyChecklistClient::panel)
+                .where(HudWidget.Where.CRIMSON_ISLE).when(HudWidget.When.FISHING));
     }
 
     /** "Name|TIER" -> count, every area and type added up, names compared case-insensitively. */

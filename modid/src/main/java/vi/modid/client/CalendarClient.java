@@ -28,7 +28,8 @@ public final class CalendarClient {
     public static void register(CalendarFeature f) {
         feature = f;
         HudManager.register(new HudWidget("SkyBlock Calendar", f.x, f.y, f.scale,
-                () -> f.isEnabled() && !SkyBlockLocation.island().isEmpty(), CalendarClient::panel));
+                () -> f.isEnabled() && !SkyBlockLocation.island().isEmpty(), CalendarClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (++ticks % 20 != 0 || !feature.isEnabled() || !feature.remind.get() || mc.player == null) return;
             if (SkyBlockLocation.island().isEmpty()) return;

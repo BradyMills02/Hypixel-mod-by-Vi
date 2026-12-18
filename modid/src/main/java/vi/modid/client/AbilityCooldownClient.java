@@ -86,7 +86,8 @@ public final class AbilityCooldownClient {
         ClientTickEvents.END_CLIENT_TICK.register(AbilityCooldownClient::tick);
         HudManager.register(new HudWidget("Ability Cooldowns", f.x, f.y, f.scale,
                 () -> f.isEnabled() && f.panel.get() && (!readyAt.isEmpty() || !justReady.isEmpty()),
-                AbilityCooldownClient::panel));
+                AbilityCooldownClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
     }
 
     // ---------------------------------------------------------------- lore

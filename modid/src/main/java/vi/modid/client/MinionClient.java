@@ -77,7 +77,8 @@ public final class MinionClient {
             if (feature.isEnabled() && feature.tooltip.get()) onTooltip(stack, lines);
         });
         HudManager.register(new HudWidget("Minion Fuel", f.x, f.y, f.scale,
-                () -> f.isEnabled() && !MinionStore.isEmpty(), MinionClient::panel));
+                () -> f.isEnabled() && !MinionStore.isEmpty(), MinionClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
     }
 
     // ------------------------------------------------------------------ reading the minion menu

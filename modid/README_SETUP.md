@@ -52,6 +52,12 @@ If nothing shows up when you mine
 - **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays
   to move them and scroll the mouse wheel over one to resize it. Also a global HUD size slider and a reset button.
   Any HUD element registered through `HudManager.register(new HudWidget(...))` shows up there automatically.
+  The bar at the top of Edit HUD sorts panels by **where** they pop up (All, "Here" = the island you're on now,
+  Hub, Mines, Galatea & Park, Crimson Isle, Garden, Private Island, Rift, Slayer areas, Anywhere) and **when**
+  (Always, While fishing / mining / foraging / hunting, Diana event, Slayer quests, Pop-ups). Picking a place
+  also shows "Anywhere" panels unless you turn "+ Anywhere panels" off. "Show list" lists the shown panels grouped
+  by place; click a name to make its outline flash. Hover a panel to see its place and timing. Press H to hide the bar.
+  New panels should tag themselves with `.where(HudWidget.Where.X).when(HudWidget.When.Y)` (default Anywhere / Always).
 - **Mining Profit prices fixed/diagnosed**: prices now come from the top of the Bazaar order book (with a fallback),
   the HTTP status is checked, and the HUD shows the reason in red if prices can't load. Unpriced lines show `n/a`
   instead of `0`. There is a "Refresh Now" button in the tracker's settings, and a per-widget HUD size slider.

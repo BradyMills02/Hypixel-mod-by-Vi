@@ -52,7 +52,8 @@ public final class MinionProfitClient {
             if (f.isEnabled()) ItemPricer.tickShared();
         });
         HudManager.register(new HudWidget("Minion Profit", f.x, f.y, f.scale,
-                () -> f.isEnabled() && hasData() && (!f.onlyOnIsland.get() || onIsland()), MinionProfitClient::panel));
+                () -> f.isEnabled() && hasData() && (!f.onlyOnIsland.get() || onIsland()), MinionProfitClient::panel)
+                .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
     }
 
     public static boolean enabled() { return feature != null && feature.isEnabled(); }

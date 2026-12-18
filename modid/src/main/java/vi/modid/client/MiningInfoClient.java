@@ -44,7 +44,8 @@ public final class MiningInfoClient {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(MiningInfoClient::tick);
         HudManager.register(new HudWidget("Commissions & Powder", f.x, f.y, f.scale,
-                () -> f.isEnabled() && (!comms.isEmpty() || !powderNow.isEmpty()), MiningInfoClient::panel));
+                () -> f.isEnabled() && (!comms.isEmpty() || !powderNow.isEmpty()), MiningInfoClient::panel)
+                .where(HudWidget.Where.MINING).when(HudWidget.When.ALWAYS));
     }
 
     private static void tick(Minecraft mc) {

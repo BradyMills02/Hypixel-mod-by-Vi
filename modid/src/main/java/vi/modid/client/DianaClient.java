@@ -51,11 +51,14 @@ public final class DianaClient {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
 
         HudManager.register(new HudWidget("Diana Loot", f.lootX, f.lootY, f.lootScale,
-                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)));
+                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview))
+                .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Stats", f.statsX, f.statsY, f.statsScale,
-                () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview)));
+                () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
+                .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Crown of Avarice", f.crownX, f.crownY, f.crownScale,
-                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview)));
+                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview))
+                .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 
     /** Reads the Crown of Avarice's SkyBlock data: id, uuid and collected_coins. */
