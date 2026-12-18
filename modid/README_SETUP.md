@@ -215,10 +215,12 @@ minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (deb
 Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
 The first time you open a minion it just remembers what's there; profit starts from the next visit.
 - Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
-  and the most valuable items made. A minion shows "watching…" until it has been watched for an hour.
+  and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
+  "List Drops Under Each Minion" to see each minion's own drops and rates. Rates show after an hour of watching.
 - Prices: Bazaar instant sell (or sell offer, or NPC sell), minus Bazaar tax, NPC price for items not on the Bazaar.
   Your own prices go in `config/skyhub_minion_prices.json` (item name -> coins each, or "npc").
-- Only storage going UP counts. Collecting, or a hopper selling items, never adds profit.
+- Only storage going UP counts. Collecting, or a hopper selling items, never adds profit. Items you collect into
+  your sacks were already counted while they sat in the minion, so sack messages aren't counted again.
 - Not counted: items in storage chests placed next to the minion, and items a hopper sold between your visits.
 - By default the panel only shows on your Private Island. "Profit History > Reset" starts over.
 
