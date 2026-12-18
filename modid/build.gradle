@@ -12,7 +12,15 @@ base {
 
 repositories {
     // Hypixel Mod API (optional at runtime: used for exact party info when that mod is installed)
-    maven { url = "https://repo.hypixel.net/repository/Hypixel/" }
+    // exclusiveContent: net.hypixel is only looked up here, never on Maven Central (which rate-limits CI with 429s)
+    exclusiveContent {
+        forRepository {
+            maven { url = "https://repo.hypixel.net/repository/Hypixel/" }
+        }
+        filter {
+            includeGroup "net.hypixel"
+        }
+    }
 }
 
 dependencies {
