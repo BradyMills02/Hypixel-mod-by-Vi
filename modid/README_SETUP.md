@@ -200,7 +200,8 @@ Fuel keeps burning while you're offline, so the countdown does too.
   that are worked out or only shown in whole days get a `~`.
 - Minions with permanent fuel (Plasma Bucket, Everburning Flame, Solar Panel...) are hidden, since they never run
   out. Turn on "List Minions With Permanent Fuel" to show them with `∞`.
-- Chat message and sound when a minion runs out (also for minions that ran out while you were away).
+- The panel only shows on your Private Island (setting "Only Show Panel On Private Island").
+- Chat message and sound when a minion runs out, wherever you are (also for minions that ran out while you were away).
 - Hover the fuel in a minion's menu to see when it runs out, as a day and time.
 - Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
   fuel name, "Forget All Minions" (use it after you move minions around).

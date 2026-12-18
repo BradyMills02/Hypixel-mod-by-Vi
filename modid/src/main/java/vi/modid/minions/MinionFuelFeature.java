@@ -11,6 +11,7 @@ import vi.modid.core.Setting;
  * Display only: it reads the minion menu you opened yourself and never clicks anything.
  */
 public class MinionFuelFeature extends Feature {
+    public final Setting.Bool onlyOnIsland = add(new Setting.Bool("only_island", "Only Show Panel On Private Island", true));
     public final Setting.Bool showEmpty = add(new Setting.Bool("show_empty", "List Minions With No Fuel", true));
     public final Setting.Bool showInfinite = add(new Setting.Bool("show_infinite", "List Minions With Permanent Fuel (buckets...)", false));
     public final Setting.Bool onlyLow = add(new Setting.Bool("only_low", "Only Show Minions Running Low", false));
