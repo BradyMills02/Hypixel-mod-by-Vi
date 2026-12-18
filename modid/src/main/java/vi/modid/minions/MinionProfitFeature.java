@@ -20,7 +20,8 @@ public class MinionProfitFeature extends Feature {
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Choice rate = add(new Setting.Choice("rate", "Show Rate Per", List.of("Day", "Hour"), "Day"));
     public final Setting.Slider maxRows = add(new Setting.Slider("max_rows", "Most Minions Listed", 8, 0, 25, 1));
-    public final Setting.Slider topItems = add(new Setting.Slider("top_items", "Top Items Listed", 3, 0, 10, 1));
+    public final Setting.Slider topItems = add(new Setting.Slider("top_items", "Drops Listed (all minions)", 8, 0, 25, 1));
+    public final Setting.Bool perMinionDrops = add(new Setting.Bool("per_minion_drops", "List Drops Under Each Minion", false));
     public final Setting.Bool onlyOnIsland = add(new Setting.Bool("only_island", "Only Show Panel On Private Island", true));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", () -> {
         if (onRefresh != null) onRefresh.run();

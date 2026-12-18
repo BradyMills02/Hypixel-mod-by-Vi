@@ -52,7 +52,8 @@ public final class MinionProfitClient {
             if (f.isEnabled()) ItemPricer.tickShared();
         });
         HudManager.register(new HudWidget("Minion Profit", f.x, f.y, f.scale,
-                () -> f.isEnabled() && hasData() && (!f.onlyOnIsland.get() || onIsland()), MinionProfitClient::panel));
+                () -> f.isEnabled() && hasData() && (!f.onlyOnIsland.get() || onIsland()), MinionProfitClient::panel)
+                .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
     }
 
     public static boolean enabled() { return feature != null && feature.isEnabled(); }
@@ -152,51 +153,83 @@ public final class MinionProfitClient {
 
     private record Row(Minion m, double value) {}
 
+    /** One kind of drop: how many were made and how many per millisecond (summed over the minions making it). */
+    private static final class Drop {
+        long count;
+        double perMs;
+        boolean rated;
+    }
+
+    private static double periodMs() { return feature.rate.get().equals("Day") ? 86_400_000.0 : 3_600_000.0; }
+
+    private static String suffix() { return feature.rate.get().equals("Day") ? "/day" : "/h"; }
+
+    /** Count, rate and coins for one drop: "Crude Gabagool  x3,210  1.2K/day  640K". */
+    private static void dropLine(Panel p, String indent, String item, long count, double perMs, boolean rated) {
+        String rate = rated ? Text.coins(perMs * periodMs()) + suffix() : "";
+        p.row(new int[]{Text.rarityColor(ItemPricer.tier(item)), WHITE, GOLD, AQUA},
+                indent + item, "x" + Text.count(count), Text.coins(each(item) * count), rate);
+    }
+
     private static HudWidget.Content panel(boolean preview) {
         Panel p = new Panel("Minion Profit", GOLD, icon());
         if (preview) {
-            p.tag("2.4M/day", null);
-            p.line("Inferno XI", LABEL, "1.1M", WHITE, "820K/day", GREEN);
-            p.line("Snow XI", LABEL, "54K", WHITE, "41K/day", GREEN);
+            p.tag("2.4M/day", GOLD, null);
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "Inferno XI", "", "1.1M", "820K/day");
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "Snow XI", "", "54K", "41K/day");
             p.divider();
-            p.line("Crude Gabagool", LABEL, "x3,210", WHITE, "640K", GOLD);
+            p.row(new int[]{GRAY}, "Drops (all minions)");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "Crude Gabagool", "x3,210", "640K", "1.2K/day");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "Snow Block", "x8,400", "54K", "6.3K/day");
             return p.build();
         }
 
         List<Row> rows = new ArrayList<>();
         double totalRate = 0;
         boolean anyRate = false;
-        Map<String, Long> items = new HashMap<>();
+        Map<String, Drop> drops = new HashMap<>();
         for (Minion m : MinionStore.all()) {
             if (m.lastStorage == null) continue;
             double v = value(m);
             rows.add(new Row(m, v));
             long w = m.watchedMs();
-            if (w >= MIN_WATCH) { totalRate += v / w; anyRate = true; }
-            for (Map.Entry<String, Long> e : m.produced.entrySet()) items.merge(e.getKey(), e.getValue(), Long::sum);
+            boolean rated = w >= MIN_WATCH;
+            if (rated) { totalRate += v / w; anyRate = true; }
+            for (Map.Entry<String, Long> e : m.produced.entrySet()) {
+                Drop d = drops.computeIfAbsent(e.getKey(), k -> new Drop());
+                d.count += e.getValue();
+                if (rated) { d.perMs += (double) e.getValue() / w; d.rated = true; }
+            }
         }
         rows.sort((a, b) -> Double.compare(rate(b), rate(a)));
 
-        boolean day = feature.rate.get().equals("Day");
-        if (anyRate) p.tag(Text.coins(totalRate * (day ? 86_400_000.0 : 3_600_000.0)) + (day ? "/day" : "/h"), GOLD, null);
+        if (anyRate) p.tag(Text.coins(totalRate * periodMs()) + suffix(), GOLD, null);
         if (!ItemPricer.pricesLoaded()) p.note("Prices: " + ItemPricer.priceStatus(), GRAY);
 
         int max = (int) Math.round(feature.maxRows.get()), shown = 0;
         for (Row r : rows) {
             if (shown++ >= max) break;
-            p.line(r.m().shortName(), LABEL, Text.coins(r.value()), WHITE, perPeriod(r.value(), r.m().watchedMs()),
-                    r.m().watchedMs() >= MIN_WATCH ? GREEN : GRAY);
+            long w = r.m().watchedMs();
+            p.row(new int[]{LABEL, WHITE, WHITE, w >= MIN_WATCH ? GREEN : GRAY},
+                    r.m().shortName(), "", Text.coins(r.value()), perPeriod(r.value(), w));
+            if (feature.perMinionDrops.get()) {
+                r.m().produced.entrySet().stream()
+                        .sorted((a, b) -> Double.compare(each(b.getKey()) * b.getValue(), each(a.getKey()) * a.getValue()))
+                        .forEach(e -> dropLine(p, "  ", e.getKey(), e.getValue(),
+                                w > 0 ? (double) e.getValue() / w : 0, w >= MIN_WATCH));
+            }
         }
         if (rows.size() > max && max > 0) p.note("+" + (rows.size() - max) + " more", GRAY);
 
         int top = (int) Math.round(feature.topItems.get());
-        if (top > 0 && !items.isEmpty()) {
+        if (top > 0 && !drops.isEmpty()) {
             p.divider();
-            items.entrySet().stream()
-                    .sorted((a, b) -> Double.compare(each(b.getKey()) * b.getValue(), each(a.getKey()) * a.getValue()))
+            p.row(new int[]{GRAY}, "Drops (all minions)");
+            drops.entrySet().stream()
+                    .sorted((a, b) -> Double.compare(each(b.getKey()) * b.getValue().count, each(a.getKey()) * a.getValue().count))
                     .limit(top)
-                    .forEach(e -> p.line(e.getKey(), Text.rarityColor(ItemPricer.tier(e.getKey())), "x" + Text.count(e.getValue()), WHITE,
-                            Text.coins(each(e.getKey()) * e.getValue()), GOLD));
+                    .forEach(e -> dropLine(p, "", e.getKey(), e.getValue().count, e.getValue().perMs, e.getValue().rated));
+            if (drops.size() > top) p.note("+" + (drops.size() - top) + " more drops", GRAY);
         }
         if (rows.isEmpty()) p.note("Open a minion to start counting", GRAY);
         return p.build();

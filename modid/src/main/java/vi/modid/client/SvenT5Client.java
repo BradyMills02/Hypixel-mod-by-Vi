@@ -40,7 +40,8 @@ public final class SvenT5Client {
         });
         WorldRender.register(SvenT5Client::render);
         HudManager.register(new HudWidget("Sven T5", f.hudX, f.hudY, f.hudScale,
-                () -> f.isEnabled() && f.hud.get() && tracker.active(), SvenT5Client::panel));
+                () -> f.isEnabled() && f.hud.get() && tracker.active(), SvenT5Client::panel)
+                .where(HudWidget.Where.SLAYER).when(HudWidget.When.SLAYER));
     }
 
     private static void render(WorldRender.Frame fr) {

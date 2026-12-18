@@ -52,7 +52,8 @@ public final class SlayerTimerClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(SlayerTimerClient::tick);
         HudManager.register(new HudWidget("Slayer Boss Timer", f.x, f.y, f.scale,
-                () -> f.isEnabled() && (questActive || System.currentTimeMillis() - lastEnd < 120_000), SlayerTimerClient::panel));
+                () -> f.isEnabled() && (questActive || System.currentTimeMillis() - lastEnd < 120_000), SlayerTimerClient::panel)
+                .where(HudWidget.Where.SLAYER).when(HudWidget.When.SLAYER));
     }
 
     private static void onChat(String s) {

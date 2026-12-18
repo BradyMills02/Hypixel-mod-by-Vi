@@ -17,6 +17,7 @@ import vi.modid.fishing.FishingFeature;
 import vi.modid.fishing.SeaCreatureAlertFeature;
 import vi.modid.fishing.TrophyChecklistFeature;
 import vi.modid.fishing.HookTimerFeature;
+import vi.modid.foraging.ForagingBeaconFeature;
 import vi.modid.foraging.ForagingFeature;
 import vi.modid.misc.RareDropAnimationFeature;
 import vi.modid.hud.ModSettingsFeature;
@@ -54,6 +55,7 @@ public final class Features {
     public static FishingFeature FISHING;
     public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
+    public static ForagingBeaconFeature FORAGING_BEACON;
     public static RareDropAnimationFeature RARE_DROPS;
     public static PartyGlowFeature PARTY_GLOW;
     public static MinionFuelFeature MINION_FUEL;
@@ -103,6 +105,7 @@ public final class Features {
         CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE));
 
         FORAGING = FeatureRegistry.register(new ForagingFeature());
+        FORAGING_BEACON = FeatureRegistry.register(new ForagingBeaconFeature());
 
         FeatureRegistry.register(new Feature("experiments_helper", "Experiments Helper",
                 "(placeholder) Helps with Enchanting and Alchemy experiments.", Category.ENCHANTING_ALCHEMY));

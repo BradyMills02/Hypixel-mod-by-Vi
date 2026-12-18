@@ -43,7 +43,8 @@ public final class BaitWarningClient {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(BaitWarningClient::tick);
         HudManager.register(new HudWidget("Bait Left", f.x, f.y, f.scale,
-                () -> f.isEnabled() && f.panel.get() && fishing() && total >= 0, BaitWarningClient::panel));
+                () -> f.isEnabled() && f.panel.get() && fishing() && total >= 0, BaitWarningClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
     }
 
     private static boolean fishing() { return System.currentTimeMillis() - lastHook < FISHING_MS; }

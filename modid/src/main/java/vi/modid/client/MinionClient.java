@@ -77,7 +77,10 @@ public final class MinionClient {
             if (feature.isEnabled() && feature.tooltip.get()) onTooltip(stack, lines);
         });
         HudManager.register(new HudWidget("Minion Fuel", f.x, f.y, f.scale,
-                () -> f.isEnabled() && !MinionStore.isEmpty(), MinionClient::panel));
+                () -> f.isEnabled() && !MinionStore.isEmpty()
+                        && (!f.onlyOnIsland.get() || vi.modid.skyblock.SkyBlockLocation.is("Private Island")),
+                MinionClient::panel)
+                .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
     }
 
     // ------------------------------------------------------------------ reading the minion menu
@@ -333,6 +336,7 @@ public final class MinionClient {
         for (Minion m : list) {
             long l = m.remaining(now);
             if (!m.hasFuel() && !feature.showEmpty.get()) continue;
+            if (m.infinite() && !feature.showInfinite.get()) continue;
             if (feature.onlyLow.get() && l >= warn) continue;
             if (shown >= max) { hidden++; continue; }
             shown++;
@@ -352,7 +356,7 @@ public final class MinionClient {
         List<Minion> l = new ArrayList<>();
         l.add(fake("Inferno Minion", "XI", "Inferno Hypergolic Gabagool", 5, 3 * MinionFuel.DAY + 4 * MinionFuel.HOUR, now));
         l.add(fake("Inferno Minion", "X", "Inferno Heavy Gabagool", 1, 2 * MinionFuel.HOUR, now));
-        l.add(fake("Snow Minion", "XI", "Plasma Bucket", 1, MinionFuel.INFINITE, now));
+        l.add(fake("Snow Minion", "XI", "", 0, 0, now));
         return l;
     }
 

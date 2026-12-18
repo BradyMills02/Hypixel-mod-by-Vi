@@ -23,7 +23,8 @@ public final class Alerts {
     public static void register(AlertsFeature f) {
         feature = f;
         HudManager.register(new HudWidget("On-Screen Alerts", f.x, f.y, f.scale,
-                () -> System.currentTimeMillis() < until, Alerts::content));
+                () -> System.currentTimeMillis() < until, Alerts::content)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
     }
 
     /** Shows the alert now (replacing any alert still on screen). */

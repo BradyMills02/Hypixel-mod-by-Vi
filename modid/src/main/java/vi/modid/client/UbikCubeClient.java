@@ -56,7 +56,8 @@ public final class UbikCubeClient {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) onChat(Text.strip(message.getString()));
         });
-        HudManager.register(new HudWidget("Ubik's Cube Timer", f.x, f.y, f.scale, UbikCubeClient::hudVisible, UbikCubeClient::panel));
+        HudManager.register(new HudWidget("Ubik's Cube Timer", f.x, f.y, f.scale, UbikCubeClient::hudVisible, UbikCubeClient::panel)
+                .where(HudWidget.Where.RIFT).when(HudWidget.When.ALWAYS));
     }
 
     private static boolean inRift() {

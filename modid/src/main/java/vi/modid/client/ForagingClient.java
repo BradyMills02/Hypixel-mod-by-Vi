@@ -60,7 +60,8 @@ public final class ForagingClient {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
 
         HudManager.register(new HudWidget("Foraging Tracker", f.hudX, f.hudY, f.hudScale,
-                () -> f.isEnabled() && visibleNow(), ForagingClient::content).interactive());
+                () -> f.isEnabled() && visibleNow(), ForagingClient::content).interactive()
+                .where(HudWidget.Where.FORAGING).when(HudWidget.When.FORAGING));
     }
 
     private static boolean visibleNow() {
