@@ -360,3 +360,35 @@ Skyblocker exports (`[Skyblocker-Waypoint-Data-V1]...`), any JSON with x/y/z per
 
 Saved in `config/skyhub_routes_mining.json` and `config/skyhub_routes_foraging.json`.
 Debug: "Log Route Imports (debug)" writes `[routes] import ...` lines to `logs/latest.log` if a route won't import.
+
+# Dungeons tab (Run, Party, Boss, Loot)
+
+All dungeon features are off until you click them on (Right Shift > Dungeons). They only read Hypixel's chat, tab
+list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clicks, leaps, chats or solves for you.
+
+**Confident (built from wording that has been stable for years)**
+- **Run Splits & Stats** (Run): live run clock and splits: Blood Open, Blood Clear, Portal, Boss (F7/M7: Maxor,
+  Storm, Terminals, Goldor, Necron, Wither King). Green = at or under your best for that floor. Per floor it keeps
+  runs, average time, best run and S+/S count, and writes a summary in chat at the end. Saved in
+  `config/skyhub_dungeons.json`.
+- **Run Info Panel** (Run): secrets found vs needed for the floor, crypts x/5, deaths, puzzles, cleared %, party
+  classes, blessings and an **estimated** score (beta) with an alert at 300. Turn on "Paul's EZPZ Perk" when Paul's
+  perk is active. Speed score is assumed max, so very slow runs read a little high.
+- **Dungeon Alerts** (Run): key picked up (and by whom), blood door opened, Watcher done spawning, blood cleared,
+  teammate died, and a crypt reminder at the boss (or after N minutes) when you have fewer than 5 crypts.
+- **Death-Save Timers** (Run): countdown for Bonzo's Mask (fragged ⚚ too), Spirit Mask and Phoenix pet after they
+  save you, with an alert when each is ready. Cooldowns can be changed in the settings.
+
+**Beta (needs a real run to confirm Hypixel's wording)**
+- **Party Finder Helper** (Party): "Missing: Healer, Tank" and whether your class is free on each group in the Party
+  Finder menu; a chat line with everyone's class when someone joins; alerts for your class taken, a class level
+  below your minimum, or a player on your avoid list. Avoid list: `/viavoid add <name> [note]`,
+  `/viavoid remove <name>`, `/viavoid list` (saved in `config/skyhub_pf_avoid.txt`).
+- **Spirit Leap Helper** (Party): class and DEAD on each head in the Spirit Leap / Infinileap menu, plus a party list
+  sorted by class next to the menu.
+- **F7 / M7 Terminals** (Boss): progress of each Goldor section, time per section, and terminals per teammate.
+- **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
+  and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
+
+**If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
+value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.

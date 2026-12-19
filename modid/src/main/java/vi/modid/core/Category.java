@@ -15,7 +15,7 @@ public enum Category {
     ENCHANTING_ALCHEMY("Enchanting & Alchemy"),
     HUNTING("Hunting"),
     COMBAT("Combat", "Slayers", "Kuudra"),
-    DUNGEONS("Dungeons"),
+    DUNGEONS("Dungeons", "Run", "Party", "Boss", "Loot"),
     PRIVATE_ISLAND("Private Island"),
     RIFT("Rift"),
     EVENTS("Events", "Diana", "Chocolate Factory", "Calendar"),

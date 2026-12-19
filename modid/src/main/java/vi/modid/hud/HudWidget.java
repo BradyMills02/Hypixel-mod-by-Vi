@@ -30,6 +30,7 @@ public final class HudWidget {
         GARDEN("Garden", "garden"),
         PRIVATE_ISLAND("Private Island", "private island"),
         RIFT("Rift", "rift"),
+        DUNGEONS("Dungeons", "catacombs", "dungeon hub"),
         SLAYER("Slayer areas", "hub", "spider's den", "the end", "the park", "crimson isle");
 
         public final String label;
@@ -56,6 +57,7 @@ public final class HudWidget {
         HUNTING("While hunting"),
         DIANA("Diana event"),
         SLAYER("Slayer quests"),
+        DUNGEON("In dungeons"),
         POPUP("Pop-ups");
 
         public final String label;

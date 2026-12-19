@@ -10,6 +10,7 @@ import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
 import vi.modid.crystalhollows.JungleCheeseFeature;
 import vi.modid.diana.DianaTrackerFeature;
+import vi.modid.dungeons.*;
 import vi.modid.farming.PestAlertFeature;
 import vi.modid.farming.PestSwapFeature;
 import vi.modid.fishing.BaitWarningFeature;
@@ -79,6 +80,15 @@ public final class Features {
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
     public static AbilityCooldownFeature ABILITY_COOLDOWNS;
+    public static DungeonDebugFeature DUNGEON_DEBUG;
+    public static DungeonSplitsFeature DUNGEON_SPLITS;
+    public static DungeonInfoFeature DUNGEON_INFO;
+    public static DungeonAlertsFeature DUNGEON_ALERTS;
+    public static DeathSaveFeature DEATH_SAVE;
+    public static PartyFinderFeature PARTY_FINDER;
+    public static LeapHelperFeature LEAP_HELPER;
+    public static TerminalsFeature TERMINALS;
+    public static ChestValueFeature CHEST_VALUE;
 
     private Features() {}
 
@@ -129,8 +139,15 @@ public final class Features {
         FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
                 "(placeholder) Shows Kuudra phase splits.", Category.COMBAT, "Kuudra"));
 
-        FeatureRegistry.register(new Feature("secrets_counter", "Dungeon Secrets Counter",
-                "(placeholder) Counts secrets found per room.", Category.DUNGEONS));
+        DUNGEON_SPLITS = FeatureRegistry.register(new DungeonSplitsFeature());
+        DUNGEON_INFO = FeatureRegistry.register(new DungeonInfoFeature());
+        DUNGEON_ALERTS = FeatureRegistry.register(new DungeonAlertsFeature());
+        DEATH_SAVE = FeatureRegistry.register(new DeathSaveFeature());
+        PARTY_FINDER = FeatureRegistry.register(new PartyFinderFeature());
+        LEAP_HELPER = FeatureRegistry.register(new LeapHelperFeature());
+        TERMINALS = FeatureRegistry.register(new TerminalsFeature());
+        CHEST_VALUE = FeatureRegistry.register(new ChestValueFeature());
+        DUNGEON_DEBUG = FeatureRegistry.register(new DungeonDebugFeature());
 
         UBIK_CUBE = FeatureRegistry.register(new UbikCubeFeature(
                 vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
