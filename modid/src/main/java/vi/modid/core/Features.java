@@ -13,6 +13,7 @@ import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.mining.MiningProfitFeature;
+import vi.modid.rift.UbikCubeFeature;
 import vi.modid.slayer.SvenT5Feature;
 
 import java.util.List;
@@ -37,6 +38,7 @@ public final class Features {
     public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
     public static RareDropAnimationFeature RARE_DROPS;
+    public static UbikCubeFeature UBIK_CUBE;
 
     private Features() {}
 
@@ -80,6 +82,9 @@ public final class Features {
 
         FeatureRegistry.register(new Feature("secrets_counter", "Dungeon Secrets Counter",
                 "(placeholder) Counts secrets found per room.", Category.DUNGEONS));
+
+        UBIK_CUBE = FeatureRegistry.register(new UbikCubeFeature(
+                vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
