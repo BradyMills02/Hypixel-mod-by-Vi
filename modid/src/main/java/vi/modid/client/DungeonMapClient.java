@@ -1,6 +1,7 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,6 +21,7 @@ import vi.modid.dungeons.RoomSplitter;
 import vi.modid.dungeons.ScorePlanner;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
+import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,6 +29,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static vi.modid.hud.Panel.*;
 
@@ -37,7 +41,7 @@ import static vi.modid.hud.Panel.*;
  * Party dots use the players' positions the game already has (the same ones the vanilla map shows).
  */
 public final class DungeonMapClient {
-    private static final int CELL = 14, GAP = 4, STRIDE = CELL + GAP, PAD = 5, LINE_H = 10;
+    private static final int CELL = 18, GAP = 4, STRIDE = CELL + GAP, PAD = 5, LINE_H = 10;
     private static final int BG = 0xC0141418, STRIPE = 0xFF2A2A2A, OUTLINE_DARK = 0xFF000000;
 
     private static DungeonMapFeature feature;
@@ -54,11 +58,22 @@ public final class DungeonMapClient {
     private static int imgW, imgH;
     private static String lastLog = "";
 
+    /** Hypixel's action bar shows "3/7 Secrets" for the room you are standing in. */
+    private static final Pattern ACTION_SECRETS = Pattern.compile("(\\d+)/(\\d+) Secrets");
+    /** Secrets per room (room key -> {found, total}), from the action bar while someone stood in it. */
+    private static final Map<Integer, int[]> secrets = new HashMap<>();
+    private static String lastSecretLog = "";
+
     private DungeonMapClient() {}
 
     public static void register(DungeonMapFeature f) {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(DungeonMapClient::tick);
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) return;
+            try { actionBar(Text.strip(message.getString())); }
+            catch (RuntimeException e) { SkyHubClient.LOGGER.warn("[dungeon] map action bar failed", e); }
+        });
         HudManager.register(new HudWidget("Dungeon Map", f.x, f.y, f.scale, DungeonMapClient::active, DungeonMapClient::content)
                 .where(HudWidget.Where.DUNGEONS).when(HudWidget.When.DUNGEON));
     }
@@ -76,6 +91,7 @@ public final class DungeonMapClient {
             layout = null; plan = null; image = null;
             owners = new HashMap<>();
             memory.clear();
+            secrets.clear();
         }
         if (feature == null || !feature.isEnabled() || mc.player == null || mc.level == null) return;
         if (++ticks % 10 != 0 || !DungeonRun.inDungeon()) return;
@@ -128,6 +144,28 @@ public final class DungeonMapClient {
         layout = lay; plan = p; owners = own; classOf = classes;
         paint();
         if (DungeonRun.debug()) log(mc, lay, own, p);
+    }
+
+    /** Reads "N/M Secrets" from the action bar and files it under the room you are standing in. */
+    private static void actionBar(String s) {
+        if (feature == null || !feature.isEnabled() || layout == null || !DungeonRun.inDungeon() || DungeonRun.bossEntry > 0) return;
+        Matcher m = ACTION_SECRETS.matcher(s);
+        if (!m.find()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        int col = (int) Math.floor((mc.player.getX() + 200) / 32.0), row = (int) Math.floor((mc.player.getZ() + 200) / 32.0);
+        Room room = layout.roomAt(col, row);
+        if (room == null) return;
+        int found = Integer.parseInt(m.group(1)), total = Integer.parseInt(m.group(2));
+        if (total <= 0 || total > 20 || found > total) return;
+        int[] old = secrets.get(room.key());
+        // never go down (teammates' finds stay counted even if the bar flickers)
+        if (old != null && old[1] == total && old[0] > found) return;
+        secrets.put(room.key(), new int[]{found, total});
+        if (DungeonRun.debug()) {
+            String log = room.type + Arrays.toString(room.cells.get(0)) + " " + found + "/" + total + " from '" + s + "'";
+            if (!log.equals(lastSecretLog)) { lastSecretLog = log; SkyHubClient.LOGGER.info("[dungeon] map secrets {}", log); }
+        }
     }
 
     /** A player's position on the room grid (room index as a decimal), NaN if they are out of sight. */
@@ -297,7 +335,19 @@ public final class DungeonMapClient {
                 // labels and ticks
                 for (Room r : lay.rooms) {
                     int[] cell = labelCell(r);
-                    int cx = ox + cell[0] * STRIDE + CELL / 2, cy = oy + cell[1] * STRIDE + CELL / 2 - 4;
+                    int[] sec = feature.secrets.get() ? secrets.get(r.key()) : null;
+                    int cx = ox + cell[0] * STRIDE + CELL / 2;
+                    int cy = oy + cell[1] * STRIDE + (sec != null ? 1 : CELL / 2 - 4);
+                    if (sec != null) {
+                        String st = sec[0] + "/" + sec[1];
+                        int col = sec[0] >= sec[1] ? GREEN : WHITE;
+                        float k = font.width(st) > CELL - 2 ? 0.75f : 1f;
+                        g.pose().pushMatrix();
+                        g.pose().translate(cx + 1 - font.width(st) * k / 2f, oy + cell[1] * STRIDE + CELL - 8 * k - 1);
+                        g.pose().scale(k, k);
+                        g.text(font, st, 0, 0, col, true);
+                        g.pose().popMatrix();
+                    }
                     String o = own.get(r.id);
                     if (r.state == State.FAILED) { g.centeredText(font, "✖", cx + 1, cy, RED); continue; }
                     if (r.done()) {

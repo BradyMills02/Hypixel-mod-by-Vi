@@ -405,7 +405,11 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
   to reach the floor's needed % unless you turn that off). Before every room is visible the total is an estimate from
   the tab list. Once every room is visible, rooms you can leave are striped grey (dead ends far from the entrance
   first, never puzzles or blood) and nobody is given them.
-- Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner.
+- **Secrets per room:** once you stand in a room, it shows secrets found/total (e.g. 3/7, green when all found),
+  read from Hypixel's "3/7 Secrets" on the action bar. Rooms you never walk into show no number. Each room
+  keeps the last count you saw in it.
+- Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner, and
+  `[dungeon] map secrets` lines show the action bar text each count came from.
 
 **If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
