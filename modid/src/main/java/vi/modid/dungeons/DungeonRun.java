@@ -102,6 +102,7 @@ public final class DungeonRun {
     public static void onEnd(Runnable r) { endListeners.add(r); }
     public static void onBossEntry(Runnable r) { bossListeners.add(r); }
     public static void setDebug(boolean d) { debug = d; }
+    public static boolean debug() { return debug; }
 
     public static void register() {
         Identifier early = Identifier.fromNamespaceAndPath(SkyHubClient.MOD_ID, "dungeon_run");

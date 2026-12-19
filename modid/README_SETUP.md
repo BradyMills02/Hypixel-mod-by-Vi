@@ -392,5 +392,20 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
   and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
 
+**Dungeon Map (beta, Map)**
+- Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).
+  Room colours: brown normal, green entrance, red blood, purple puzzle, orange trap, yellow miniboss, pink fairy,
+  grey not opened yet. A white tick = cleared, green tick = all secrets, red cross = failed puzzle.
+- **Class splits:** each room gets an outline in the colour of the player who should clear it (Archer red, Berserk
+  orange, Mage aqua, Healer pink, Tank green) and their first two letters (or class letter). Clearers (Archer,
+  Berserk, Mage) each get one side of the map with about the same number of rooms; Healer and Tank get the puzzles
+  (or set "Puzzles Go To" to Everyone); the Mage is marked on Blood. Sides follow where each player already is, and
+  a room stays with whoever had it, so colours don't jump as more of the map opens. Dead players get no new rooms.
+- **S+ planner:** "S+: clear N more of T" uses the same score estimate as Run Info (speed assumed max, secrets assumed
+  to reach the floor's needed % unless you turn that off). Before every room is visible the total is an estimate from
+  the tab list. Once every room is visible, rooms you can leave are striped grey (dead ends far from the entrance
+  first, never puzzles or blood) and nobody is given them.
+- Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner.
+
 **If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
