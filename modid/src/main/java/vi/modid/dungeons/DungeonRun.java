@@ -46,6 +46,7 @@ public final class DungeonRun {
     private static final Pattern EXTRA_STATS = Pattern.compile("^> EXTRA STATS <$");
     private static final Pattern TEAM_SCORE = Pattern.compile("^Team Score: (\\d+) \\((S\\+|S|A|B|C|D)\\).*$");
     private static final Pattern CORE_OPEN = Pattern.compile("^The Core entrance is opening!?$");
+    private static final Pattern DEATH = Pattern.compile("^☠ (\\w{1,16}) (?:was killed by |were killed by )?(.+?) and became a ghost\\.?$");
     private static final Pattern BLESSING = Pattern.compile("^DUNGEON BUFF! .*?Blessing of (\\w+) ([IVX]+)!?.*$");
 
     private static final Pattern TAB_SECRETS = Pattern.compile("^Secrets Found: ([\\d.]+)%$");
@@ -86,6 +87,9 @@ public final class DungeonRun {
     public static final Map<String, Member> party = new LinkedHashMap<>();
     public static final Map<String, Integer> blessings = new LinkedHashMap<>();
     public static boolean mimicDead;
+    /** Deaths this run per player (in the order they first died), and what killed them last. */
+    public static final Map<String, Integer> deathsBy = new LinkedHashMap<>();
+    public static final Map<String, String> deathCause = new LinkedHashMap<>();
 
     /** Called with every (non-action-bar) chat line while you are in a dungeon. Stripped of colour. */
     private static final List<Consumer<String>> chatListeners = new CopyOnWriteArrayList<>();
@@ -154,6 +158,8 @@ public final class DungeonRun {
         party.clear();
         blessings.clear();
         mimicDead = false;
+        deathsBy.clear();
+        deathCause.clear();
     }
 
     private static void chat(String s) {
@@ -199,6 +205,14 @@ public final class DungeonRun {
             teamScore = Integer.parseInt(m.group(1));
             rank = m.group(2);
             finish(now);
+        } else if ((m = DEATH.matcher(s)).matches()) {
+            String who = m.group(1);
+            if (who.equals("You")) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null) who = mc.player.getName().getString();
+            }
+            deathsBy.merge(who, 1, Integer::sum);
+            deathCause.put(who, m.group(2).trim());
         } else if ((m = BLESSING.matcher(s)).matches()) {
             blessings.put(Text.titleCase(m.group(1)), roman(m.group(2)) + blessings.getOrDefault(Text.titleCase(m.group(1)), 0));
         } else if (s.toLowerCase(Locale.ROOT).matches("^party > .*mimic (dead|killed).*$|^mimic (dead|killed)!?$")) {

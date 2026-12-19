@@ -99,6 +99,7 @@ public class SkyHubClient implements ClientModInitializer {
         DungeonSplitsClient.register(Features.DUNGEON_SPLITS);
         DungeonInfoClient.register(Features.DUNGEON_INFO);
         DungeonAlertsClient.register(Features.DUNGEON_ALERTS);
+        DeathTrackerClient.register(Features.DEATH_TRACKER);
         DeathSaveClient.register(Features.DEATH_SAVE);
         PartyFinderClient.register(Features.PARTY_FINDER);
         LeapHelperClient.register(Features.LEAP_HELPER);

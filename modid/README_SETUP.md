@@ -376,6 +376,8 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
   perk is active. Speed score is assumed max, so very slow runs read a little high.
 - **Dungeon Alerts** (Run): key picked up (and by whom), blood door opened, Watcher done spawning, blood cleared,
   teammate died, and a crypt reminder at the boss (or after N minutes) when you have fewer than 5 crypts.
+- **Death Tracker** (Run): panel listing who died this run, how many times, and what killed them last (most deaths
+  first), plus a death summary in chat when the run ends.
 - **Death-Save Timers** (Run): countdown for Bonzo's Mask (fragged ⚚ too), Spirit Mask and Phoenix pet after they
   save you, with an alert when each is ready. Cooldowns can be changed in the settings.
 

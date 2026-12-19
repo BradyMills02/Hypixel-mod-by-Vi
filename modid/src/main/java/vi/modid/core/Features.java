@@ -85,6 +85,7 @@ public final class Features {
     public static DungeonInfoFeature DUNGEON_INFO;
     public static DungeonAlertsFeature DUNGEON_ALERTS;
     public static DeathSaveFeature DEATH_SAVE;
+    public static DeathTrackerFeature DEATH_TRACKER;
     public static PartyFinderFeature PARTY_FINDER;
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
@@ -142,6 +143,7 @@ public final class Features {
         DUNGEON_SPLITS = FeatureRegistry.register(new DungeonSplitsFeature());
         DUNGEON_INFO = FeatureRegistry.register(new DungeonInfoFeature());
         DUNGEON_ALERTS = FeatureRegistry.register(new DungeonAlertsFeature());
+        DEATH_TRACKER = FeatureRegistry.register(new DeathTrackerFeature());
         DEATH_SAVE = FeatureRegistry.register(new DeathSaveFeature());
         PARTY_FINDER = FeatureRegistry.register(new PartyFinderFeature());
         LEAP_HELPER = FeatureRegistry.register(new LeapHelperFeature());
