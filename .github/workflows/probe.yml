@@ -1,0 +1,21 @@
+name: Probe (temporary)
+on: push
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modid
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: chmod +x ./gradlew && ./gradlew compileJava --no-daemon || true
+      - run: |
+          J=$(find ~/.gradle/caches -name 'minecraft-merged*.jar' | head -1); echo "$J"
+          for c in net.minecraft.world.item.MapItem net.minecraft.world.level.saveddata.maps.MapItemSavedData net.minecraft.world.level.saveddata.maps.MapId net.minecraft.world.level.saveddata.maps.MapDecoration; do javap -cp "$J" $c; done
+          javap -cp "$J" net.minecraft.client.multiplayer.ClientLevel | grep -i map
+          javap -cp "$J" net.minecraft.world.level.Level | grep -i map
+          javap -cp "$J" net.minecraft.core.component.DataComponents | grep -i map
+          javap -cp "$J" net.minecraft.client.gui.GuiGraphicsExtractor | grep -v "^ *private"
