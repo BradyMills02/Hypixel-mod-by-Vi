@@ -70,8 +70,8 @@ public final class ChestValueClient {
 
     private static boolean isFiller(ItemStack st) {
         String n = Text.name(st);
-        return st.isEmpty() || n.isEmpty() || n.equals(" ") || st.is(Items.BLACK_STAINED_GLASS_PANE)
-                || st.is(Items.GRAY_STAINED_GLASS_PANE) || st.is(Items.ARROW) || st.is(Items.BARRIER)
+        return st.isEmpty() || n.isEmpty() || n.isBlank()
+                || st.is(Items.ARROW) || st.is(Items.BARRIER)
                 || n.equalsIgnoreCase("Open Reward Chest") || n.equalsIgnoreCase("Close") || n.equalsIgnoreCase("Go Back");
     }
 
