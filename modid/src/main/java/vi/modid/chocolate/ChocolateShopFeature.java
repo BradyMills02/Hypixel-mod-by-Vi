@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Misc > Chocolate Factory > Chocolate Shop Shards: hovering a rabbit shard in Hoppity's Chocolate Shop shows how
+ * Events > Chocolate Factory > Chocolate Shop Shards: hovering a rabbit shard in Hoppity's Chocolate Shop shows how
  * many you still need, how many to buy now (capped by the yearly limit) and the chocolate it'll take.
  * Your counts come from the Hunting Box / Attribute Menu (shared with Hunting > Shard Planner).
  */
@@ -30,7 +30,7 @@ public class ChocolateShopFeature extends Feature {
 
     public ChocolateShopFeature() {
         super("chocolate_shop_shards", "Chocolate Shop Shards",
-                "Shows how many rabbit shards you're missing, so you only buy what's left.", Category.MISC, "Chocolate Factory");
+                "Shows how many rabbit shards you're missing, so you only buy what's left.", Category.EVENTS, "Chocolate Factory");
         setEnabled(true);
     }
 

@@ -21,7 +21,7 @@ import static vi.modid.diana.DianaTrackerFeature.duration;
 
 /**
  * Where your Crown of Avarice coins came from, per crown, for the session or the mayor term.
- * Opened from Misc > Diana > Diana Tracker > Crown Coin Sources. Esc goes back to where you came from.
+ * Opened from Events > Diana > Diana Tracker > Crown Coin Sources. Esc goes back to where you came from.
  */
 public class CrownSourcesScreen extends Screen {
     private static final int BG = 0xF0101018, HEADER_BG = 0xFF181822, ROW_BG = 0xFF1E1E2A, ACCENT = 0xFF4FC3F7,

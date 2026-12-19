@@ -7,6 +7,8 @@ import vi.modid.core.FeatureRegistry;
 import vi.modid.core.Setting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -32,6 +34,13 @@ public class SkyHubScreen extends Screen {
     private static Category selCategory = Category.GENERAL;
     private static String selSub = null;
     private static final Set<String> expanded = new HashSet<>();
+    private static String query = "";
+
+    // GLFW key codes (26.2 still uses GLFW numbers in KeyEvent.key())
+    private static final int KEY_ESCAPE = 256, KEY_BACKSPACE = 259;
+
+    private boolean searchFocused;
+    private Hit searchHit;
 
     private int scroll, contentHeight, areaTop, areaBottom;
     private final List<Hit> tabHits = new ArrayList<>();
@@ -75,30 +84,59 @@ public class SkyHubScreen extends Screen {
         g.fill(px, py, px + SIDEBAR_W, py + ph, SIDEBAR_BG);
         text(g, "Mod by Vi", px + 12, py + 10, ACCENT);
 
-        drawSidebar(g, mx, my, px, py);
+        drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);
+        drawSearch(g, px, py, pw);
     }
 
-    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py) {
+    private boolean searching() { return !query.isBlank(); }
+
+    /** Search box in the top-right corner. Click it (or just start typing) to search every tab. */
+    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw) {
+        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 6, y1 = py + 19;
+        searchHit = new Hit(x0, y0, x1, y1, () -> searchFocused = true);
+        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, searchFocused ? ACCENT : DIVIDER);
+        g.fill(x0, y0, x1, y1, SUB);
+        boolean blink = searchFocused && (System.currentTimeMillis() / 500) % 2 == 0;
+        if (query.isEmpty() && !searchFocused) {
+            text(g, "Search settings...", x0 + 4, y0 + 3, OFF);
+        } else {
+            String shown = query;
+            while (!shown.isEmpty() && font.width(shown + "_") > w - 8) shown = shown.substring(1);
+            text(g, shown + (blink ? "_" : ""), x0 + 4, y0 + 3, WHITE);
+        }
+    }
+
+    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py, int ph) {
         int y = py + 28;
+        // squeeze the rows a little when there are more tabs than fit (big GUI scale / small window)
+        int rows = Category.values().length, subs = selCategory.subcategories().size();
+        int avail = ph - 32;
+        int tabH = TAB_H, subH = SUB_H;
+        if (rows * tabH + subs * subH > avail) {
+            tabH = Math.max(11, (avail - subs * 12) / rows);
+            subH = Math.max(10, Math.min(SUB_H, tabH - 2));
+        }
+        int tabText = (tabH - 8) / 2, subText = (subH - 8) / 2;
         for (Category c : Category.values()) {
             boolean exact = c == selCategory && selSub == null;
             boolean parent = c == selCategory;
-            Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + TAB_H, () -> select(c, null));
+            Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + tabH, () -> select(c, null));
             g.fill(tab.x1, tab.y1, tab.x2, tab.y2, exact ? TAB_SEL : tab.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-            if (parent) g.fill(px + 4, y + 2, px + 6, y + TAB_H - 2, ACCENT);
-            text(g, c.displayName(), px + 12, y + 4, parent ? WHITE : GRAY);
+            if (parent) g.fill(px + 4, y + 2, px + 6, y + tabH - 2, ACCENT);
+            text(g, c.displayName(), px + 12, y + tabText, parent ? WHITE : GRAY);
             tabHits.add(tab);
-            y += TAB_H;
+            y += tabH;
 
-            for (String sub : c.subcategories()) {
+            // subcategory tabs only under the open category, so the sidebar fits as tabs are added
+            for (String sub : parent ? c.subcategories() : java.util.List.<String>of()) {
                 boolean subSel = parent && sub.equals(selSub);
-                Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + SUB_H, () -> select(c, sub));
+                Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + subH, () -> select(c, sub));
                 g.fill(st.x1, st.y1, st.x2, st.y2, subSel ? TAB_SEL : st.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-                if (subSel) g.fill(px + 12, y + 2, px + 14, y + SUB_H - 2, ACCENT);
-                text(g, sub, px + 20, y + 3, subSel ? WHITE : GRAY);
+                if (subSel) g.fill(px + 12, y + 2, px + 14, y + subH - 2, ACCENT);
+                text(g, sub, px + 20, y + subText, subSel ? WHITE : GRAY);
                 tabHits.add(st);
-                y += SUB_H;
+                y += subH;
             }
         }
     }
@@ -108,7 +146,8 @@ public class SkyHubScreen extends Screen {
         areaTop = py + 28;
         areaBottom = py + ph - 8;
 
-        String title = selCategory.displayName() + (selSub != null ? "  >  " + selSub : "");
+        String title = searching() ? "Search results"
+                : selCategory.displayName() + (selSub != null ? "  >  " + selSub : "");
         text(g, title, x0, py + 10, WHITE);
         g.fill(x0, py + 22, x1, py + 23, DIVIDER);
 
@@ -118,9 +157,9 @@ public class SkyHubScreen extends Screen {
         g.enableScissor(x0 - 2, areaTop, x1 + 2, areaBottom);
         int origin = areaTop - scroll + 2;
         int y = origin;
-        List<Feature> list = FeatureRegistry.in(selCategory, selSub);
+        List<Feature> list = searching() ? FeatureRegistry.search(query) : FeatureRegistry.in(selCategory, selSub);
         if (list.isEmpty()) {
-            text(g, "No features here yet.", x0, y + 4, GRAY);
+            text(g, searching() ? "Nothing matches \"" + query.trim() + "\"." : "No features here yet.", x0, y + 4, GRAY);
             y += 16;
         }
         for (Feature f : list) {
@@ -132,7 +171,8 @@ public class SkyHubScreen extends Screen {
 
     private int drawFeature(GuiGraphicsExtractor g, Feature f, int x0, int x1, int y, int mx, int my) {
         boolean hasSettings = !f.settings().isEmpty();
-        boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()));
+        boolean settingHit = searching() && f.settings().stream().anyMatch(st -> FeatureRegistry.settingMatches(st, query));
+        boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()) || settingHit);
         boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + CARD_H && my >= areaTop && my < areaBottom;
 
         g.fill(x0, y, x1, y + CARD_H, hover ? CARD_HOVER : CARD);
@@ -140,6 +180,11 @@ public class SkyHubScreen extends Screen {
         text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, GRAY);
 
         int tx = x1 - 34;
+        if (searching()) {
+            // which tab this result lives in
+            String where = f.category().displayName() + (f.subcategory() != null ? " > " + f.subcategory() : "");
+            text(g, where, tx - 22 - font.width(where), y + 5, ACCENT);
+        }
         if (!f.isSettingsOnly()) {
             drawToggle(g, tx, y + 9, f.isEnabled());
             hits.add(new Hit(tx, y + 7, tx + 26, y + 21, () -> f.setEnabled(!f.isEnabled())));
@@ -156,7 +201,8 @@ public class SkyHubScreen extends Screen {
         if (open) {
             int sy = y + CARD_H;
             for (Setting<?> s : f.settings()) {
-                if (!s.visible()) continue; // inside a closed dropdown
+                boolean hit = settingHit && FeatureRegistry.settingMatches(s, query);
+                if (!s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
                 drawSetting(g, s, x0, x1, sy);
                 sy += ROW_H;
             }
@@ -226,6 +272,8 @@ public class SkyHubScreen extends Screen {
         selCategory = c;
         selSub = sub;
         scroll = 0;
+        query = "";
+        searchFocused = false;
     }
 
     // ------------------------------------------------------------ input
@@ -236,6 +284,8 @@ public class SkyHubScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
             double mx = event.x(), my = event.y();
+            if (searchHit != null && searchHit.contains(mx, my)) { searchFocused = true; return true; }
+            searchFocused = false;
             for (Hit h : tabHits) {
                 if (h.contains(mx, my)) { h.action().run(); return true; }
             }
@@ -266,6 +316,32 @@ public class SkyHubScreen extends Screen {
     private void applySlider(double mouseX) {
         double t = (mouseX - dragging.trackX1()) / (double) (dragging.trackX2() - dragging.trackX1());
         dragging.slider().setFromFraction(t);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
+        if (key == KEY_ESCAPE && (searchFocused || searching())) {
+            query = "";
+            searchFocused = false;
+            scroll = 0;
+            return true;
+        }
+        if (key == KEY_BACKSPACE && searchFocused) {
+            if (!query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; }
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        int cp = event.codepoint();
+        if (cp < 32 || cp == 127) return super.charTyped(event);
+        // the menu has no other text fields, so typing anywhere starts a search
+        searchFocused = true;
+        if (query.length() < 40) { query += new String(Character.toChars(cp)); scroll = 0; }
+        return true;
     }
 
     @Override

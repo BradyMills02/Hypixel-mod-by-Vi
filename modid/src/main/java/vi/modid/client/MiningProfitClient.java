@@ -53,7 +53,8 @@ public final class MiningProfitClient {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
 
         HudManager.register(new HudWidget("Mining Profit", f.hudX, f.hudY, f.hudScale,
-                f::isEnabled, MiningProfitClient::content));
+                f::isEnabled, MiningProfitClient::content)
+                .where(HudWidget.Where.MINING).when(HudWidget.When.MINING));
     }
 
     private static String findHoverText(Component c) {

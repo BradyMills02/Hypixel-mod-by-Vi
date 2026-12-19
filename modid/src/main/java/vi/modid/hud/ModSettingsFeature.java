@@ -12,6 +12,8 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Global HUD Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action resetHud = add(new Setting.Action("reset_hud", "HUD Positions & Sizes", "Reset All",
             HudManager::resetAll));
+    public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
+            "Tracker Panels Only Show With Inventory Open (Fishing, Foraging)", false));
     public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Verbose Debug Logging", false));
 
     public ModSettingsFeature() {

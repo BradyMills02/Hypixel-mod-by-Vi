@@ -1,0 +1,35 @@
+package vi.modid.client;
+
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import vi.modid.alerts.Alerts;
+import vi.modid.farming.PestAlertFeature;
+import vi.modid.skyblock.Text;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Pest spawn lines look like "GROSS! A Pest has appeared in Plot - 5!" or "EWW! 2 Pests have spawned in Plot - 12!"
+ * (from memory; the debug toggle logs every line that mentions a pest so the pattern can be fixed).
+ */
+public final class PestAlertClient {
+    static final Pattern SPAWN = Pattern.compile("(?i)^.*?(?:(\\d+) |an? )?\\W*Pests? ha(?:s|ve) (?:appeared|spawned) in (?:the )?(?:Plot\\s*-?\\s*)?(.+?)!?$");
+
+    private PestAlertClient() {}
+
+    public static void register(PestAlertFeature f) {
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (overlay || !f.isEnabled()) return;
+            String s = Text.strip(message.getString());
+            if (!s.toLowerCase().contains("pest")) return;
+            if (f.debug.get()) SkyHubClient.LOGGER.info("[pest alert] '{}'", s);
+            if (s.contains(":")) return; // player chat
+            Matcher m = SPAWN.matcher(s);
+            if (!m.matches()) return;
+            String n = m.group(1) == null ? "Pest" : m.group(1) + " pests";
+            String plot = m.group(2).trim();
+            if (f.screen.get()) Alerts.show(n + " in Plot " + plot + "!", 0xFF8BC34A, false);
+            if (f.sound.get()) Alerts.ding(0.8f);
+        });
+    }
+}

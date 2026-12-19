@@ -26,7 +26,8 @@ modid/
 ```
 
 New features: add a `Feature` in its area package, register it in `core/Features.java` under the right
-`Category`, and register any HUD with `HudManager.register(new HudWidget(...))` so it shows in Edit HUD.
+`Category`, and register any HUD with `HudManager.register(new HudWidget(...).where(...).when(...))` so it shows in Edit HUD
+and its Where / When filter.
 Config files are written to the game's `config/skyhub_*.json`.
 
 ## Build

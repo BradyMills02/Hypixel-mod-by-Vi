@@ -52,6 +52,12 @@ If nothing shows up when you mine
 - **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays
   to move them and scroll the mouse wheel over one to resize it. Also a global HUD size slider and a reset button.
   Any HUD element registered through `HudManager.register(new HudWidget(...))` shows up there automatically.
+  The bar at the top of Edit HUD sorts panels by **where** they pop up (All, "Here" = the island you're on now,
+  Hub, Mines, Galatea & Park, Crimson Isle, Garden, Private Island, Rift, Slayer areas, Anywhere) and **when**
+  (Always, While fishing / mining / foraging / hunting, Diana event, Slayer quests, Pop-ups). Picking a place
+  also shows "Anywhere" panels unless you turn "+ Anywhere panels" off. "Show list" lists the shown panels grouped
+  by place; click a name to make its outline flash. Hover a panel to see its place and timing. Press H to hide the bar.
+  New panels should tag themselves with `.where(HudWidget.Where.X).when(HudWidget.When.Y)` (default Anywhere / Always).
 - **Mining Profit prices fixed/diagnosed**: prices now come from the top of the Bazaar order book (with a fallback),
   the HTTP status is checked, and the HUD shows the reason in red if prices can't load. Unpriced lines show `n/a`
   instead of `0`. There is a "Refresh Now" button in the tracker's settings, and a per-widget HUD size slider.
@@ -66,9 +72,9 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 `[crystal chat]` lines if a trigger doesn't fire.
 
 ---
-# Diana Tracker (Misc > Diana)
+# Diana Tracker (Events > Diana)
 
-Turn it on in the menu: Misc tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
+Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
 What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
 - **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
@@ -107,7 +113,12 @@ hunting or buying to refresh. Fix one by hand with `/vishards set <count> <shard
   fusing it. "Sort: Next Level" ranks by the cost of just the next level. "Started Only" hides attributes at 0.
 - *Fusion Only*: shards you can't hunt, with their cheapest fusion.
 - Click any row to see the full fusion tree and a shopping list. Type to search (name, attribute, family, skill).
-- Shard tooltips anywhere show Have / Missing / Bazaar cost to max (toggle in the settings).
+- Shard tooltips anywhere (Bazaar, Hunting Box, /am, your inventory, chests) show how many you have, how many
+  more you need to max, shards to syphon for the next level, any you're carrying, and the Bazaar cost to max
+  (toggle in the settings).
+- Syphoning keeps the counts right: syphoning in /huntingbox is re-read from the menu, syphoning from /am takes
+  the same amount off your un-syphoned count, and right-clicking shard items (one or a whole stack) adds them to
+  your Hunting Box count. Dropping shards or moving them into chests doesn't count.
 
 Data: shards, fusion recipes and default hunting rates come from SkyShards (github.com/Campionnn/skyshards,
 MIT licence - see assets/modbyvi/hunting/SKYSHARDS_LICENSE.txt). A copy ships in the jar and a fresh one downloads
@@ -117,13 +128,13 @@ from GitHub once a day into `config/skyhub_hunting/`. The default rates assume m
 **Hunting > Hunting Tracker**: shards caught this session, shards/hour and coins/hour, as a HUD panel (move it in
 Mod Settings > Edit HUD). It counts chat messages that name a shard, and adds them to your saved counts.
 
-**Misc > Chocolate Factory > Chocolate Shop Shards** (on by default): hover a rabbit shard in the Chocolate Shop to
+**Events > Chocolate Factory > Chocolate Shop Shards** (on by default): hover a rabbit shard in the Chocolate Shop to
 see Have / Missing, "Buy now" (missing, capped by what's left of the yearly limit) and chocolate to finish.
 Purchases from chat are counted straight away. `/vishards` lists all four.
 
 **Not confirmed in-game yet**: Hypixel's exact wording in the Hunting Box / Attribute Menu tooltips, the shop
 tooltip, and shard chat messages. If something is off, turn on the debug toggle for that feature and send me the
-`[shard menu]`, `[shard chat]` or `[chocolate shop]` lines from logs/latest.log.
+`[shard menu]`, `[shard syphon]`, `[shard chat]` or `[chocolate shop]` lines from logs/latest.log.
 
 **Bazaar fix**: Hypixel's `buy_summary` is the sell offers and `sell_summary` the buy orders (the names are back to
 front). BazaarPrices had them swapped, so Mining Profit and Diana loot were valued at the instant-BUY price. They now
@@ -132,7 +143,7 @@ use the real instant-sell price, so those numbers will read a bit lower (and cor
 ---
 # Fishing Tracker, Foraging Tracker, Rare Drop Animation
 
-Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Misc > Drops > Rare Drop
+Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Items & Pets > Rare Drop
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
 **Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
@@ -188,6 +199,61 @@ Display and sound only: it never reels in or recasts for you. Move/resize it wit
 **Not confirmed in-game yet**: the exact countdown text above the bobber. If the Fish line stays on "waiting", turn on
 "Log Names Above The Bobber (debug)", cast a few times, and send the `[hook timer]` lines from `logs/latest.log`.
 
+# Party Glow (Social > Party > Party Glow)
+
+Players in your party get a coloured glowing outline (the same outline as vanilla's Glowing effect).
+
+- **Who counts as party:** if the **Hypixel Mod API** mod is installed (it is in Skyblock Enhanced), the list
+  comes straight from Hypixel and is exact. On top of that, party chat lines are read: `/party list`,
+  "X joined the party", "You'll be partying with", leaves, kicks, disbands, Party Finder joins and party chat.
+  Without the Mod API, type `/party list` once after joining a party.
+- A party member only glows while you can actually see them. There is no through-walls option on purpose:
+  Hypixel's rules ban mods that let you see past blocks.
+- Settings: Glow Colour, Max Distance, chat notes when the list changes, "Re-read Party Now", "Forget Party List".
+- Debug: "Log Party Messages (debug)" writes every party chat line and Mod API answer to `logs/latest.log`
+  (lines start with `[PartyGlow]`).
+
+# Minion Fuel Tracker (Private Island > Minion Fuel Tracker)
+
+Open each minion's menu once on your island (right-click it like normal). The mod reads the fuel slot and remembers
+that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
+Fuel keeps burning while you're offline, so the countdown does too.
+- **Stacked fuel**: put as many fuels in as you like (e.g. 5 Inferno fuels). The total time for the whole stack is
+  shown, and it updates whenever you open the minion again after topping it up.
+- Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
+  one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
+  that are worked out or only shown in whole days get a `~`.
+- Minions with permanent fuel (Plasma Bucket, Everburning Flame, Solar Panel...) are hidden, since they never run
+  out. Turn on "List Minions With Permanent Fuel" to show them with `∞`.
+- The panel only shows on your Private Island (setting "Only Show Panel On Private Island").
+- Chat message and sound when a minion runs out, wherever you are (also for minions that ran out while you were away).
+- Hover the fuel in a minion's menu to see when it runs out, as a day and time.
+- Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
+  fuel name, "Forget All Minions" (use it after you move minions around).
+
+Display only: it reads the menu you opened and never clicks or moves anything.
+
+**Not confirmed in-game yet**: Hypixel's exact remaining-time wording on the fuel, and that fuel sits in slot 19. If a
+minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (debug)", open that minion, and send the
+`[minion fuel]` lines from `logs/latest.log`. Data file: `config/skyhub_minions.json`.
+
+# Minion Profit Tracker (Private Island > Minion Profit Tracker)
+
+Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
+The first time you open a minion it just remembers what's there; profit starts from the next visit.
+- Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
+  and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
+  "List Drops Under Each Minion" to see each minion's own drops and rates. Rates show after an hour of watching.
+- Prices: Bazaar instant sell (or sell offer, or NPC sell), minus Bazaar tax, NPC price for items not on the Bazaar.
+  Your own prices go in `config/skyhub_minion_prices.json` (item name -> coins each, or "npc").
+- Only storage going UP counts. Collecting, or a hopper selling items, never adds profit. Items you collect into
+  your sacks were already counted while they sat in the minion, so sack messages aren't counted again.
+- Not counted: items in storage chests placed next to the minion, and items a hopper sold between your visits.
+- By default the panel only shows on your Private Island. "Profit History > Reset" starts over.
+
+**Not confirmed in-game yet**: which slots of the minion menu are storage (rows 2-5, columns 4-8). If counts look wrong,
+turn on "Log Minion Storage Reads (debug)", open the minion, and send the `[minion profit]` lines.
+
 ---
 # Rift tab: Ubik's Cube Timer
 
@@ -203,3 +269,128 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
 - If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
   `[ubik cube]` lines from `logs/latest.log`.
+---
+# New in this batch (settings search, alerts, slayer timer, calendar, chat cleanup, waypoints, prices)
+
+- **Search bar** (top-right of the menu): click it or just start typing. Shows matching features from every tab,
+  with the tab name in blue, and opens the settings that match. Esc clears the search; Esc again closes the menu.
+- **On-Screen Alerts** (Mod Settings): shared position, size, how long alerts stay and their sound volume.
+  "Show" tries one. The alert also appears in Edit HUD as "On-Screen Alerts".
+- **Sea Creature Alert** (Fishing): big alert + sound for rare sea creatures (or Legendary+/Epic+/every creature), a chat
+  line with how many sea creatures it took this game session, and an optional Double Hook alert. Debug: `[sea creature alert]`.
+- **Bait Warning** (Fishing): while your bobber has been out in the last 30 s, counts bait in your inventory
+  (stacks, or "Bait Remaining: N" in the lore). Alerts once at "low" (slider) and once at "none". Small "Bait" panel too.
+- **Slayer Boss Timer** (Combat > Slayers): spawn-to-kill time, best per boss (saved in `config/skyhub_slayer.json`),
+  session average, kills and bosses/hour, failed quests, and a "boss spawned" alert. Reads "SLAYER QUEST STARTED!",
+  "NICE! SLAYER BOSS SLAIN!" / "SLAYER QUEST COMPLETE!", "SLAYER QUEST FAILED!" and the sidebar's "Slayer Quest" /
+  "Slay the boss!" lines. Debug: `[slayer timer]` logs both.
+- **Ability Cooldowns** (Combat): a timer for each item ability you use, with a panel (Edit HUD: "Ability Cooldowns"),
+  an alert + ding when it is ready again (only for cooldowns of at least N seconds, default 3), and dungeon class
+  abilities' "... is now available!" passed on as an alert. Cooldowns come from your hotbar items' lore
+  ("Ability: X RIGHT CLICK" / "Cooldown: 10s"). A use is seen from the action bar ("-70 Mana (Instant Heal)") or a
+  right-click; "This ability is on cooldown for 3s." corrects the timer. Hints (dropdown "Best Time To Use Hints"):
+  low health with a heal ability ready, and abilities with a long cooldown (default 20s+) ready when your slayer boss
+  spawns. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
+  and chat lines.
+- **SkyBlock Calendar** (Events > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
+  Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
+  Hunt, new mayor and bank interest. Pick events in "Which Events To Show"; optional chat reminder N minutes before.
+  Only shows while you're on SkyBlock.
+- **Chat Cleanup** (Social > Chat): switches to hide ability damage, ability cooldown, "blocks in the way", mana,
+  kill combo, Watchdog, friend/guild join, lobby join and profile lines. Your own phrases go in
+  `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
+- **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
+  `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
+  disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
+- **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
+  plus the whole-stack value.
+- **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
+  this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).
+  Needs the Commissions / Powders widgets on in Hypixel's /tab settings. Debug: `[mining info]`.
+- **Active Pet Display** (Items & Pets): your pet and its XP line from the tab list's "Pet:" widget, plus a level-up alert.
+  Debug: `[pet display]`.
+- **Pest Alert** (Farming): big alert + sound with the plot number when pests spawn. Debug: `[pest alert]`.
+- **Pest Loadout Swap** (Farming): popup + sound telling you when to swap for pest farming. Just before the pest
+  cooldown ends: swap to your pest chance pet (Mosquito) and Pesthunter equipment. When pests spawn: swap to your
+  killing pet (Hedgehog) and Blossom. When they're all dead: swap back to your farming pet. Pick your pets and the
+  warning time in its settings; a small Pests panel (Edit HUD) shows the cooldown, pests alive and which loadout you
+  should be in. Reads the tab list "Pests" widget (turn it on with /widgets if the panel shows "?"); without it, it
+  times from the last spawn using "Your Pest Cooldown". Debug: `[pest swap]`.
+- **Trophy Fish Checklist** (Fishing): Bronze / Silver / Gold / Diamond counts for all 18 trophy fish, from the Fishing
+  Tracker's all-time numbers (catches before Mod by Vi tracked them aren't known). Shows on the Crimson Isle while the
+  fishing panels are up.
+- **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
+- **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
+- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+
+# Beacon Reminder (Foraging > Beacon Reminder)
+
+- Popup + sound when a foraging beacon (Moonglade Beacon) stack wears off on Galatea. Tuning the beacon gives everyone
+  on the island +1 stack for 20 minutes, and each stack runs out on its own timer.
+- **Remind Me When**: "Every Stack Lost" (default) or "All Stacks Gone" (only when the last one runs out).
+- **Early Warning**: a heads-up this many seconds before a stack runs out (0 turns it off). It only knows the timing of
+  stacks it saw get added, so stacks that were already there when you joined show "?" until they're gone.
+- **Also Tell Me When I Can Tune It Again**: popup when the widget's Cooldown says AVAILABLE.
+- A small Beacon panel (Edit HUD) shows stacks, when the next one wears off, and the tune cooldown.
+- Reads the tab list beacon widget, so turn it on with /widgets if nothing shows. It never alerts when you change
+  servers, leave Galatea or hide the widget. Debug: `[beacon]` (turn on "Log Beacon Tab Lines" and send the
+  `[beacon]` lines from logs/latest.log so the wording can be confirmed).
+
+# Mining Routes and Foraging Routes (Mining > Mining Routes, Foraging > Foraging Routes)
+
+Follow a route: a line through numbered points, with the next point boxed in white and a short line from you to
+it. When you get within the "reached" distance (3 blocks by default) the next point moves on, and the route loops
+back to point 1 at the end. Nothing is drawn through blocks.
+
+**Import a route you found online**
+1. Copy the route text (select it, Ctrl+C). Route posts are usually a long `[{"x":...` block.
+2. In game press Right Shift, open Mining (or Foraging), click the route feature to turn it on, then press **Import**.
+   Or type `/viroute mining import <name>` / `/viroute foraging import <name>`.
+3. Import while you are on the route's island; the route only shows on the island it was imported on
+   (`/viroute <kind> here` moves it to the island you are on).
+
+Formats read: ColeWeight / SkyHanni JSON (the usual one), Skytils exports (`<Skytils-Waypoint-Data>...`),
+Skyblocker exports (`[Skyblocker-Waypoint-Data-V1]...`), any JSON with x/y/z per point, and plain text with one
+`x y z` per line. An export with several groups becomes several routes.
+
+**Commands** (`/viroute mining ...` or `/viroute foraging ...`): `import [name]`, `list`, `use <name>`, `off`,
+`delete <name>`, `export` (copies the route as ColeWeight JSON to share), `new [name]` then `add` at each spot
+(`undo` removes the last), `skip`, `back`, `restart`, `here`.
+
+Saved in `config/skyhub_routes_mining.json` and `config/skyhub_routes_foraging.json`.
+Debug: "Log Route Imports (debug)" writes `[routes] import ...` lines to `logs/latest.log` if a route won't import.
+
+# Dungeons tab (Run, Party, Boss, Loot)
+
+All dungeon features are off until you click them on (Right Shift > Dungeons). They only read Hypixel's chat, tab
+list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clicks, leaps, chats or solves for you.
+
+**Confident (built from wording that has been stable for years)**
+- **Run Splits & Stats** (Run): live run clock and splits: Blood Open, Blood Clear, Portal, Boss (F7/M7: Maxor,
+  Storm, Terminals, Goldor, Necron, Wither King). Green = at or under your best for that floor. Per floor it keeps
+  runs, average time, best run and S+/S count, and writes a summary in chat at the end. Saved in
+  `config/skyhub_dungeons.json`.
+- **Run Info Panel** (Run): secrets found vs needed for the floor, crypts x/5, deaths, puzzles, cleared %, party
+  classes, blessings and an **estimated** score (beta) with an alert at 300. Turn on "Paul's EZPZ Perk" when Paul's
+  perk is active. Speed score is assumed max, so very slow runs read a little high.
+- **Dungeon Alerts** (Run): key picked up (and by whom), blood door opened, Watcher done spawning, blood cleared,
+  teammate died, and a crypt reminder at the boss (or after N minutes) when you have fewer than 5 crypts.
+- **Death Tracker** (Run): panel listing who died this run, how many times, and what killed them last (most deaths
+  first), plus a death summary in chat when the run ends.
+- **Death-Save Timers** (Run): countdown for Bonzo's Mask (fragged ⚚ too), Spirit Mask and Phoenix pet after they
+  save you, with an alert when each is ready. Cooldowns can be changed in the settings.
+
+**Beta (needs a real run to confirm Hypixel's wording)**
+- **Party Finder Helper** (Party): "Missing: Healer, Tank" and whether your class is free on each group in the Party
+  Finder menu; a chat line with everyone's class when someone joins; alerts for your class taken, a class level
+  below your minimum, or a player on your avoid list. Avoid list: `/viavoid add <name> [note]`,
+  `/viavoid remove <name>`, `/viavoid list` (saved in `config/skyhub_pf_avoid.txt`).
+- **Spirit Leap Helper** (Party): class and DEAD on each head in the Spirit Leap / Infinileap menu, plus a party list
+  sorted by class next to the menu.
+- **F7 / M7 Terminals** (Boss): progress of each Goldor section, time per section, and terminals per teammate.
+- **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
+  and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
+
+**If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
+value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.

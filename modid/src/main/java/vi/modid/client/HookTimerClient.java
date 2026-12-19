@@ -45,7 +45,8 @@ public final class HookTimerClient {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(HookTimerClient::tick);
         HudManager.register(new HudWidget("Hook & Bobber Timer", f.x, f.y, f.scale,
-                () -> f.isEnabled() && lastHookId != -1, HookTimerClient::panel));
+                () -> f.isEnabled() && lastHookId != -1, HookTimerClient::panel)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
     }
 
     private static void tick(Minecraft mc) {

@@ -15,7 +15,7 @@ public class ShardPlannerFeature extends Feature {
             List.of("Coins", "Hunting Time"), "Coins"));
     public final Setting.Choice buyPrice = add(new Setting.Choice("buy_price", "Bazaar Price",
             List.of("Instant Buy", "Buy Order"), "Instant Buy"));
-    public final Setting.Bool tooltips = add(new Setting.Bool("tooltips", "Shard Tooltips: Have / Missing", true));
+    public final Setting.Bool tooltips = add(new Setting.Bool("tooltips", "Shard Tooltips: Have / Shards Still Needed", true));
     public final Setting.Action readHelp = add(new Setting.Action("read_help", "Shard counts come from /huntingbox and /am", "How?",
             () -> Chat.say("Open /huntingbox (or /am) once and scroll through every page - the mod reads your levels "
                     + "and un-syphoned shards from the tooltips. Re-open it after hunting or buying to refresh.")));
@@ -23,7 +23,7 @@ public class ShardPlannerFeature extends Feature {
             () -> { ShardData.refreshFromGitHub(true); Chat.say("Downloading the latest shard data..."); }));
     public final Setting.Action reload = add(new Setting.Action("reload_rates", "Reload my_rates.json", "Reload",
             () -> { ShardData.reload(); Chat.say(ShardData.status()); }));
-    public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Hunting Box / Attribute Menu Reads (debug)", false));
+    public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Hunting Box / Attribute Menu Reads + Syphons (debug)", false));
     public final Setting.Action forget = add(new Setting.Action("forget", "Saved Shard Counts", "Forget All",
             () -> { ShardOwnership.reset(); Chat.say("Shard counts cleared. Open /huntingbox to read them again."); }));
 

@@ -30,7 +30,7 @@ public class RareDropAnimationFeature extends Feature {
     public RareDropAnimationFeature() {
         super("rare_drop_animation", "Rare Drop Animation",
                 "The Totem of Undying pop-up for rare drops - showing the item you got instead of a totem.",
-                Category.MISC, "Drops");
+                Category.ITEMS_PETS);
     }
 
     /** 1..4: the lowest drop-message level that plays. */

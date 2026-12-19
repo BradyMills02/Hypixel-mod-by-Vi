@@ -33,8 +33,14 @@ public class SkyHubClient implements ClientModInitializer {
         Features.DIANA.init(configDir);
         Features.FISHING.init(configDir);
         Features.FORAGING.init(configDir);
+        Features.SLAYER_TIMER.init(configDir);
+        Features.CHAT_CLEANUP.init(configDir);
+        Features.WAYPOINTS.init(configDir);
+        Features.DUNGEON_SPLITS.init(configDir);
+        Features.PARTY_FINDER.init(configDir);
         ShardData.init(configDir);
         ShardOwnership.init(configDir);
+        vi.modid.minions.MinionStore.init(configDir);
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
@@ -47,8 +53,29 @@ public class SkyHubClient implements ClientModInitializer {
         FishingClient.register(Features.FISHING);
         HookTimerClient.register(Features.HOOK_TIMER);
         ForagingClient.register(Features.FORAGING);
+        ForagingBeaconClient.register(Features.FORAGING_BEACON);
         RareDropAnimationClient.register(Features.RARE_DROPS);
+        vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
+        MinionProfitClient.register(Features.MINION_PROFIT, configDir);
+        MinionClient.register(Features.MINION_FUEL);
         UbikCubeClient.register(Features.UBIK_CUBE, configDir);
+        vi.modid.alerts.Alerts.register(Features.ALERTS);
+        SeaCreatureAlertClient.register(Features.SEA_CREATURE_ALERT);
+        BaitWarningClient.register(Features.BAIT_WARNING);
+        SlayerTimerClient.register(Features.SLAYER_TIMER);
+        CalendarClient.register(Features.CALENDAR);
+        ChatCleanupClient.register(Features.CHAT_CLEANUP);
+        WaypointsClient.register(Features.WAYPOINTS);
+        RoutesClient.register(Features.MINING_ROUTES, Features.FORAGING_ROUTES);
+        PriceTooltipClient.register(Features.PRICE_TOOLTIP);
+        MiningInfoClient.register(Features.MINING_INFO);
+        PetDisplayClient.register(Features.PET_DISPLAY);
+        PestAlertClient.register(Features.PEST_ALERT);
+        PestSwapClient.register(Features.PEST_SWAP);
+        TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
+        HoppityEggClient.register(Features.HOPPITY_EGG);
+        AbilityCooldownClient.register(Features.ABILITY_COOLDOWNS);
+        registerDungeons();
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -62,6 +89,22 @@ public class SkyHubClient implements ClientModInitializer {
         });
 
         LOGGER.info("SkyHub loaded");
+    }
+
+    /** Dungeon run state (shared) and every dungeon feature. */
+    private static void registerDungeons() {
+        vi.modid.dungeons.DungeonRun.register();
+        ClientTickEvents.END_CLIENT_TICK.register(mc ->
+                vi.modid.dungeons.DungeonRun.setDebug(Features.DUNGEON_DEBUG.debug.get()));
+        DungeonSplitsClient.register(Features.DUNGEON_SPLITS);
+        DungeonInfoClient.register(Features.DUNGEON_INFO);
+        DungeonAlertsClient.register(Features.DUNGEON_ALERTS);
+        DeathTrackerClient.register(Features.DEATH_TRACKER);
+        DeathSaveClient.register(Features.DEATH_SAVE);
+        PartyFinderClient.register(Features.PARTY_FINDER);
+        LeapHelperClient.register(Features.LEAP_HELPER);
+        TerminalsClient.register(Features.TERMINALS);
+        ChestValueClient.register(Features.CHEST_VALUE);
     }
 
     /** Island detection and the shared item feed (sack messages + inventory gains) used by several trackers. */

@@ -31,12 +31,14 @@ import java.util.function.Consumer;
 /**
  * Tiny world-space drawing helper: see-through lines, boxes and floating labels.
  * Features register a callback with {@link #register(Consumer)} and call the static draw methods
- * on the {@link Frame} they are handed. Everything is drawn through walls.
+ * on the {@link Frame} they are handed. Everything is drawn through walls unless drawn via {@link Frame#occluded()}.
  */
 public final class WorldRender {
     private static final List<Consumer<Frame>> LISTENERS = new ArrayList<>();
     private static RenderPipeline linesEspPipeline;
     private static RenderType linesEsp;
+    private static RenderPipeline linesSolidPipeline;
+    private static RenderType linesSolid;
 
     private WorldRender() {}
 
@@ -52,11 +54,20 @@ public final class WorldRender {
                 .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                 .createRenderSetup());
 
+        // Same lines but depth-tested, so blocks hide them (used where see-through drawing isn't wanted).
+        linesSolidPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                .withLocation("modbyvi/lines_solid")
+                .build());
+        linesSolid = RenderType.create("modbyvi_lines_solid", RenderSetup.builder(linesSolidPipeline)
+                .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
+                .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                .createRenderSetup());
+
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
             if (LISTENERS.isEmpty()) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
-            Frame f = new Frame(ctx, mc.gameRenderer.mainCamera());
+            Frame f = new Frame(ctx, mc.gameRenderer.mainCamera(), true);
             for (Consumer<Frame> l : LISTENERS) l.accept(f);
         });
     }
@@ -64,8 +75,19 @@ public final class WorldRender {
     public static final class Frame {
         private final LevelRenderContext ctx;
         private final Camera camera;
+        private final boolean seeThrough;
+        private Frame occluded;
 
-        Frame(LevelRenderContext ctx, Camera camera) { this.ctx = ctx; this.camera = camera; }
+        Frame(LevelRenderContext ctx, Camera camera, boolean seeThrough) {
+            this.ctx = ctx; this.camera = camera; this.seeThrough = seeThrough;
+        }
+
+        /** The same frame, but everything drawn through it is hidden behind blocks (no see-through). */
+        public Frame occluded() {
+            if (!seeThrough) return this;
+            if (occluded == null) occluded = new Frame(ctx, camera, false);
+            return occluded;
+        }
 
         /** Polyline through the given world-space points. argb colour, width in pixels. */
         public void line(List<Vec3> pts, int argb, float width) {
@@ -74,7 +96,7 @@ public final class WorldRender {
             PoseStack ps = ctx.poseStack();
             ps.pushPose();
             ps.translate(-cam.x, -cam.y, -cam.z);
-            ctx.submitNodeCollector().submitCustomGeometry(ps, linesEsp, (pose, buf) -> {
+            ctx.submitNodeCollector().submitCustomGeometry(ps, seeThrough ? linesEsp : linesSolid, (pose, buf) -> {
                 for (int i = 0; i + 1 < pts.size(); i++) {
                     Vec3 a = pts.get(i), b = pts.get(i + 1);
                     float nx = (float) (b.x - a.x), ny = (float) (b.y - a.y), nz = (float) (b.z - a.z);
@@ -116,7 +138,7 @@ public final class WorldRender {
             line(new Vec3(bx + 0.5, by, bz + 0.5), new Vec3(bx + 0.5, by + height, bz + 0.5), argb, width);
         }
 
-        /** Camera-facing text label at a world position, visible through walls. scale ~1 is normal size. */
+        /** Camera-facing text label at a world position (through walls unless this is an occluded() frame). scale ~1 is normal size. */
         public void label(String text, Vec3 pos, float scale, int argb) {
             Minecraft mc = Minecraft.getInstance();
             float s = scale * 0.025f;
@@ -129,7 +151,7 @@ public final class WorldRender {
                     .scale(s, -s, s);
             ctx.submitNodeCollector().submitCustom(SubmitRenderPhases.AFTER_TERRAIN,
                     new TextFeatureRenderer.Submit((Matrix4fc) m, xOff, 0f, seq, true,
-                            Font.DisplayMode.SEE_THROUGH, 15728880, argb, 0, 0));
+                            seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 15728880, argb, 0, 0));
         }
 
         public Vec3 cameraPos() { return camera.position(); }

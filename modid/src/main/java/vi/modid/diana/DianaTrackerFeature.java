@@ -104,7 +104,7 @@ public class DianaTrackerFeature extends Feature {
     public DianaTrackerFeature() {
         super("diana_tracker", "Diana Tracker",
                 "Time, burrows, Crown of Avarice coins/hr and profit/hr - per session and per mayor term.",
-                Category.MISC, "Diana");
+                Category.EVENTS, "Diana");
     }
 
     // ---- lifecycle ----------------------------------------------------------------------
