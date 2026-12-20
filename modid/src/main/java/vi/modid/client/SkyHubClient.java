@@ -123,7 +123,7 @@ public class SkyHubClient implements ClientModInitializer {
             vi.modid.skyblock.ItemFeed.setDebug(Features.MOD_SETTINGS.debug.get());
             vi.modid.skyblock.ItemFeed.tick(mc);
         });
-        net.fabricmc.fabric.api.client.message.v1.vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) vi.modid.skyblock.ItemFeed.onChat(message, vi.modid.skyblock.Text.strip(message.getString()));
         });
     }
