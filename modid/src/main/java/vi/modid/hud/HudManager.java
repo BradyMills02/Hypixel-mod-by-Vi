@@ -66,20 +66,33 @@ public final class HudManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return; // editor draws its own copy
         // with an inventory open, interactive widgets are drawn later on top of it instead
-        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> ? Boolean.FALSE : null);
+        // peek mode: tracker panels (the interactive ones) stay hidden until you open an inventory
+        boolean peek = settings != null && settings.peek.get();
+        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> || peek ? Boolean.FALSE : null);
     }
 
     /** editing=true draws every widget (with sample data) and records bounds for dragging. */
-    public static void renderAll(GuiGraphicsExtractor g, boolean editing) { renderSet(g, editing, null); }
+    public static void renderAll(GuiGraphicsExtractor g, boolean editing) { renderSet(g, editing, null, w -> true); }
+
+    /** Like renderAll, but only widgets that pass the filter are drawn (Edit HUD's Where / When filter). */
+    public static void renderAll(GuiGraphicsExtractor g, boolean editing, java.util.function.Predicate<HudWidget> filter) {
+        renderSet(g, editing, null, filter);
+    }
 
     /** onlyInteractive: null = every widget, TRUE = only interactive ones, FALSE = only non-interactive ones. */
     private static void renderSet(GuiGraphicsExtractor g, boolean editing, Boolean onlyInteractive) {
+        renderSet(g, editing, onlyInteractive, w -> true);
+    }
+
+    private static void renderSet(GuiGraphicsExtractor g, boolean editing, Boolean onlyInteractive,
+                                  java.util.function.Predicate<HudWidget> filter) {
         Minecraft mc = Minecraft.getInstance();
         int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         double global = settings == null ? 1.0 : settings.hudScale.get();
         for (HudWidget wd : WIDGETS) {
             if (!editing && !wd.active.getAsBoolean()) continue;
             if (onlyInteractive != null && wd.interactive != onlyInteractive) continue;
+            if (!filter.test(wd)) continue;
             HudWidget.Content c = wd.content.apply(editing);
             wd.lastContent = c;
             if (c == null) continue;

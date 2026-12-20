@@ -22,6 +22,8 @@ import vi.modid.hunting.ShardData;
 import vi.modid.hunting.ShardMenuReader;
 import vi.modid.hunting.ShardOwnership;
 import vi.modid.hunting.ShardPlannerFeature;
+import vi.modid.hunting.ShardRarity;
+import vi.modid.hunting.ShardSyphonWatcher;
 import vi.modid.mining.BazaarPrices;
 
 import java.util.ArrayList;
@@ -55,9 +57,11 @@ public final class HuntingClient {
         tracker = t;
         chocolate = c;
         ShardMenuReader.setDebug(p.debug::get);
+        ShardSyphonWatcher.setDebug(p.debug::get);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             ShardMenuReader.tick(mc);
+            ShardSyphonWatcher.tick(mc);
             tracker.tick();
             if (tracker.isEnabled() || mc.gui.screen() instanceof AbstractContainerScreen<?>) BAZAAR.tick();
             if (++ticks % 1200 == 0) ShardOwnership.saveIfDirty();
@@ -65,12 +69,16 @@ public final class HuntingClient {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ShardOwnership.save());
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (!overlay) onChat(ShardMenuReader.strip(message.getString()));
+            if (overlay) return;
+            String msg = ShardMenuReader.strip(message.getString());
+            ShardSyphonWatcher.onChat(msg);
+            onChat(msg);
         });
 
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
 
-        HudManager.register(new HudWidget("Hunting Tracker", t.hudX, t.hudY, t.hudScale, t::isEnabled, HuntingClient::content));
+        HudManager.register(new HudWidget("Hunting Tracker", t.hudX, t.hudY, t.hudScale, t::isEnabled, HuntingClient::content)
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.HUNTING));
 
         registerCommands();
     }
@@ -116,26 +124,50 @@ public final class HuntingClient {
         // the Chocolate Shop feature adds its own lines for these (it matches them by shard name, so not in /am)
         if (!shardMenu && chocolate.isEnabled() && ChocolateShopFeature.isChocolateShard(s)) return;
 
-        int have = ShardOwnership.have(s.id), max = s.rarity.maxShards(), missing = Math.max(0, max - have);
-        lines.add(Component.empty());
+        List<Component> add = new ArrayList<>();
+        add.add(Component.empty());
+        add.add(Component.literal("Mod by Vi").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
         if (!ShardOwnership.known(s.id) && !ShardOwnership.anyKnown()) {
-            lines.add(Component.literal("Open /huntingbox once so I can count your shards.").withStyle(ChatFormatting.DARK_GRAY));
+            add.add(Component.literal("Open /huntingbox or /am once so I can").withStyle(ChatFormatting.GRAY));
+            add.add(Component.literal("count your " + s.fullName() + "s.").withStyle(ChatFormatting.GRAY));
+            lines.addAll(add);
             return;
         }
-        lines.add(Component.literal("Have: ").withStyle(ChatFormatting.GRAY)
+
+        ShardOwnership.Entry e = ShardOwnership.get(s.id);
+        int have = e.have(), max = s.rarity.maxShards(), missing = Math.max(0, max - have);
+        int level = s.rarity.levelFor(e.syphoned);
+        add.add(Component.literal("Have: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(have + "/" + max).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("  (Lvl " + s.rarity.levelFor(have) + ")").withStyle(ChatFormatting.DARK_GRAY)));
+                .append(Component.literal("  (Lvl " + level + (e.inBox > 0 ? ", " + e.inBox + " not syphoned)" : ")"))
+                        .withStyle(ChatFormatting.DARK_GRAY)));
         if (missing == 0) {
-            lines.add(Component.literal("Maxed").withStyle(ChatFormatting.GREEN));
+            add.add(Component.literal("Maxed - don't buy any more!").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+            lines.addAll(add);
             return;
         }
-        lines.add(Component.literal("Missing: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(String.valueOf(missing)).withStyle(ChatFormatting.GOLD)));
-        double each = planner.instantBuy() ? BAZAAR.instantBuy(s.bazaarId) : BAZAAR.buyOrder(s.bazaarId);
-        if (each > 0) {
-            lines.add(Component.literal("Bazaar to max: ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(coins(each * missing)).withStyle(ChatFormatting.GOLD)));
+        add.add(Component.literal("Need ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.valueOf(missing)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(Component.literal(" more to max").withStyle(ChatFormatting.GRAY)));
+        if (level < ShardRarity.MAX_LEVEL) {
+            int toNext = Math.max(0, s.rarity.shardsForLevel(level + 1) - e.syphoned);
+            add.add(Component.literal("Next level (" + (level + 1) + "): ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(toNext + " to syphon").withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal(e.inBox >= toNext ? "  (in your box)" : "").withStyle(ChatFormatting.DARK_GRAY)));
         }
+        int carried = ShardSyphonWatcher.carried(s.id);
+        if (carried > 0) {
+            add.add(Component.literal("+" + carried + " in your inventory (right-click to syphon)").withStyle(ChatFormatting.DARK_GRAY));
+            add.add(Component.literal("Still need after those: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(String.valueOf(Math.max(0, missing - carried))).withStyle(ChatFormatting.GOLD)));
+        }
+        double each = planner.instantBuy() ? BAZAAR.instantBuy(s.bazaarId) : BAZAAR.buyOrder(s.bazaarId);
+        int toBuy = Math.max(0, missing - carried);
+        if (each > 0 && toBuy > 0) {
+            add.add(Component.literal("Bazaar to max: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(coins(each * toBuy)).withStyle(ChatFormatting.GOLD)));
+        }
+        lines.addAll(add);
     }
 
     // ------------------------------------------------------------------ HUD

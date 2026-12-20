@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "vi.modid.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityTeamColorMixin",
+    "MinecraftGlowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

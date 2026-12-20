@@ -3,7 +3,7 @@ package vi.modid.core;
 import java.util.List;
 
 /**
- * Sidebar tabs. To add a subcategory (e.g. for Misc), just list it in the constructor,
+ * Sidebar tabs. To add a subcategory (e.g. under Events), just list it in the constructor,
  * then give features that subcategory name.
  */
 public enum Category {
@@ -15,9 +15,13 @@ public enum Category {
     ENCHANTING_ALCHEMY("Enchanting & Alchemy"),
     HUNTING("Hunting"),
     COMBAT("Combat", "Slayers", "Kuudra"),
-    DUNGEONS("Dungeons"),
+    DUNGEONS("Dungeons", "Run", "Party", "Boss", "Loot"),
+    PRIVATE_ISLAND("Private Island"),
     RIFT("Rift"),
-    MISC("Misc", "Diana", "Chocolate Factory", "Drops");
+    EVENTS("Events", "Diana", "Chocolate Factory", "Calendar"),
+    SOCIAL("Social", "Party", "Chat", "Waypoints"),
+    ITEMS_PETS("Items & Pets"),
+    MISC("Misc");
 
     private final String displayName;
     private final List<String> subcategories;

@@ -65,9 +65,11 @@ public final class FishingClient {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
 
         HudManager.register(new HudWidget("Fishing Profit", f.profitX, f.profitY, f.profitScale,
-                () -> f.isEnabled() && f.showProfit.get() && visibleNow(), preview -> FishingHud.profit(f, preview)).interactive());
+                () -> f.isEnabled() && f.showProfit.get() && visibleNow(), preview -> FishingHud.profit(f, preview)).interactive()
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
         HudManager.register(new HudWidget("Sea Creatures & Bait", f.creatureX, f.creatureY, f.creatureScale,
-                () -> f.isEnabled() && f.showCreatures.get() && visibleNow(), preview -> FishingHud.creatures(f, preview)).interactive());
+                () -> f.isEnabled() && f.showCreatures.get() && visibleNow(), preview -> FishingHud.creatures(f, preview)).interactive()
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
     }
 
     /** Panels show while you're fishing, holding a rod, or for 10 minutes after. */
