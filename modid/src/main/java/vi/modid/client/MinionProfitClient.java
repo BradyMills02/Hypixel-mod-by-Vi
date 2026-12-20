@@ -174,64 +174,124 @@ public final class MinionProfitClient {
         Panel p = new Panel("Minion Profit", GOLD, icon());
         if (preview) {
             p.tag("2.4M/day", GOLD, null);
-            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "Inferno XI", "", "1.1M", "820K/day");
-            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "Snow XI", "", "54K", "41K/day");
             p.divider();
-            p.row(new int[]{GRAY}, "Drops (all minions)");
-            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "Crude Gabagool", "x3,210", "640K", "1.2K/day");
-            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "Snow Block", "x8,400", "54K", "6.3K/day");
+            p.row(new int[]{RED, WHITE, WHITE, GREEN}, "Inferno", "", "1.1M", "820K/day");
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "  Inferno XI", "", "1.1M", "820K/day");
+            p.row(new int[]{GRAY}, "  Drops");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "    Crude Gabagool", "x3,210", "640K", "1.2K/day");
+            p.divider();
+            p.row(new int[]{AQUA, WHITE, WHITE, GREEN}, "Mining", "", "54K", "41K/day");
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "  Snow XI", "", "54K", "41K/day");
+            p.row(new int[]{GRAY}, "  Drops");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "    Snow Block", "x8,400", "54K", "6.3K/day");
             return p.build();
         }
 
-        List<Row> rows = new ArrayList<>();
+        Map<String, List<Row>> groups = new LinkedHashMap<>();
+        for (String g : GROUP_ORDER) groups.put(g, new ArrayList<>());
         double totalRate = 0;
         boolean anyRate = false;
-        Map<String, Drop> drops = new HashMap<>();
+        boolean bySkill = feature.groupBySkill.get();
         for (Minion m : MinionStore.all()) {
             if (m.lastStorage == null) continue;
             double v = value(m);
-            rows.add(new Row(m, v));
+            groups.computeIfAbsent(bySkill ? skill(m.name) : "All Minions", k -> new ArrayList<>()).add(new Row(m, v));
             long w = m.watchedMs();
-            boolean rated = w >= MIN_WATCH;
-            if (rated) { totalRate += v / w; anyRate = true; }
-            for (Map.Entry<String, Long> e : m.produced.entrySet()) {
-                Drop d = drops.computeIfAbsent(e.getKey(), k -> new Drop());
-                d.count += e.getValue();
-                if (rated) { d.perMs += (double) e.getValue() / w; d.rated = true; }
-            }
+            if (w >= MIN_WATCH) { totalRate += v / w; anyRate = true; }
         }
-        rows.sort((a, b) -> Double.compare(rate(b), rate(a)));
 
         if (anyRate) p.tag(Text.coins(totalRate * periodMs()) + suffix(), GOLD, null);
         if (!ItemPricer.pricesLoaded()) p.note("Prices: " + ItemPricer.priceStatus(), GRAY);
 
-        int max = (int) Math.round(feature.maxRows.get()), shown = 0;
-        for (Row r : rows) {
-            if (shown++ >= max) break;
-            long w = r.m().watchedMs();
-            p.row(new int[]{LABEL, WHITE, WHITE, w >= MIN_WATCH ? GREEN : GRAY},
-                    r.m().shortName(), "", Text.coins(r.value()), perPeriod(r.value(), w));
-            if (feature.perMinionDrops.get()) {
-                r.m().produced.entrySet().stream()
-                        .sorted((a, b) -> Double.compare(each(b.getKey()) * b.getValue(), each(a.getKey()) * a.getValue()))
-                        .forEach(e -> dropLine(p, "  ", e.getKey(), e.getValue(),
-                                w > 0 ? (double) e.getValue() / w : 0, w >= MIN_WATCH));
+        int max = (int) Math.round(feature.maxRows.get());
+        int top = (int) Math.round(feature.topItems.get());
+        boolean any = false;
+        for (Map.Entry<String, List<Row>> g : groups.entrySet()) {
+            List<Row> rows = g.getValue();
+            if (rows.isEmpty()) continue;
+            any = true;
+            rows.sort((a, b) -> Double.compare(rate(b), rate(a)));
+            p.divider();
+
+            double gValue = 0, gRate = 0;
+            boolean gRated = false;
+            Map<String, Drop> drops = new HashMap<>();
+            for (Row r : rows) {
+                gValue += r.value();
+                long w = r.m().watchedMs();
+                boolean rated = w >= MIN_WATCH;
+                if (rated) { gRate += r.value() / w; gRated = true; }
+                for (Map.Entry<String, Long> e : r.m().produced.entrySet()) {
+                    Drop d = drops.computeIfAbsent(e.getKey(), k -> new Drop());
+                    d.count += e.getValue();
+                    if (rated) { d.perMs += (double) e.getValue() / w; d.rated = true; }
+                }
+            }
+            p.row(new int[]{groupColor(g.getKey()), WHITE, WHITE, GREEN}, g.getKey(), "", Text.coins(gValue),
+                    gRated ? Text.coins(gRate * periodMs()) + suffix() : "");
+
+            int shown = 0;
+            for (Row r : rows) {
+                if (shown++ >= max) break;
+                long w = r.m().watchedMs();
+                p.row(new int[]{LABEL, WHITE, WHITE, w >= MIN_WATCH ? GREEN : GRAY},
+                        "  " + r.m().shortName(), "", Text.coins(r.value()), perPeriod(r.value(), w));
+                if (feature.perMinionDrops.get()) {
+                    r.m().produced.entrySet().stream()
+                            .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue(), each(x.getKey()) * x.getValue()))
+                            .forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(),
+                                    w > 0 ? (double) e.getValue() / w : 0, w >= MIN_WATCH));
+                }
+            }
+            if (rows.size() > max && max > 0) p.note("  +" + (rows.size() - max) + " more minions", GRAY);
+
+            if (top > 0 && !drops.isEmpty()) {
+                p.row(new int[]{GRAY}, "  Drops");
+                drops.entrySet().stream()
+                        .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue().count, each(x.getKey()) * x.getValue().count))
+                        .limit(top)
+                        .forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue().count, e.getValue().perMs, e.getValue().rated));
+                if (drops.size() > top) p.note("    +" + (drops.size() - top) + " more drops", GRAY);
             }
         }
-        if (rows.size() > max && max > 0) p.note("+" + (rows.size() - max) + " more", GRAY);
-
-        int top = (int) Math.round(feature.topItems.get());
-        if (top > 0 && !drops.isEmpty()) {
-            p.divider();
-            p.row(new int[]{GRAY}, "Drops (all minions)");
-            drops.entrySet().stream()
-                    .sorted((a, b) -> Double.compare(each(b.getKey()) * b.getValue().count, each(a.getKey()) * a.getValue().count))
-                    .limit(top)
-                    .forEach(e -> dropLine(p, "", e.getKey(), e.getValue().count, e.getValue().perMs, e.getValue().rated));
-            if (drops.size() > top) p.note("+" + (drops.size() - top) + " more drops", GRAY);
-        }
-        if (rows.isEmpty()) p.note("Open a minion to start counting", GRAY);
+        if (!any) p.note("Open a minion to start counting", GRAY);
         return p.build();
+    }
+
+    // ------------------------------------------------------------------ skill groups
+
+    private static final List<String> GROUP_ORDER = List.of("Inferno", "Farming", "Mining", "Combat", "Foraging", "Fishing", "Other");
+    private static final Map<String, String> SKILL = new HashMap<>();
+    static {
+        put("Farming", "wheat", "carrot", "potato", "pumpkin", "melon", "mushroom", "cocoa beans", "cactus", "sugar cane",
+                "nether wart", "flower", "sunflower", "chicken", "cow", "pig", "sheep", "rabbit");
+        put("Mining", "cobblestone", "obsidian", "glowstone", "gravel", "sand", "red sand", "ice", "snow", "coal", "iron",
+                "gold", "diamond", "lapis", "redstone", "emerald", "quartz", "end stone", "mithril", "hard stone", "mycelium");
+        put("Combat", "zombie", "revenant", "voidling", "vampire", "skeleton", "creeper", "spider", "tarantula",
+                "cave spider", "blaze", "magma cube", "enderman", "ghast", "slime");
+        put("Foraging", "oak", "birch", "spruce", "dark oak", "acacia", "jungle", "mangrove", "fig");
+        put("Fishing", "fishing", "clay");
+    }
+
+    private static void put(String skill, String... types) { for (String t : types) SKILL.put(t, skill); }
+
+    /** "Inferno Minion" -> "Inferno", "Snow Minion" -> "Mining", unknown -> "Other". */
+    static String skill(String minionName) {
+        String t = minionName.toLowerCase(Locale.ROOT).replace(" minion", "").trim();
+        if (t.equals("inferno")) return "Inferno";
+        return SKILL.getOrDefault(t, "Other");
+    }
+
+    private static int groupColor(String g) {
+        return switch (g) {
+            case "Inferno" -> RED;
+            case "Farming" -> LIME;
+            case "Mining" -> AQUA;
+            case "Combat" -> ORANGE;
+            case "Foraging" -> GREEN;
+            case "Fishing" -> BLUE;
+            default -> PURPLE;
+        };
     }
 
     private static double rate(Row r) {

@@ -218,6 +218,8 @@ minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (deb
 
 Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
 The first time you open a minion it just remembers what's there; profit starts from the next visit.
+- Panel is grouped by skill: **Inferno** minions on their own, then Farming, Mining, Combat, Foraging, Fishing.
+  Each group has its own total, its minions and its own drops. Turn off "Group By Skill" for one list.
 - Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
   and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
   "List Drops Under Each Minion" to see each minion's own drops and rates. Rates show after an hour of watching.
