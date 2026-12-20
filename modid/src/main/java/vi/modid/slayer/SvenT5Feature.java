@@ -8,17 +8,18 @@ import vi.modid.core.Setting;
  * Combat > Slayers > Sven T5 Helper: finds the Alpha Chief you are supposed to hit in the
  * Tier V Sven Packmaster (Packmaster Soul) fight and outlines it.
  *
- * Phase 1: the chief the boss is floating towards.
+ * Phase 1: the chief the boss is floating towards (named on the panel only, not outlined).
  * Phase 2: the chief Sven possessed, from its tells (Ranger jumps, Explosive teleports,
  *          Warrior runs ~1.5x faster, orange blocks / glued-to-you = Howling). Sven gets forced out
  *          and possesses a new chief several times, so each possession is worked out again, and the
- *          most recent strong tell always wins. Sven itself is outlined whenever it's out.
+ *          most recent strong tell always wins. Only two things are ever outlined: Sven while it is out,
+ *          and the chief it is inside while it is in.
  * Phase 3: reminds you which attack pattern Sven copied.
  */
 public class SvenT5Feature extends Feature {
     public final Setting.Bool onlyMine = add(new Setting.Bool("only_mine", "Only Track My Own Boss (ignore other players')", true));
     public final Setting.Bool showBoss = add(new Setting.Bool("show_boss", "Highlight Sven When It's Out", true));
-    public final Setting.Bool phase1 = add(new Setting.Bool("phase1", "Phase 1: Show Pup Sven Floats Towards", true));
+    public final Setting.Bool phase1 = add(new Setting.Bool("phase1", "Phase 1: Name Pup Sven Floats Towards (panel)", true));
     public final Setting.Bool phase2 = add(new Setting.Bool("phase2", "Phase 2: Find Possessed Chief", true));
     public final Setting.Bool showLikely = add(new Setting.Bool("show_likely", "Show Best Guess Before Confirmed", true));
     public final Setting.Bool tracer = add(new Setting.Bool("tracer", "Line From You To Target", true));

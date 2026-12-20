@@ -55,10 +55,12 @@ public final class SvenT5Client {
             fr.box(b, AQUA, 4f);
             Vec3 top = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.6, (b.minZ + b.maxZ) / 2);
             fr.label("Sven", top, 1.6f, AQUA);
-            if (feature.tracer.get() && tracker.target() == null) tracer(fr, top.add(0, -0.6, 0), AQUA);
+            if (feature.tracer.get()) tracer(fr, top.add(0, -0.6, 0), AQUA);
         }
 
-        Chief t = tracker.target(); // null whenever Sven is out (except phase 1's "floating towards")
+        // Only the chief Sven is actually inside gets outlined. While Sven is out, it's the only thing
+        // highlighted (the panel still shows phase 1's "floating towards" pick and any best guess).
+        Chief t = tracker.bossHidden() ? tracker.target() : null;
         for (Pup p : tracker.pups().values()) {
             boolean isTarget = p.type() == t;
             if (!isTarget) continue;
