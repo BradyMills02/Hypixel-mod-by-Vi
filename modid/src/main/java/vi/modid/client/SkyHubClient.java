@@ -49,6 +49,7 @@ public class SkyHubClient implements ClientModInitializer {
         ChocolateShopClient.register(Features.CHOCOLATE_SHOP);
         CrystalHollowsClient.register();
         SvenT5Client.register(Features.SVEN_T5);
+        SlayerHighlightClient.register(Features.SLAYER_HIGHLIGHT);
         registerSkyBlockData();
         FishingClient.register(Features.FISHING);
         HookTimerClient.register(Features.HOOK_TIMER);

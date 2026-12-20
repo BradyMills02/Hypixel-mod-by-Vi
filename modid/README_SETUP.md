@@ -288,6 +288,10 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   session average, kills and bosses/hour, failed quests, and a "boss spawned" alert. Reads "SLAYER QUEST STARTED!",
   "NICE! SLAYER BOSS SLAIN!" / "SLAYER QUEST COMPLETE!", "SLAYER QUEST FAILED!" and the sidebar's "Slayer Quest" /
   "Slay the boss!" lines. Debug: `[slayer timer]` logs both.
+- **Slayer Boss Highlight** (Combat > Slayers): outlines slayer bosses of every type. "Only Highlight My Bosses"
+  (on by default) only boxes bosses with your own "Spawned by: <you>" line under them; turn it off to also box other
+  players' bosses in grey. The Tier V Sven is left to the Sven T5 Helper when that is on. Debug: `[slayer highlight]`
+  logs each boss and the "Spawned by" lines next to it.
 - **Ability Cooldowns** (Combat): a timer for each item ability you use, with a panel (Edit HUD: "Ability Cooldowns"),
   an alert + ding when it is ready again (only for cooldowns of at least N seconds, default 3), and dungeon class
   abilities' "... is now available!" passed on as an alert. Cooldowns come from your hotbar items' lore
