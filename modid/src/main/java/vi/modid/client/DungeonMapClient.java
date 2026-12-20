@@ -1,7 +1,6 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -69,7 +68,7 @@ public final class DungeonMapClient {
     public static void register(DungeonMapFeature f) {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(DungeonMapClient::tick);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) return;
             try { actionBar(Text.strip(message.getString())); }
             catch (RuntimeException e) { SkyHubClient.LOGGER.warn("[dungeon] map action bar failed", e); }

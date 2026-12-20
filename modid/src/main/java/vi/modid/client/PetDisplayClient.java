@@ -36,7 +36,7 @@ public final class PetDisplayClient {
     public static void register(PetDisplayFeature f) {
         feature = f;
         ClientTickEvents.END_CLIENT_TICK.register(PetDisplayClient::tick);
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        net.fabricmc.fabric.api.client.message.v1.vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled() || !feature.alertLevel.get()) return;
             Matcher m = LEVEL_UP.matcher(vi.modid.skyblock.Text.strip(message.getString()));
             if (m.matches()) Alerts.show(m.group(1) + " is now level " + m.group(2) + "!", GREEN, true);

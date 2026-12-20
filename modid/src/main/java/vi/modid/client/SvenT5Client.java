@@ -1,7 +1,6 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,7 +34,7 @@ public final class SvenT5Client {
         feature = f;
         tracker = new SvenT5Tracker(f);
         ClientTickEvents.END_CLIENT_TICK.register(tracker::tick);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) tracker.onChat(message.getString().replaceAll("§.", ""));
         });
         WorldRender.register(SvenT5Client::render);

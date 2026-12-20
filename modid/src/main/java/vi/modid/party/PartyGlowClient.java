@@ -1,7 +1,6 @@
 package vi.modid.party;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +26,7 @@ public final class PartyGlowClient {
         PartyTracker.init(f);
         PartyModApi.init();
         ClientTickEvents.END_CLIENT_TICK.register(PartyGlowClient::tick);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) PartyTracker.onChat(Text.strip(message.getString()));
         });
         // Leaving the server (not just switching lobbies) ends any party we knew about.
