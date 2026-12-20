@@ -51,6 +51,7 @@ public class SkyHubClient implements ClientModInitializer {
         RareDropAnimationClient.register(Features.RARE_DROPS);
         MinionProfitClient.register(Features.MINION_PROFIT, configDir);
         MinionClient.register(Features.MINION_FUEL);
+        UbikCubeClient.register(Features.UBIK_CUBE, configDir);
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
