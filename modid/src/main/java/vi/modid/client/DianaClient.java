@@ -2,7 +2,6 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -31,7 +30,7 @@ public final class DianaClient {
     public static void register(DianaTrackerFeature f) {
         feature = f;
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay) return;
             String plain = message.getString();
             feature.onChat(plain); // runs even when disabled, to track "digging in the Hub" for other features

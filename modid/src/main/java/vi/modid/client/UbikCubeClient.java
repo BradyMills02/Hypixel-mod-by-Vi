@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -53,7 +52,7 @@ public final class UbikCubeClient {
         file = configDir.resolve("skyhub_rift.json");
         load();
         ClientTickEvents.END_CLIENT_TICK.register(UbikCubeClient::tick);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) onChat(Text.strip(message.getString()));
         });
         HudManager.register(new HudWidget("Ubik's Cube Timer", f.x, f.y, f.scale, UbikCubeClient::hudVisible, UbikCubeClient::panel)

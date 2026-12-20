@@ -1,6 +1,5 @@
 package vi.modid.client;
 
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import vi.modid.alerts.Alerts;
 import vi.modid.fishing.FishingChat;
 import vi.modid.fishing.SeaCreatureAlertFeature;
@@ -21,7 +20,7 @@ public final class SeaCreatureAlertClient {
 
     public static void register(SeaCreatureAlertFeature f) {
         feature = f;
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             onLine(Text.strip(message.getString()));
         });

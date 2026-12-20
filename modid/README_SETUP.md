@@ -426,3 +426,27 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 
 **If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
+
+## Working alongside other SkyBlock mods
+
+Every Mod by Vi chat reader now listens through one early hook (`skyblock/ChatFeed`). It sees each chat and action-bar
+line before other mods' chat filters (and our own Chat Cleanup) can hide it, and it never hides anything itself. So a
+hidden `[Sacks]`, `RARE DROP!` or "on cooldown" line is still counted.
+
+**Other Mods Check** (Mod Settings): "Check now" lists the other SkyBlock mods you have loaded and the settings in each
+that change lines we read or show the same thing twice. It never edits their configs.
+
+## Features filled in from other mods
+
+All display and alerts only. Each has a debug toggle that logs the lines it reads (wording is from memory until
+confirmed in `logs/latest.log`).
+- **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
+  sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
+  `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
+- **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
+  and a full queue.
+- **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.
+- **Glacite Cold & Mineshafts** (Mining): Cold from the sidebar with a warning before -100, mineshaft found alert.
+- **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
+  Lets you hide the sack spam and still see pickups.
+- **Quiver Warning** (Combat): alert when the quiver is low or empty.

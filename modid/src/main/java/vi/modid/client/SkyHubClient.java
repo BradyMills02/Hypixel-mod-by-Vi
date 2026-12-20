@@ -75,6 +75,14 @@ public class SkyHubClient implements ClientModInitializer {
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
         HoppityEggClient.register(Features.HOPPITY_EGG);
         AbilityCooldownClient.register(Features.ABILITY_COOLDOWNS);
+        // gaps filled from other SkyBlock mods (display / alerts only)
+        Features.OTHER_MODS.install();
+        Features.SLAYER_LOOT.install(configDir);
+        Features.VISITORS.install();
+        Features.CROP_FEVER.install();
+        Features.GLACITE.install();
+        Features.SACK_LOG.install();
+        Features.QUIVER_WARNING.install();
         registerDungeons();
 
         KeyMapping.Category category =
@@ -115,7 +123,7 @@ public class SkyHubClient implements ClientModInitializer {
             vi.modid.skyblock.ItemFeed.setDebug(Features.MOD_SETTINGS.debug.get());
             vi.modid.skyblock.ItemFeed.tick(mc);
         });
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) vi.modid.skyblock.ItemFeed.onChat(message, vi.modid.skyblock.Text.strip(message.getString()));
         });
     }
