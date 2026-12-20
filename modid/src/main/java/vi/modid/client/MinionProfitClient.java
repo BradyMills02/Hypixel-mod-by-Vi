@@ -39,7 +39,7 @@ public final class MinionProfitClient {
 
     private static MinionProfitFeature feature;
     private static final ItemPricer PRICER = new ItemPricer();
-    private static ItemStack icon;
+    private static ItemStack icon, infernoIcon;
     private static String lastLog = "";
 
     private MinionProfitClient() {}
@@ -51,17 +51,32 @@ public final class MinionProfitClient {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (f.isEnabled()) ItemPricer.tickShared();
         });
+        // Main panel: drawn on top of the minion menu (interactive = drawn over chest screens), so by default it only
+        // shows while a minion's menu is open. Inferno minions get their own panel that can stay up all the time.
         HudManager.register(new HudWidget("Minion Profit", f.x, f.y, f.scale,
-                () -> f.isEnabled() && hasData() && (!f.onlyOnIsland.get() || onIsland()), MinionProfitClient::panel)
+                () -> f.isEnabled() && hasData(false) && (!f.onlyInMenu.get() || MinionClient.minionMenuOpen())
+                        && (!f.onlyOnIsland.get() || onIsland()),
+                preview -> panel(preview, false))
+                .interactive()
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
+        HudManager.register(new HudWidget("Inferno Minion Profit", f.infernoX, f.infernoY, f.infernoScale,
+                () -> f.isEnabled() && f.separateInferno.get() && hasData(true) && (!f.onlyOnIsland.get() || onIsland()),
+                preview -> panel(preview, true))
+                .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
+    }
+
+    /** True if this minion belongs on the Inferno panel rather than the main one. */
+    private static boolean onInfernoPanel(Minion m) {
+        return feature.separateInferno.get() && skill(m.name).equals("Inferno");
     }
 
     public static boolean enabled() { return feature != null && feature.isEnabled(); }
 
     private static boolean onIsland() { return SkyBlockLocation.is("Private Island"); }
 
-    private static boolean hasData() {
-        for (Minion m : MinionStore.all()) if (m.lastStorage != null) return true;
+    /** inferno=true: any Inferno minion with data (for the Inferno panel); false: any other minion with data. */
+    private static boolean hasData(boolean inferno) {
+        for (Minion m : MinionStore.all()) if (m.lastStorage != null && onInfernoPanel(m) == inferno) return true;
         return false;
     }
 
@@ -171,8 +186,32 @@ public final class MinionProfitClient {
                 indent + item, "x" + Text.count(count), Text.coins(each(item) * count), rate);
     }
 
-    private static HudWidget.Content panel(boolean preview) {
-        Panel p = new Panel("Minion Profit", GOLD, icon());
+    private static ItemStack infernoIcon() {
+        if (infernoIcon == null) infernoIcon = new ItemStack(Items.BLAZE_POWDER);
+        return infernoIcon;
+    }
+
+    /** inferno=true builds the Inferno-only panel; false builds the main panel (everything else). */
+    private static HudWidget.Content panel(boolean preview, boolean inferno) {
+        Panel p = inferno ? new Panel("Inferno Minions", RED, infernoIcon()) : new Panel("Minion Profit", GOLD, icon());
+        if (preview && inferno) {
+            p.tag("820K/day", GOLD, null);
+            p.divider();
+            p.row(new int[]{RED, WHITE, WHITE, GREEN}, "Inferno", "", "1.1M", "820K/day");
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "  Inferno XI", "", "1.1M", "820K/day");
+            p.row(new int[]{GRAY}, "  Drops");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "    Crude Gabagool", "x3,210", "640K", "1.2K/day");
+            return p.build();
+        }
+        if (preview && feature.separateInferno.get()) {
+            p.tag("1.6M/day", GOLD, null);
+            p.divider();
+            p.row(new int[]{AQUA, WHITE, WHITE, GREEN}, "Mining", "", "54K", "41K/day");
+            p.row(new int[]{LABEL, WHITE, WHITE, GREEN}, "  Snow XI", "", "54K", "41K/day");
+            p.row(new int[]{GRAY}, "  Drops");
+            p.row(new int[]{WHITE, WHITE, GOLD, AQUA}, "    Snow Block", "x8,400", "54K", "6.3K/day");
+            return p.build();
+        }
         if (preview) {
             p.tag("2.4M/day", GOLD, null);
             p.divider();
@@ -194,9 +233,10 @@ public final class MinionProfitClient {
         boolean anyRate = false;
         boolean bySkill = feature.groupBySkill.get();
         for (Minion m : MinionStore.all()) {
-            if (m.lastStorage == null) continue;
+            if (m.lastStorage == null || onInfernoPanel(m) != inferno) continue;
             double v = value(m);
-            groups.computeIfAbsent(bySkill ? skill(m.name) : "All Minions", k -> new ArrayList<>()).add(new Row(m, v));
+            String group = inferno ? "Inferno" : bySkill ? skill(m.name) : "All Minions";
+            groups.computeIfAbsent(group, k -> new ArrayList<>()).add(new Row(m, v));
             long w = m.watchedMs();
             if (w >= MIN_WATCH) { totalRate += v / w; anyRate = true; }
         }
