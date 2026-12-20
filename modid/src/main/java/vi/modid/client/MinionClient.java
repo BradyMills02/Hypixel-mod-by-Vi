@@ -86,6 +86,9 @@ public final class MinionClient {
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
     }
 
+    /** True while a minion's menu ("Snow Minion XI") is open. */
+    public static boolean minionMenuOpen() { return !openTitle.isEmpty(); }
+
     // ------------------------------------------------------------------ reading the minion menu
 
     private static void tick(Minecraft mc) {
