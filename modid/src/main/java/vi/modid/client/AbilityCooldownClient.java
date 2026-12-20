@@ -2,8 +2,13 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +41,8 @@ import static vi.modid.hud.Panel.*;
  *    "not enough mana" or "on cooldown" within a moment;
  *  - "This ability is on cooldown for 3s." corrects the timer to what Hypixel says.
  * Dungeon class abilities announce themselves ("... is now available!"); those are passed on as an alert.
+ * Hotbar: each hotbar slot whose item has an ability cooling down gets a countdown (and a darkening that shrinks as
+ * the cooldown runs out), so you can see it at a glance while swapping items, wherever you are.
  * Hints: low health while a heal ability is ready, and big abilities ready when your slayer boss spawns.
  * Chat and lore wording is from memory of the game; the debug toggle logs the real lines. Never uses anything for you.
  */
@@ -69,6 +76,11 @@ public final class AbilityCooldownClient {
     private static double barHealth = 1;
     private static boolean bossUp;
     private static ItemStack icon;
+    /** Per hotbar slot: the stack last parsed and its abilities, so lore is only read again when the slot changes. */
+    private static final ItemStack[] slotStack = new ItemStack[9];
+    @SuppressWarnings("unchecked")
+    private static final List<Ability>[] slotAbilities = new List[9];
+    private static final int SHADE = 0x90000000, OUTLINE = 0xFF000000;
 
     private AbilityCooldownClient() {}
 
@@ -88,6 +100,9 @@ public final class AbilityCooldownClient {
                 () -> f.isEnabled() && f.panel.get() && (!readyAt.isEmpty() || !justReady.isEmpty()),
                 AbilityCooldownClient::panel)
                 .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
+        // drawn right after the vanilla hotbar so it sits on top of the items, and moves with the hotbar
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
+                Identifier.fromNamespaceAndPath(SkyHubClient.MOD_ID, "ability_hotbar"), AbilityCooldownClient::hotbar);
     }
 
     // ---------------------------------------------------------------- lore
@@ -309,6 +324,62 @@ public final class AbilityCooldownClient {
         String list = String.join(", ", names);
         Alerts.show("Boss up: use " + list + "!", GOLD, false);
         Chat.say("§6Boss spawned: §e" + list + " §7ready");
+    }
+
+    // ---------------------------------------------------------------- hotbar
+
+    private static void hotbar(GuiGraphicsExtractor g, DeltaTracker dt) {
+        if (feature == null || !feature.isEnabled() || !feature.hotbar.get() || readyAt.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isSpectator()) return;
+        Inventory inv = mc.player.getInventory();
+        Font font = mc.font;
+        long now = System.currentTimeMillis();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+        for (int i = 0; i < 9 && i < inv.getContainerSize(); i++) {
+            // the longest cooldown still running among this item's abilities
+            long left = 0, total = 0;
+            for (Ability a : slotAbilities(i, inv.getItem(i))) {
+                Long at = readyAt.get(a.name());
+                if (at == null || at - now <= left) continue;
+                left = at - now;
+                Long st = started.get(a.name());
+                total = st != null && at > st ? at - st : a.cooldownMs();
+            }
+            if (left <= 0) continue;
+            // same spot vanilla draws the slot's item (16x16)
+            int x = sw / 2 - 90 + i * 20 + 2, y = sh - 16 - 3;
+            if (feature.hotbarShade.get() && total > 0) {
+                int h = (int) Math.ceil(16.0 * Math.min(1.0, (double) left / total));
+                g.fill(x, y + 16 - h, x + 16, y + 16, SHADE);
+            }
+            String s = hotbarText(left);
+            int tx = x + 8 - font.width(s) / 2 + 1, ty = y + 4;
+            int col = left < 3000 ? YELLOW_TEXT : WHITE;
+            // a black outline keeps the number readable over any item
+            g.text(font, s, tx - 1, ty, OUTLINE, false);
+            g.text(font, s, tx + 1, ty, OUTLINE, false);
+            g.text(font, s, tx, ty - 1, OUTLINE, false);
+            g.text(font, s, tx, ty + 1, OUTLINE, false);
+            g.text(font, s, tx, ty, col, false);
+        }
+    }
+
+    private static final int YELLOW_TEXT = 0xFFFFFF55;
+
+    private static List<Ability> slotAbilities(int slot, ItemStack stack) {
+        if (slotStack[slot] != stack || slotAbilities[slot] == null) {
+            slotStack[slot] = stack;
+            slotAbilities[slot] = abilities(stack);
+        }
+        return slotAbilities[slot];
+    }
+
+    /** Short enough to fit on a slot: "1m", "45", "12", "4.2". */
+    static String hotbarText(long ms) {
+        if (ms >= 60_000) return (ms + 59_999) / 60_000 + "m";
+        if (ms >= 10_000) return String.valueOf((ms + 999) / 1000);
+        return String.format(Locale.ROOT, "%.1f", ms / 1000.0);
     }
 
     // ---------------------------------------------------------------- panel

@@ -294,7 +294,9 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   ("Ability: X RIGHT CLICK" / "Cooldown: 10s"). A use is seen from the action bar ("-70 Mana (Instant Heal)") or a
   right-click; "This ability is on cooldown for 3s." corrects the timer. Hints (dropdown "Best Time To Use Hints"):
   low health with a heal ability ready, and abilities with a long cooldown (default 20s+) ready when your slayer boss
-  spawns. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
+  spawns. "Countdown On Hotbar Slots" (on by default) draws the seconds left right on the hotbar slot of each item
+  whose ability is cooling down, with the slot darkened by how much is left ("Darken Hotbar Slot While On Cooldown"),
+  so it follows your items when you swap and works on every island. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
   and chat lines.
 - **SkyBlock Calendar** (Events > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
   Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
