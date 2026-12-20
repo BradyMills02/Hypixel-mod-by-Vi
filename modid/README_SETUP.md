@@ -194,7 +194,9 @@ Open each minion's menu once on your island (right-click it like normal). The mo
 that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
 Fuel keeps burning while you're offline, so the countdown does too.
 - **Stacked fuel**: put as many fuels in as you like (e.g. 5 Inferno fuels). The total time for the whole stack is
-  shown, and it updates whenever you open the minion again after topping it up.
+  shown. Legendary Inferno fuel doesn't stack in your inventory, so the minion's slot only shows "1": add the fuel
+  while the menu is open and every fuel that leaves your inventory adds 24h. If a minion still has fuel in its slot,
+  it is never shown as out.
 - Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
   one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
   that are worked out or only shown in whole days get a `~`.

@@ -67,6 +67,9 @@ public final class MinionClient {
     private static boolean dirty;
     private static String lastLog = "";
     private static int ticks, openedAt;
+    private static String invFuelName = "";
+    private static int invFuelCount = -1;
+    private static final java.util.Set<String> unreadLogged = new java.util.HashSet<>();
 
     private MinionClient() {}
 
@@ -129,6 +132,8 @@ public final class MinionClient {
         openTitle = "";
         openKey = null;
         openFuelSlot = null;
+        invFuelName = "";
+        invFuelCount = -1;
     }
 
     /** True once the minion menu has its buttons in (an empty menu means Hypixel hasn't sent it yet). */
@@ -187,43 +192,74 @@ public final class MinionClient {
         mn.z = Integer.parseInt(p[2]);
         mn.readAt = now;
 
+        // How many of this fuel left your inventory since the last look: that's fuel you just put in. Legendary
+        // Inferno fuel doesn't stack in your inventory, so the minion's slot only ever shows "1" however many you add.
+        int added = 0;
+        String fuelName = fuel.isEmpty() ? "" : Text.name(fuel);
+        int inv = fuelName.isEmpty() ? -1 : countInInventory(cs, fuelName);
+        if (!fuelName.isEmpty() && fuelName.equals(invFuelName) && invFuelCount > inv) added = invFuelCount - inv;
+        invFuelName = fuelName;
+        invFuelCount = inv;
+
         if (!fuel.isEmpty()) {
-            String fuelName = Text.name(fuel);
-            int count = fuel.getCount();
+            List<String> lore = Text.lore(fuel);
             Long each = MinionFuel.durationOf(fuelName);
-            MinionFuel.Remaining r = MinionFuel.parseRemaining(Text.lore(fuel));
+            Integer loreCount = MinionFuel.parseCount(lore);
+            int count = Math.max(fuel.getCount(), loreCount == null ? 0 : loreCount);
+            MinionFuel.Remaining r = MinionFuel.parseRemaining(lore);
             mn.fuel = fuelName;
             mn.fuelCount = count;
-            if (r != null) {
+            boolean sameFuel = old != null && old.name.equals(mn.name) && old.fuel.equals(fuelName);
+            if (r != null && r.ms() > 0) {
                 mn.remainingAtRead = r.ms();
                 mn.coarse = r.coarse();
-                // a "days only" line can't be more than the stack itself can last
-                if (r.coarse() && each != null && each != MinionFuel.INFINITE)
-                    mn.remainingAtRead = Math.min(mn.remainingAtRead, each * count);
+                // Hypixel only showing whole days: keep our own finer countdown while it still fits that reading
+                if (r.coarse() && r.ms() != MinionFuel.INFINITE && sameFuel && old.coarse && added == 0) {
+                    long left = old.remaining(now);
+                    if (left > 0 && left <= r.ms() && r.ms() - left < MinionFuel.DAY) mn.remainingAtRead = left;
+                }
             } else if (each != null) {
-                mn.remainingAtRead = each == MinionFuel.INFINITE ? MinionFuel.INFINITE : each * count;
                 mn.estimated = true;
+                if (each == MinionFuel.INFINITE) {
+                    mn.remainingAtRead = MinionFuel.INFINITE;
+                } else {
+                    long left = sameFuel && old.estimated ? old.remaining(now) : 0;
+                    // The fuel is still in the slot, so it can't be out: if our count ran down, start again from it.
+                    if (left <= 0) left = each * count;
+                    else left += each * added;
+                    mn.remainingAtRead = left;
+                    mn.fuelCount = sameFuel ? Math.max(count, (int) Math.ceil((double) left / each)) : count;
+                }
+                logUnreadFuel(fuelName, lore);
             } else {
                 mn.fuel = ""; // not fuel we can time
+                logUnreadFuel(fuelName, lore);
             }
+            // whole fuels still waiting in the slot always last at least this long
+            if (each != null && each != MinionFuel.INFINITE && mn.remainingAtRead != MinionFuel.INFINITE)
+                mn.remainingAtRead = Math.max(mn.remainingAtRead, each * (count - 1L));
         }
 
-        // Keep the running countdown while nothing really changed, so a rough reading doesn't reset it every tick.
-        if (old != null && old.name.equals(mn.name) && old.fuel.equals(mn.fuel) && old.fuelCount == mn.fuelCount
-                && (mn.estimated || mn.coarse) && old.estimated == mn.estimated && old.coarse == mn.coarse) {
-            long left = old.remaining(now);
-            long slack = mn.estimated ? Math.max(1, mn.remainingAtRead / Math.max(1, mn.fuelCount)) : MinionFuel.DAY;
-            if (left <= mn.remainingAtRead && mn.remainingAtRead - left <= slack) {
-                mn.remainingAtRead = left;
-                mn.readAt = now;
-            }
-        }
         mn.alerted = old != null && old.alerted && mn.remaining(now) == 0;
 
         if (old == null || changed(old, mn, now)) {
             MinionStore.put(openKey, mn);
             dirty = true;
         }
+    }
+
+    private static int countInInventory(AbstractContainerScreen<?> cs, String name) {
+        int n = 0;
+        for (Slot s : cs.getMenu().slots)
+            if (s.container instanceof Inventory && !s.getItem().isEmpty() && Text.name(s.getItem()).equals(name)) n += s.getItem().getCount();
+        return n;
+    }
+
+    /** Hypixel's remaining-time wording isn't confirmed: write the fuel's tooltip to the log once so it can be fixed. */
+    private static void logUnreadFuel(String name, List<String> lore) {
+        if (unreadLogged.add(name + lore.hashCode()))
+            SkyHubClient.LOGGER.info("[minion fuel] no time-left line found on '{}', estimating. Tooltip:\n    {}",
+                    name, String.join("\n    ", lore));
     }
 
     private static boolean changed(Minion a, Minion b, long now) {
