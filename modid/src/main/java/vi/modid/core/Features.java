@@ -32,6 +32,7 @@ import vi.modid.minions.MinionFuelFeature;
 import vi.modid.minions.MinionProfitFeature;
 import vi.modid.rift.UbikCubeFeature;
 import vi.modid.pets.PetDisplayFeature;
+import vi.modid.slayer.SlayerHighlightFeature;
 import vi.modid.slayer.SlayerTimerFeature;
 import vi.modid.slayer.SvenT5Feature;
 import vi.modid.routes.RoutesFeature;
@@ -54,6 +55,7 @@ public final class Features {
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
     public static SvenT5Feature SVEN_T5;
+    public static SlayerHighlightFeature SLAYER_HIGHLIGHT;
     public static FishingFeature FISHING;
     public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
@@ -151,6 +153,7 @@ public final class Features {
         SLAYER_TIMER = FeatureRegistry.register(new SlayerTimerFeature());
         SLAYER_LOOT = FeatureRegistry.register(new vi.modid.slayer.SlayerLootFeature());
         SVEN_T5 = FeatureRegistry.register(new SvenT5Feature());
+        SLAYER_HIGHLIGHT = FeatureRegistry.register(new SlayerHighlightFeature());
 
         FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
                 "(placeholder) Shows Kuudra phase splits.", Category.COMBAT, "Kuudra"));

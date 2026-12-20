@@ -57,6 +57,7 @@ public final class SvenT5Tracker {
         int jumpStartTick;
         double speedEma;        // smoothed blocks/second (~1.5 s), to compare Warrior with Explosive
         final ArrayDeque<Integer> leapTicks = new ArrayDeque<>(); // Warrior: recent leaps at you
+        final ArrayDeque<Integer> tpTicks = new ArrayDeque<>();   // Explosive: recent teleports
         Pup(Chief type) { this.type = type; }
         public Vec3 pos() { return body != null ? body.position() : tag.position().add(0, -1.5, 0); }
         public AABB box() {
@@ -92,6 +93,7 @@ public final class SvenT5Tracker {
     private Chief target;          // what to hit right now
     private boolean confirmed;     // phase 2: a strong tell was seen
     private String reason = "";
+    private Chief seenInto;        // the chief we saw Sven vanish into this possession (locks the answer)
     private Chief possessed;       // this possession's answer; remembered for phase 3 and for learning Warrior speed
     private final List<Double> warriorSamples = new ArrayList<>();
 
@@ -271,10 +273,14 @@ public final class SvenT5Tracker {
         if (n >= 5 && p.type == Chief.EXPLOSIVE) {
             Vec3 a = t[n - 5], b = t[n - 1];
             double d = Math.hypot(b.x - a.x, b.z - a.z);
-            if (d > f.teleportDist.get() && ticks - p.strongTick > 10) {
-                strongTell(p, "Explosive teleported");
+            if (d > f.teleportDist.get() && (p.tpTicks.isEmpty() || ticks - p.tpTicks.peekLast() > 10)) {
+                p.tpTicks.addLast(ticks);
                 if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] {} moved {} blocks in 4 ticks", p.type, String.format(Locale.ROOT, "%.1f", d));
             }
+            while (!p.tpTicks.isEmpty() && ticks - p.tpTicks.peekFirst() > 100) p.tpTicks.removeFirst();
+            // possessed Explosive "teleports 3 times every 3-5 s": one hop on its own can be normal
+            // movement or lag, so it takes two within 5 s to count
+            if (p.tpTicks.size() >= 2 && ticks - p.strongTick > 10) strongTell(p, "Explosive teleported");
         }
         // jump: rose more than X within 10 ticks AND came back down near where it started within 1.5 s.
         // Climbing a step or a slope ends higher up, so it doesn't count.
@@ -346,8 +352,8 @@ public final class SvenT5Tracker {
         if (possessed != null) learnWarriorSpeed();
         everHidden = true; rounds++;
         roundStart = ticks;
-        possessed = null; announced = null; lastOrange = Set.of(); prevOrange = null;
-        for (Pup p : pups.values()) { p.maxAvgSpeed = 0; p.nearTicks = 0; p.gluedTicks = 0; p.jumpBaseY = Double.NaN; p.leapTicks.clear(); }
+        possessed = null; announced = null; lastOrange = Set.of(); prevOrange = null; seenInto = null;
+        for (Pup p : pups.values()) { p.maxAvgSpeed = 0; p.nearTicks = 0; p.gluedTicks = 0; p.jumpBaseY = Double.NaN; p.leapTicks.clear(); p.tpTicks.clear(); }
         // If we saw Sven right next to one chief as it vanished, it went into that one.
         if (bossLastPos != null) {
             Pup into = null; double best = 2.5;
@@ -356,13 +362,14 @@ public final class SvenT5Tracker {
                 double d = Math.hypot(pp.x - bossLastPos.x, pp.z - bossLastPos.z);
                 if (d < best) { best = d; into = p; }
             }
-            if (into != null) strongTell(into, "Sven went into it");
+            if (into != null) { strongTell(into, "Sven went into it"); seenInto = into.type; }
         }
         if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] Sven went in (possession #{}), last seen at {}", rounds, bossLastPos);
     }
 
     /** Sven is back out (forced out by damage, or the leap). */
     private void onCameOut() {
+        seenInto = null;
         if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] Sven came out after possession #{} (answer was {})", rounds, possessed);
     }
 
@@ -394,8 +401,10 @@ public final class SvenT5Tracker {
      */
     private void decidePossessed(Minecraft mc, Player me) {
         Pup howling = pups.get(Chief.HOWLING);
-        Pup best = freshTell();
-        String why = best != null ? best.strongWhy : null;
+        // We watched Sven go into this one: nothing else can override that until it comes back out.
+        Pup best = hidden && seenInto != null ? pups.get(seenInto) : null;
+        String why = best != null ? "Sven went into it" : null;
+        if (best == null) { best = freshTell(); why = best != null ? best.strongWhy : null; }
         if (best == null) {
             for (Pup p : pups.values())
                 if (p.weakTick >= roundStart && p.weakTick >= 0 && ticks - p.weakTick <= WEAK_TELL_TICKS
@@ -507,7 +516,7 @@ public final class SvenT5Tracker {
 
     private void startFight() {
         active = true; phase = Phase.NONE; bossMaxHp = -1; bossHp = -1;
-        possessed = null; announced = null; lastOrange = Set.of(); prevOrange = null;
+        possessed = null; announced = null; lastOrange = Set.of(); prevOrange = null; seenInto = null;
         hidden = false; hiddenTicks = 0; everHidden = false; bodyEverSeen = false; roundStart = 0; rounds = 0;
         pups.clear(); bossTrail.clear(); bossLastPos = null; bossTagId = -1;
         if (f.debug.get()) SkyHubClient.LOGGER.info("[sven t5] fight started");
