@@ -219,7 +219,9 @@ Open each minion's menu once on your island (right-click it like normal). The mo
 that minion by its spot, then a HUD panel counts every minion's fuel down in real time, soonest to run out first.
 Fuel keeps burning while you're offline, so the countdown does too.
 - **Stacked fuel**: put as many fuels in as you like (e.g. 5 Inferno fuels). The total time for the whole stack is
-  shown, and it updates whenever you open the minion again after topping it up.
+  shown. Legendary Inferno fuel doesn't stack in your inventory, so the minion's slot only shows "1": add the fuel
+  while the menu is open and every fuel that leaves your inventory adds 24h. If a minion still has fuel in its slot,
+  it is never shown as out.
 - Where the time comes from: Hypixel's remaining-time line on the fuel if it has one; otherwise stack size x how long
   one fuel lasts (Inferno fuels 24h each, Enchanted Coal 24h, Enchanted Charcoal 36h, Hamster Wheel 24h...). Times
   that are worked out or only shown in whole days get a `~`.
@@ -241,6 +243,8 @@ minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (deb
 
 Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
 The first time you open a minion it just remembers what's there; profit starts from the next visit.
+- Panel is grouped by skill: **Inferno** minions on their own, then Farming, Mining, Combat, Foraging, Fishing.
+  Each group has its own total, its minions and its own drops. Turn off "Group By Skill" for one list.
 - Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
   and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
   "List Drops Under Each Minion" to see each minion's own drops and rates. Rates show after an hour of watching.

@@ -39,12 +39,36 @@ public final class MinionFuel {
     private static final Pattern REMAINING_LINE = Pattern.compile("(?i)\\b(remaining|left|runs out|expires?)\\b");
     private static final Pattern INFINITE_LINE = Pattern.compile("(?i)\\b(infinite|unlimited|forever|never runs out)\\b");
 
+    // "Fuel: 5x", "Amount: 5", "Stored: x5", "5 fuels" (how many are in the minion, wording unconfirmed)
+    private static final Pattern COUNT = Pattern.compile(
+            "(?i)\\b(?:amount|stored|quantity|count|fuels?|stacked|in (?:the )?minion)\\s*:?\\s*x?\\s*([\\d,]+)\\s*x?\\b|\\b([\\d,]+)\\s*(?:fuels|items?)\\b");
+
     private MinionFuel() {}
+
+    /** How many fuels the minion holds, if its tooltip says, else null. */
+    public static Integer parseCount(List<String> lore) {
+        for (String line : lore) {
+            if (REMAINING_LINE.matcher(line).find() && PART.matcher(line).find()) continue; // a time, not a count
+            String low = line.toLowerCase(Locale.ROOT);
+            if (low.contains("%") || low.contains("speed") || low.contains("output") || low.contains("produc")) continue;
+            Matcher m = COUNT.matcher(line);
+            if (!m.find()) continue;
+            try {
+                int n = Integer.parseInt((m.group(1) != null ? m.group(1) : m.group(2)).replace(",", ""));
+                if (n > 0 && n <= 999) return n;
+            } catch (NumberFormatException ignored) {}
+        }
+        return null;
+    }
 
     /** True for any Inferno Minion fuel (Inferno Fuel / Heavy / Hypergolic + a distillate). Each lasts 24h. */
     public static boolean isInferno(String name) {
         String n = name.toLowerCase(Locale.ROOT);
-        return n.contains("inferno") && (n.contains("fuel") || n.contains("heavy") || n.contains("hypergolic"));
+        if (n.contains("hypergolic")) return true;
+        boolean distillate = n.contains("gabagool") || n.contains("glowstone") || n.contains("blaze rod")
+                || n.contains("magma cream") || n.contains("nether stalk") || n.contains("nether wart");
+        if ((n.contains("heavy") || n.contains("fuel")) && distillate) return true;
+        return n.contains("inferno") && (n.contains("fuel") || n.contains("heavy"));
     }
 
     /** How long one of this fuel lasts, INFINITE for permanent fuels, or null if it isn't a fuel we know. */
