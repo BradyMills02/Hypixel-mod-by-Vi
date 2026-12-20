@@ -309,8 +309,8 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
   plus the whole-stack value.
-  **Price Breakdown**: on upgraded items (and enchanted books) a "Build cost" line; hold Shift for the full list:
-  base item (lowest BIN / Bazaar), each enchant book with the XP levels it takes to apply, Hot / Fuming Potato Books,
+  **Price Breakdown**: hover an upgraded item (or enchanted book) in any inventory and a panel appears beside the
+  inventory (left by default, or right; it shrinks to fit). Not in the tooltip. It lists: base item (lowest BIN / Bazaar), each enchant book with the XP levels it takes to apply, Hot / Fuming Potato Books,
   Recombobulator, Art of War / Peace, Wood Singularity, Farming for Dummies, Jalapeno, Polarvoid, Mana Disintegrator,
   Transmission Tuners, Etherwarp Merger, ability scrolls, and the total. Then the total XP levels, the XP points that
   takes (cheapest way: gain each enchant's levels from 0, apply, repeat) and how many Grand / Titanic / Colossal
