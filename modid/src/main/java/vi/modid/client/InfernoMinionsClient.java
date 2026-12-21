@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -14,6 +15,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 import vi.modid.hud.HudManager;
@@ -109,7 +111,41 @@ public final class InfernoMinionsClient {
 										.then(ClientCommands.argument("slot", IntegerArgumentType.integer(1, 8))
 												.then(fuelTypeNode("rare"))
 												.then(fuelTypeNode("epic"))
-												.then(fuelTypeNode("legendary")))))));
+												.then(fuelTypeNode("legendary"))))
+								.then(ClientCommands.literal("unfuel")
+										.then(ClientCommands.argument("slot", IntegerArgumentType.integer(1, 8))
+												.then(ClientCommands.argument("days", IntegerArgumentType.integer(1))
+														.executes(InfernoMinionsClient::runUnfuelCommand))))
+								.then(ClientCommands.literal("reset")
+										.executes(InfernoMinionsClient::runResetCommand))
+								.then(ClientCommands.literal("edit")
+										.then(ClientCommands.argument("item", StringArgumentType.word())
+												.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+														InfernoMinionsFeature.EDITABLE_ITEMS.values(), builder))
+												.then(ClientCommands.argument("amount", IntegerArgumentType.integer())
+														.executes(InfernoMinionsClient::runEditCommand)))))));
+	}
+
+	private static int runUnfuelCommand(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx) {
+		int slot = IntegerArgumentType.getInteger(ctx, "slot");
+		int days = IntegerArgumentType.getInteger(ctx, "days");
+		String feedback = feature.commandUnfuel(slot, days);
+		ctx.getSource().sendFeedback(Component.literal(feedback).withStyle(ChatFormatting.GREEN));
+		return 1;
+	}
+
+	private static int runResetCommand(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx) {
+		feature.resetCurrent();
+		ctx.getSource().sendFeedback(Component.literal("Inferno Minion profit reset.").withStyle(ChatFormatting.GREEN));
+		return 1;
+	}
+
+	private static int runEditCommand(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx) {
+		String item = StringArgumentType.getString(ctx, "item");
+		int amount = IntegerArgumentType.getInteger(ctx, "amount");
+		String feedback = feature.commandEdit(item, amount);
+		ctx.getSource().sendFeedback(Component.literal(feedback).withStyle(ChatFormatting.GREEN));
+		return 1;
 	}
 
 	private static com.mojang.brigadier.builder.ArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, ?> fuelTypeNode(String fuelName) {
@@ -132,7 +168,7 @@ public final class InfernoMinionsClient {
 		rows.add(new Row("Inferno Minions", "", TITLE, GRAY));
 
 		if (preview) {
-			rows.add(new Row(feature.mode.get(), "812K", WHITE, GREEN));
+			rows.add(new Row(feature.mode.get(), "812K/day", WHITE, GREEN));
 			rows.add(new Row("Revenue", "1.20M", WHITE, GREEN));
 			rows.add(new Row("Cost", "400K", WHITE, RED));
 			rows.add(new Row("Slot 1 (Legendary)", "23h 10m", WHITE, GREEN));
@@ -155,13 +191,19 @@ public final class InfernoMinionsClient {
 			double unit = feature.prices.instantBuy(bazaarIdFor(e.getKey()));
 			confirmedTotal += e.getValue().count * unit;
 		}
-		double fuelCost = 0;
+		double fuelCost = 0, daysFueled = 0;
 		var spentEntry = feature.fuelSpent.items(confirmedMode).get("fuel");
 		if (spentEntry != null) {
 			fuelCost = spentEntry.count;
 		}
+		var daysEntry = feature.fuelSpent.items(confirmedMode).get("days");
+		if (daysEntry != null) {
+			daysFueled = daysEntry.count;
+		}
+		double netProfit = confirmedTotal - fuelCost;
+		double perDay = daysFueled > 0 ? netProfit / daysFueled : 0;
 
-		rows.add(new Row(feature.mode.get(), Text.coins(confirmedTotal), WHITE, GREEN));
+		rows.add(new Row(feature.mode.get(), Text.coins(perDay) + "/day", WHITE, perDay >= 0 ? GREEN : RED));
 		rows.add(new Row("Revenue", Text.coins(confirmedTotal), WHITE, GREEN));
 		rows.add(new Row("Cost", Text.coins(fuelCost), WHITE, RED));
 
@@ -181,10 +223,7 @@ public final class InfernoMinionsClient {
 	}
 
 	private static String bazaarIdFor(String displayName) {
-		return switch (displayName) {
-			case "Chili Pepper" -> "CHILI_PEPPER";
-			default -> displayName;
-		};
+		return InfernoMinionsFeature.EDITABLE_ITEMS.getOrDefault(displayName, displayName);
 	}
 
 	private static HudWidget.Content fixedContent(Minecraft mc, List<Row> rows) {

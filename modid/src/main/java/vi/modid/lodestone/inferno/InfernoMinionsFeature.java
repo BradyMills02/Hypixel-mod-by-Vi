@@ -2,7 +2,9 @@ package vi.modid.lodestone.inferno;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +35,20 @@ public class InfernoMinionsFeature extends Feature {
 	private static final String[] TIERS = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"};
 	private static final List<String> FUELS = List.of("None", "Rare", "Epic", "Legendary");
 	private static final List<String> SLOT2S = List.of("None", "Expander", "Flycatcher");
+
+	/** Display name -> bazaar id for every item this tracker can hold, including the 7 with no
+	 * automatic chat/inventory signal yet -- used by both pricing and the manual `edit` command. */
+	public static final Map<String, String> EDITABLE_ITEMS = new LinkedHashMap<>();
+	static {
+		EDITABLE_ITEMS.put("Chili Pepper", "CHILI_PEPPER");
+		EDITABLE_ITEMS.put("Crude Gabagool", "CRUDE_GABAGOOL");
+		EDITABLE_ITEMS.put("Very Crude Gabagool", "VERY_CRUDE_GABAGOOL");
+		EDITABLE_ITEMS.put("Inferno Vertex", "INFERNO_VERTEX");
+		EDITABLE_ITEMS.put("Inferno Apex", "INFERNO_APEX");
+		EDITABLE_ITEMS.put("Reaper Pepper", "REAPER_PEPPER");
+		EDITABLE_ITEMS.put("Gabagool the Fish", "GABAGOOL_THE_FISH");
+		EDITABLE_ITEMS.put("Hypergolic Ionized Ceramics", "HYPERGOLIC_IONIZED_CERAMICS");
+	}
 
 	public final BazaarPrices prices = new BazaarPrices();
 	public PeriodTracker confirmed;
@@ -129,11 +145,49 @@ public class InfernoMinionsFeature extends Feature {
 	}
 
 	private void refuel(int index) {
+		syncGroupsFromSettings(); // tick() skips this entirely while the tracker is disabled -- don't
+		// let a stale (default-NONE-fuel) InfernoMinionGroup silently cost nothing when fuelling.
 		InfernoMinionGroup g = groups[index];
 		long now = System.currentTimeMillis();
 		long base = Math.max(now, g.fuelExpiresAtMillis);
 		g.fuelExpiresAtMillis = base + 24L * 60 * 60 * 1000;
 		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, 1, prices), 0);
+		fuelSpent.addDelta("days", 1, 0);
+	}
+
+	/** {@code /lodestone inferno unfuel <slot> <days>} -- the exact inverse of {@link #refuel}/
+	 * {@link #commandFuel}: removes days*24h from the countdown (floored at the "never fuelled"
+	 * sentinel) and refunds that many days' worth of fuel cost, priced at the slot's *current*
+	 * settings same as adding fuel always does. */
+	public String commandUnfuel(int oneBasedSlot, int days) {
+		int index = oneBasedSlot - 1;
+		if (index < 0 || index >= groups.length) {
+			return "No such Inferno minion slot: " + oneBasedSlot;
+		}
+		if (days <= 0) {
+			return "Days must be positive.";
+		}
+		syncGroupsFromSettings();
+		InfernoMinionGroup g = groups[index];
+		double refund = InfernoMath.fuelCostForDays(g, days, prices);
+		if (g.fuelExpiresAtMillis >= 0) {
+			g.fuelExpiresAtMillis = Math.max(-1, g.fuelExpiresAtMillis - days * 24L * 60 * 60 * 1000);
+		}
+		fuelSpent.addDelta("fuel", -refund, 0);
+		fuelSpent.addDelta("days", -days, 0);
+		return "Slot " + oneBasedSlot + " unfuelled " + days + " day(s), refunded " + Math.round(refund) + " coins.";
+	}
+
+	/** {@code /lodestone inferno edit <item> <amount>} -- manual correction/fallback for the drops
+	 * this port's confirmed side can't always see automatically (see the class doc's scope note). */
+	public String commandEdit(String bazaarId, int amount) {
+		for (var e : EDITABLE_ITEMS.entrySet()) {
+			if (e.getValue().equals(bazaarId)) {
+				confirmed.addDelta(e.getKey(), amount, pauseMs());
+				return "Edited " + e.getKey() + " by " + amount + ".";
+			}
+		}
+		return "Unknown Inferno item id: " + bazaarId;
 	}
 
 	/**
@@ -147,6 +201,7 @@ public class InfernoMinionsFeature extends Feature {
 		if (index < 0 || index >= groups.length) {
 			return "No such Inferno minion slot: " + oneBasedSlot;
 		}
+		syncGroupsFromSettings();
 		String capitalized = fuelType.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + fuelType.substring(1).toLowerCase(java.util.Locale.ROOT);
 		slotFuel[index].set(capitalized);
 		InfernoMinionGroup g = groups[index];
@@ -155,6 +210,7 @@ public class InfernoMinionsFeature extends Feature {
 		long base = Math.max(now, g.fuelExpiresAtMillis);
 		g.fuelExpiresAtMillis = base + days * 24L * 60 * 60 * 1000;
 		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, days, prices), 0);
+		fuelSpent.addDelta("days", days, 0);
 		long remaining = InfernoMath.fuelRemainingMillis(g, now);
 		return "Slot " + oneBasedSlot + " fuelled with " + capitalized + " for " + days + " day(s) -- "
 				+ InfernoMath.formatDuration(remaining) + " left.";
