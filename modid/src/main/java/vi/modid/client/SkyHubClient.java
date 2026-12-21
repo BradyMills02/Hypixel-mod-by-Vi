@@ -45,7 +45,10 @@ public class SkyHubClient implements ClientModInitializer {
         Features.GLACITE_TUNNELS.init(configDir);
         Features.INFERNO_MINIONS.init(configDir);
         Features.DUNGEONS_RNG_METER.init(configDir);
+        Features.ATTRIBUTE_SHARD_PROGRESS.init(configDir);
         vi.modid.lodestone.HypixelLocation.register();
+        vi.modid.lodestone.attributes.AttributeMenuScanner.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
+        vi.modid.lodestone.attributes.AttributeShardTooltip.register(Features.ATTRIBUTE_SHARD_PROGRESS);
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);

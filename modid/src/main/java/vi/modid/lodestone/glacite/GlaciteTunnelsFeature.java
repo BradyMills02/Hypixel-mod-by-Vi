@@ -20,17 +20,11 @@ import vi.modid.mining.BazaarPrices;
  * Isle trackers (both share most of this same item set, since the same ores drop on
  * every mining island) -- excluded per explicit request, not an oversight.
  *
- * <p>Two things from the original were cut for this first port, both called out so
- * they're easy to pick up later rather than silently missing:
- * <ul>
- * <li><b>Mineshaft Advisor</b> (the green-check/red-X "worth mining" title) -- its
- * per-gem-type corpse-count thresholds are mostly unconfirmed guesses even in the
- * original, and it depends on scoreboard-code parsing this port doesn't bring over.</li>
- * <li><b>Perfect-tier gemstone craft-up</b> (5 Flawless + a Gemstone Crystal) -- the
- * cascade here stops at Flawless (Rough-&gt;Flawed-&gt;Fine-&gt;Flawless, confirmed
- * 80-for-1 at every tier). Crystal detection needs its own two-line chat correlation
- * this port doesn't include yet.</li>
- * </ul>
+ * <p>One thing from the original is still cut, called out so it's easy to pick up later
+ * rather than silently missing: <b>Perfect-tier gemstone craft-up</b> (5 Flawless + a
+ * Gemstone Crystal) -- the cascade here stops at Flawless (Rough-&gt;Flawed-&gt;Fine-
+ * &gt;Flawless, confirmed 80-for-1 at every tier). Crystal detection needs its own
+ * two-line chat correlation this port doesn't include yet.
  */
 public class GlaciteTunnelsFeature extends Feature {
 	public static final Logger LOGGER = LoggerFactory.getLogger("skyhub-lodestone-glacite");
@@ -42,7 +36,7 @@ public class GlaciteTunnelsFeature extends Feature {
 	public final Setting.Choice mode = add(new Setting.Choice("mode", "Profit Mode",
 			List.of("Session", "Daily", "Total"), "Daily"));
 	public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
-			List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+			List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
 	public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
 	public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
 	public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));
@@ -50,6 +44,12 @@ public class GlaciteTunnelsFeature extends Feature {
 	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 45, 0, 100, 1));
 	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "HUD Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Action refreshPrices = add(new Setting.Action("refresh_prices", "Bazaar Prices", "Refresh Now", prices::refreshNow));
+	public final Setting.Bool mineshaftAdvisor = add(new Setting.Bool("mineshaft_advisor", "Mineshaft Advisor (Check/X worth-mining title)", true));
+	public final Setting.Choice mineshaftAdvisorCorpseMode = add(new Setting.Choice("mineshaft_advisor_mode", "Mineshaft Advisor Corpse Counting",
+			List.of("Normal", "Lapis Only"), "Normal"));
+	public final Setting.Slider advisorX = add(new Setting.Slider("advisor_x", "Advisor Title X (%)", 50, 0, 100, 1));
+	public final Setting.Slider advisorY = add(new Setting.Slider("advisor_y", "Advisor Title Y (%)", 25, 0, 100, 1));
+	public final Setting.Slider advisorScale = add(new Setting.Slider("advisor_scale", "Advisor Title Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Sack/Corpse Messages (debug)", false));
 	public final Setting.Action reset = add(new Setting.Action("reset", "Profit", "Reset", this::resetCurrent));
 

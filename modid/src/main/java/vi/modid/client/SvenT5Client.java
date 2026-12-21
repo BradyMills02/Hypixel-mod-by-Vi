@@ -25,7 +25,7 @@ import java.util.Locale;
 public final class SvenT5Client {
     private static final int AQUA = 0xFF55FFFF;
     private static final int GREEN = 0xFF55FF55, YELLOW = 0xFFFFFF55, GRAY = 0xFFAAAAAA, WHITE = 0xFFFFFFFF;
-    private static final int BG = 0xA0101010;
+    private static final int BG = 0x00000000;
 
     private static SvenT5Feature feature;
     private static SvenT5Tracker tracker;

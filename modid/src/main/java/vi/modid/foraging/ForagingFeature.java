@@ -37,7 +37,7 @@ public class ForagingFeature extends Feature {
     public final Setting.Bool torrhus = add(new Setting.Bool("torrhus", "Track in Torrhus Canyon", true));
     public final Setting.Bool park = add(new Setting.Bool("park", "Track in The Park", true));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 2, 1, 15, 1));
-    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));

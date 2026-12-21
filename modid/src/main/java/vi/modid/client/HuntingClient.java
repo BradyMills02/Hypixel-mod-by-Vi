@@ -37,7 +37,7 @@ public final class HuntingClient {
     /** Bazaar prices for shards (shared by the planner, tracker, tooltips and the Chocolate Shop helper). */
     public static final BazaarPrices BAZAAR = new BazaarPrices();
 
-    private static final int BG = 0x90000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA;
+    private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA;
     private static final Pattern PLAYER_CHAT = Pattern.compile("^(?:(?:Guild|Party|Co-op|Officer) > |From |To )|^(?:\\[[^\\]]+\\] )*[A-Za-z0-9_]{2,16}: ");
     private static final Pattern QTY = Pattern.compile("(?i)(?:\\bx\\s?([\\d,]+)\\b|\\b([\\d,]+)\\s?x\\b|\\+([\\d,]+)\\b|\\b([\\d,]+) [A-Z][\\w' -]* Shards\\b)");
     private static final String[] NOT_A_CATCH = {"bazaar", "bought", "sold", "fus", "syphon", "trade", "auction",

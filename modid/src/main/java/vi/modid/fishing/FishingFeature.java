@@ -39,7 +39,7 @@ public class FishingFeature extends Feature {
     public final Setting.Choice view = add(new Setting.Choice("view", "Panels Show (click the tag in your inventory)", VIEWS, "Session"));
     public final Setting.Choice type = add(new Setting.Choice("type", "Fishing Type", withAuto(), AUTO));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 2, 1, 15, 1));
-    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));

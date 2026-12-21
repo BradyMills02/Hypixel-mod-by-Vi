@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public class HuntingTrackerFeature extends Feature {
     public final Setting.Choice valueMode = add(new Setting.Choice("value_mode", "Value Shards At",
-            List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+            List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 3, 1, 15, 1));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Shard Lines", 6, 0, 20, 1));
     public final Setting.Bool addToCounts = add(new Setting.Bool("add_counts", "Add Caught Shards to Shard Planner Counts", true));

@@ -16,7 +16,7 @@ public enum Category {
     HUNTING("Hunting"),
     COMBAT("Combat", "Slayers", "Kuudra"),
     DUNGEONS("Dungeons", "Run", "Party", "Boss", "Loot"),
-    PRIVATE_ISLAND("Private Island"),
+    PRIVATE_ISLAND("Private Island", "Minions"),
     RIFT("Rift"),
     EVENTS("Events", "Diana", "Chocolate Factory", "Calendar"),
     SOCIAL("Social", "Party", "Chat", "Waypoints"),

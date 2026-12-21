@@ -62,7 +62,7 @@ public class InfernoMinionsFeature extends Feature {
 	public InfernoMinionsFeature() {
 		super("inferno_minions", "Inferno Minion Profit Tracker",
 				"Projected + confirmed profit from your configured Inferno Minion slots -- ported from Lodestone Profit Tracker.",
-				Category.PRIVATE_ISLAND);
+				Category.PRIVATE_ISLAND, "Minions");
 		for (int i = 0; i < 8; i++) {
 			groups[i] = new InfernoMinionGroup();
 			int slot = i + 1;

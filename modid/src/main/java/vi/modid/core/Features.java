@@ -25,6 +25,7 @@ import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.items.PriceTooltipFeature;
+import vi.modid.lodestone.attributes.AttributeShardProgressFeature;
 import vi.modid.lodestone.dungeons.DungeonsRngMeterFeature;
 import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
 import vi.modid.lodestone.inferno.InfernoMinionsFeature;
@@ -97,6 +98,7 @@ public final class Features {
     public static GlaciteTunnelsFeature GLACITE_TUNNELS;
     public static InfernoMinionsFeature INFERNO_MINIONS;
     public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
+    public static AttributeShardProgressFeature ATTRIBUTE_SHARD_PROGRESS;
 
     private Features() {}
 
@@ -178,6 +180,7 @@ public final class Features {
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
         INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
         DUNGEONS_RNG_METER = FeatureRegistry.register(new DungeonsRngMeterFeature());
+        ATTRIBUTE_SHARD_PROGRESS = FeatureRegistry.register(new AttributeShardProgressFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));

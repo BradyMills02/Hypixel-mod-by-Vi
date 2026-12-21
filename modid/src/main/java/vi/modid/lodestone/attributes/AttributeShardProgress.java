@@ -1,0 +1,116 @@
+package vi.modid.lodestone.attributes;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import org.slf4j.Logger;
+
+/**
+ * Persisted siphon progress for every Hypixel Attribute, auto-discovered by scanning the
+ * real Attribute Menu (see {@link AttributeMenuScanner}) -- ported 1:1 from Lodestone
+ * Profit Tracker. No hardcoded "every shard in the game" list; entries only ever come
+ * from actually opening that menu, keyed by the shard source's own stable ID (e.g. "C1",
+ * "E39").
+ *
+ * <p><b>Total shards needed to max is determined by rarity</b>, confirmed against the
+ * Hypixel wiki's per-level cost table. At level 0, "Syphon N shards to max!" already *is*
+ * the full lifetime total -- the smaller "to level up"/"to unlock" number at any level is
+ * always just the cost of the next single step, already counted inside "to max", not
+ * additional on top of it.
+ */
+public final class AttributeShardProgress {
+	private static final Gson GSON = new Gson();
+
+	private static final Map<String, Long> RARITY_TOTALS = Map.of(
+			"COMMON", 96L,
+			"UNCOMMON", 64L,
+			"RARE", 48L,
+			"EPIC", 32L,
+			"LEGENDARY", 24L);
+
+	private static Path file;
+	private static Logger logger;
+	private static Map<String, Entry> entries = new LinkedHashMap<>();
+
+	private AttributeShardProgress() {
+	}
+
+	public static void load(Path configDir, Logger log) {
+		logger = log;
+		file = configDir.resolve("skyhub_lodestone_attribute_shards.json");
+		try {
+			if (Files.exists(file)) {
+				Map<String, Entry> loaded = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8),
+						new TypeToken<LinkedHashMap<String, Entry>>() {
+						}.getType());
+				if (loaded != null) {
+					entries = loaded;
+				}
+			}
+		} catch (IOException e) {
+			logger.warn("Failed to load attribute shard progress", e);
+		}
+	}
+
+	private static void save() {
+		try {
+			Files.writeString(file, GSON.toJson(entries), StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			logger.warn("Failed to save attribute shard progress", e);
+		}
+	}
+
+	public static Map<String, Entry> all() {
+		return entries;
+	}
+
+	/**
+	 * Records/updates one attribute's current state from a real Attribute Menu scan.
+	 * {@code atLevelZero} is true only when the attribute was observed still at level 0
+	 * -- the one moment the true total is knowable directly, captured into {@link
+	 * Entry#knownTotal} permanently the first time it happens and never recomputed
+	 * afterward.
+	 */
+	public static void update(String id, String displayName, String category, String rarity,
+			String sourceShardName, int level, long remainingToMax, boolean atLevelZero) {
+		Entry entry = entries.computeIfAbsent(id, k -> new Entry());
+		entry.displayName = displayName;
+		entry.category = category;
+		entry.rarity = rarity;
+		entry.sourceShardName = sourceShardName;
+		entry.level = level;
+		entry.remainingToMax = remainingToMax;
+		if (entry.knownTotal == null && atLevelZero) {
+			entry.knownTotal = remainingToMax;
+			logger.info("[AttributeShards] confirmed total for {} ({}): {} shards", displayName, id, entry.knownTotal);
+		}
+		save();
+	}
+
+	public static final class Entry {
+		public String displayName;
+		public String category;
+		public String rarity;
+		public String sourceShardName;
+		public int level;
+		public long remainingToMax;
+		public Long knownTotal;
+
+		/** A confirmed real catch at level 0 always wins; otherwise falls back to the rarity table. Null only for an unrecognized rarity string. */
+		public Long totalForDisplay() {
+			return knownTotal != null ? knownTotal : RARITY_TOTALS.get(rarity);
+		}
+
+		public Long siphonedSoFar() {
+			Long total = totalForDisplay();
+			return total != null ? total - remainingToMax : null;
+		}
+	}
+}

@@ -26,7 +26,7 @@ import static vi.modid.diana.DianaTrackerFeature.coins;
 public final class DianaHud {
     static final int WHITE = 0xFFFFFFFF, GRAY = 0xFF9A9A9A, LABEL = 0xFFBBBBBB, ORANGE = 0xFFFFAA00,
             GREEN = 0xFF55FF55, RED = 0xFFFF5555, PURPLE = 0xFFAA55FF, BAR_BG = 0xFF3A3A3A;
-    private static final int BG = 0xC0141418, TAG_BG = 0xFF2C2C34, DIVIDER = 0x50FFFFFF;
+    private static final int BG = 0x00000000, TAG_BG = 0xFF2C2C34, DIVIDER = 0x50FFFFFF;
     private static final int PAD = 5, GAP = 10, LINE_H = 11, HEADER_H = 18;
 
     private DianaHud() {}

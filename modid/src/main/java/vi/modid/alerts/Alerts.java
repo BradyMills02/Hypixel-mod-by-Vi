@@ -55,7 +55,7 @@ public final class Alerts {
             public int width() { return w; }
             public int height() { return h; }
             public void draw(GuiGraphicsExtractor g) {
-                g.fill(0, 0, w, h, 0x80000000);
+                g.fill(0, 0, w, h, 0x00000000);
                 g.text(font, s, 3, 2, c);
             }
         };

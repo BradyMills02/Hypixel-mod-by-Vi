@@ -34,7 +34,7 @@ import vi.modid.skyblock.Text;
  * which of those 5 this port's confirmed side doesn't track yet.
  */
 public final class InfernoMinionsClient {
-	private static final int BG = 0x90000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
+	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
 			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, GREEN = 0xFF7CFC9C;
 
 	private static InfernoMinionsFeature feature;
@@ -85,9 +85,13 @@ public final class InfernoMinionsClient {
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
 
+		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
+		// through the locraw-based HypixelLocation check, respecting the existing
+		// onlyPrivateIsland toggle rather than hardcoding it.
 		HudManager.register(new HudWidget("Inferno Minion Profit", f.hudX, f.hudY, f.hudScale,
-				f::isEnabled, InfernoMinionsClient::content)
-				.where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
+				() -> f.isEnabled() && (!f.onlyPrivateIsland.get() || HypixelLocation.isOnPrivateIsland()),
+				InfernoMinionsClient::content)
+				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
 
 		registerCommands();
 	}

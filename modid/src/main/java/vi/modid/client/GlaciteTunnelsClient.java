@@ -20,6 +20,7 @@ import vi.modid.hud.HudWidget;
 import vi.modid.lodestone.HypixelLocation;
 import vi.modid.lodestone.PeriodTracker;
 import vi.modid.lodestone.glacite.GlaciteItems;
+import vi.modid.lodestone.glacite.MineshaftAdvisor;
 import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
 import vi.modid.lodestone.sacks.PendingCraftOffsets;
 import vi.modid.lodestone.sacks.SackMessages;
@@ -32,7 +33,7 @@ import vi.modid.skyblock.Text;
  * this repo.
  */
 public final class GlaciteTunnelsClient {
-	private static final int BG = 0x90000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
+	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
 			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070;
 	private static final long GEM_RATIO = SackMessages.gemTierRatio();
 	private static final String KEY_COST_PSEUDO_ITEM = "__glacite_key_cost";
@@ -73,9 +74,44 @@ public final class GlaciteTunnelsClient {
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
 
+		// Where.ANYWHERE on purpose: the generic Where filter checks SkyBlockLocation's
+		// tab-list reading, confirmed unreliable on real Hypixel setups (see HypixelLocation's
+		// class doc) -- so real location gating here goes through the locraw-based check
+		// below instead, same as the chat parsing already does.
 		HudManager.register(new HudWidget("Glacite Tunnels Profit", f.hudX, f.hudY, f.hudScale,
-				f::isEnabled, GlaciteTunnelsClient::content)
-				.where(HudWidget.Where.MINING).when(HudWidget.When.MINING));
+				() -> f.isEnabled() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content)
+				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.MINING));
+
+		MineshaftAdvisor.register(f, GlaciteTunnelsFeature.LOGGER);
+		HudManager.register(new HudWidget("Mineshaft Advisor", f.advisorX, f.advisorY, f.advisorScale,
+				() -> f.isEnabled() && f.mineshaftAdvisor.get() && MineshaftAdvisor.titleText() != null,
+				GlaciteTunnelsClient::advisorContent)
+				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.MINING));
+	}
+
+	private static HudWidget.Content advisorContent(boolean preview) {
+		Minecraft mc = Minecraft.getInstance();
+		String title = preview ? "✔ MINE" : MineshaftAdvisor.titleText();
+		boolean mine = preview || MineshaftAdvisor.titleIsMine();
+		String subtitle = preview ? "Aquamarine (3 corpses)" : MineshaftAdvisor.subtitleText();
+		int titleColor = mine ? 0xFF55FF55 : 0xFFFF5555;
+		int w = Math.max(mc.font.width(title) * 3, subtitle == null ? 0 : mc.font.width(subtitle));
+		int h = mc.font.lineHeight * 3 + 4 + mc.font.lineHeight;
+		return new HudWidget.Content() {
+			public int width() { return w; }
+			public int height() { return h; }
+			public void draw(GuiGraphicsExtractor g) {
+				int titleW = mc.font.width(title) * 3;
+				g.pose().pushMatrix();
+				g.pose().translate((w - titleW) / 2f, 0);
+				g.pose().scale(3f, 3f);
+				g.text(mc.font, title, 0, 0, titleColor);
+				g.pose().popMatrix();
+				if (subtitle != null) {
+					g.text(mc.font, subtitle, (w - mc.font.width(subtitle)) / 2, mc.font.lineHeight * 3 + 4, 0xFFAAAAAA);
+				}
+			}
+		};
 	}
 
 	private static void onSacksMessage(net.minecraft.network.chat.Component message, String plain) {

@@ -18,6 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
+import vi.modid.lodestone.HypixelLocation;
 import vi.modid.lodestone.dungeons.DungeonsRngMeterFeature;
 import vi.modid.lodestone.dungeons.DungeonsRngMeterState;
 
@@ -96,9 +97,13 @@ public final class DungeonsRngMeterClient {
 			scanAndRepeat(client, containerScreen, floorLabel, 0);
 		});
 
+		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
+		// through the locraw-based HypixelLocation check, matching Lodestone's own
+		// DungeonsRngMeterOverlay (shows in the Dungeon Hub or an active Catacombs run).
 		HudManager.register(new HudWidget("Dungeons RNG Meter", f.hudX, f.hudY, f.hudScale,
-				f::isEnabled, DungeonsRngMeterClient::content)
-				.where(HudWidget.Where.DUNGEONS).when(HudWidget.When.DUNGEON));
+				() -> f.isEnabled() && (HypixelLocation.isInDungeonHub() || HypixelLocation.isInDungeon()),
+				DungeonsRngMeterClient::content)
+				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.DUNGEON));
 	}
 
 	private static void scanAndRepeat(Minecraft client, AbstractContainerScreen<?> containerScreen, String floorLabel, int repeatIndex) {
@@ -268,7 +273,7 @@ public final class DungeonsRngMeterClient {
 			}
 
 			public void draw(GuiGraphicsExtractor g) {
-				g.fill(0, 0, w, h, 0x90000000);
+				g.fill(0, 0, w, h, 0x00000000);
 				g.text(mc.font, finalLine, 4, 3, finalColor);
 			}
 		};

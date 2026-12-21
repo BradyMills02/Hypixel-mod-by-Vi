@@ -13,7 +13,7 @@ public class MiningProfitFeature extends Feature {
     private final BazaarPrices prices = new BazaarPrices();
 
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
-            List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+            List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));

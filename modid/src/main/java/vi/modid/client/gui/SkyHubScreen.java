@@ -175,9 +175,11 @@ public class SkyHubScreen extends Screen {
         boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()) || settingHit);
         boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + CARD_H && my >= areaTop && my < areaBottom;
 
+        // placeholder/not-yet-built features get a dimmer name so they read as unfinished at a glance
+        boolean placeholder = f.description().startsWith("(placeholder)");
         g.fill(x0, y, x1, y + CARD_H, hover ? CARD_HOVER : CARD);
-        text(g, fit(f.name(), x1 - x0 - 80), x0 + 8, y + 5, WHITE);
-        text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, GRAY);
+        text(g, fit(f.name(), x1 - x0 - 80), x0 + 8, y + 5, placeholder ? GRAY : WHITE);
+        text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, placeholder ? OFF : GRAY);
 
         int tx = x1 - 34;
         if (searching()) {
