@@ -34,7 +34,7 @@ import vi.modid.skyblock.Text;
  */
 public final class GlaciteTunnelsClient {
 	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
-			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070;
+			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070, GREEN = 0xFF7CFC9C;
 	private static final long GEM_RATIO = SackMessages.gemTierRatio();
 	private static final String KEY_COST_PSEUDO_ITEM = "__glacite_key_cost";
 
@@ -233,7 +233,7 @@ public final class GlaciteTunnelsClient {
 		}
 
 		Map<String, Double> values = new HashMap<>();
-		double total = 0;
+		double oreTotal = 0, corpseTotal = 0, keySpent = 0;
 		boolean oreStarted = !feature.ore.items(mode).isEmpty();
 		boolean corpseStarted = !feature.corpse.items(mode).isEmpty();
 		if (!oreStarted && !corpseStarted) {
@@ -247,24 +247,28 @@ public final class GlaciteTunnelsClient {
 			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
 			double value = e.getValue() * price * (1 - feature.tax.get() / 100.0);
 			values.put(e.getKey(), value);
-			total += value;
+			oreTotal += value;
 		}
 		for (var e : feature.corpse.items(mode).entrySet()) {
 			if (KEY_COST_PSEUDO_ITEM.equals(e.getKey())) {
-				total -= e.getValue().count;
+				keySpent += e.getValue().count;
 				continue;
 			}
 			String id = GlaciteItems.bazaarId(e.getKey());
 			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
 			double value = e.getValue().count * price * (1 - feature.tax.get() / 100.0);
 			values.merge(e.getKey(), value, Double::sum);
-			total += value;
+			corpseTotal += value;
 		}
+		double total = oreTotal + corpseTotal - keySpent;
 
 		long activeMs = Math.max(feature.ore.activeMs(mode, feature.pauseMs()), feature.corpse.activeMs(mode, feature.pauseMs()));
-		rows.add(new Row("Profit", Text.coins(total), WHITE, GOLD));
+		rows.add(new Row("Profit", Text.coins(total), WHITE, total >= 0 ? GREEN : RED));
 		rows.add(new Row("Profit/hr", Text.rate(total, activeMs, true), WHITE, GOLD));
 		rows.add(new Row("Time", Text.duration(activeMs), WHITE, GRAY));
+		rows.add(new Row("Spent on keys", Text.coins(keySpent), WHITE, RED));
+		double oreRate = activeMs > 0 ? oreTotal / (activeMs / 3_600_000.0) : 0;
+		rows.add(new Row("No Corpses", Text.coins(oreTotal) + " (" + Text.coins(oreRate) + "/hr)", WHITE, GRAY));
 		if (!feature.prices.isLoaded()) {
 			rows.add(new Row(feature.prices.status(), "", RED, GRAY));
 		}
