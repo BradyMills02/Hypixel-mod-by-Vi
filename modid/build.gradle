@@ -47,6 +47,11 @@ java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
+    // Lets Gradle auto-provision JDK 25 on a machine whose JAVA_HOME isn't already 25
+    // (CI already sets JDK 25 explicitly via actions/setup-java, so this is just a local-dev fallback).
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 // Ship Mod by Vi's own licence inside the jar too.

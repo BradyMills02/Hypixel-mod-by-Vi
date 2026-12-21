@@ -1,0 +1,159 @@
+package vi.modid.lodestone;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Generic per-item Session/Daily/Total profit tracker, persisted to one JSON file.
+ * Ported from Lodestone Profit Tracker's three-period design (ProfitSession/
+ * DailyProfitTracker/TotalProfitTracker), consolidated into one reusable class instead of
+ * three area-specific classes each, since every area needs the identical behavior:
+ * Session (manual reset, persists across restarts), Daily (resets at local midnight),
+ * Total (never resets) -- each with its own idle auto-pause so profit/hr doesn't inflate
+ * from time spent away.
+ */
+public final class PeriodTracker {
+	public enum Mode {SESSION, DAILY, TOTAL}
+
+	private static final Gson GSON = new GsonBuilder().create();
+
+	public static final class ItemCount {
+		public double count;
+		public long lastUpdatedAtMillis;
+	}
+
+	private static final class Period {
+		Map<String, ItemCount> items = new LinkedHashMap<>();
+		long periodStartMillis;
+		long lastActivityMillis;
+		long pausedAccumulatedMillis;
+	}
+
+	private static final class Data {
+		Period session = new Period();
+		Period daily = new Period();
+		Period total = new Period();
+		String dailyDate = "";
+	}
+
+	private final Path file;
+	private final Logger logger;
+	private Data data = new Data();
+
+	public PeriodTracker(Path file, Logger logger) {
+		this.file = file;
+		this.logger = logger;
+		load();
+	}
+
+	private void load() {
+		try {
+			if (Files.exists(file)) {
+				Data loaded = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Data.class);
+				if (loaded != null) {
+					data = loaded;
+				}
+			}
+		} catch (IOException | RuntimeException e) {
+			logger.warn("Failed to load {}", file, e);
+		}
+		long now = System.currentTimeMillis();
+		if (data.session.periodStartMillis == 0) {
+			data.session.periodStartMillis = now;
+		}
+		if (data.total.periodStartMillis == 0) {
+			data.total.periodStartMillis = now;
+		}
+		checkDailyRollover(now);
+	}
+
+	public void save() {
+		try {
+			Files.writeString(file, GSON.toJson(data), StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			logger.warn("Failed to save {}", file, e);
+		}
+	}
+
+	private void checkDailyRollover(long now) {
+		String today = LocalDate.now().toString();
+		if (!today.equals(data.dailyDate)) {
+			data.dailyDate = today;
+			data.daily = freshPeriod();
+		}
+	}
+
+	/** Call every tick so a daily rollover happens even with no new activity. */
+	public void tick() {
+		checkDailyRollover(System.currentTimeMillis());
+	}
+
+	public void addDelta(String name, double amount, long idleAfterMs) {
+		long now = System.currentTimeMillis();
+		checkDailyRollover(now);
+		for (Period p : new Period[]{data.session, data.daily, data.total}) {
+			if (p.lastActivityMillis > 0 && idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
+				p.pausedAccumulatedMillis += now - p.lastActivityMillis;
+			}
+			p.lastActivityMillis = now;
+			ItemCount ic = p.items.computeIfAbsent(name, k -> new ItemCount());
+			ic.count = Math.max(0, ic.count + amount);
+			ic.lastUpdatedAtMillis = now;
+		}
+		save();
+	}
+
+	public Map<String, ItemCount> items(Mode mode) {
+		return period(mode).items;
+	}
+
+	public long activeMs(Mode mode, long idleAfterMs) {
+		Period p = period(mode);
+		if (p.lastActivityMillis == 0) {
+			return 0;
+		}
+		long now = System.currentTimeMillis();
+		long raw = now - p.periodStartMillis - p.pausedAccumulatedMillis;
+		if (idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
+			raw -= now - p.lastActivityMillis;
+		}
+		return Math.max(0, raw);
+	}
+
+	public boolean isPaused(Mode mode, long idleAfterMs) {
+		Period p = period(mode);
+		return idleAfterMs > 0 && p.lastActivityMillis > 0 && System.currentTimeMillis() - p.lastActivityMillis > idleAfterMs;
+	}
+
+	public void reset(Mode mode) {
+		switch (mode) {
+			case SESSION -> data.session = freshPeriod();
+			case DAILY -> data.daily = freshPeriod();
+			case TOTAL -> data.total = freshPeriod();
+		}
+		save();
+	}
+
+	private Period freshPeriod() {
+		Period p = new Period();
+		p.periodStartMillis = System.currentTimeMillis();
+		return p;
+	}
+
+	private Period period(Mode mode) {
+		return switch (mode) {
+			case SESSION -> data.session;
+			case DAILY -> data.daily;
+			case TOTAL -> data.total;
+		};
+	}
+}

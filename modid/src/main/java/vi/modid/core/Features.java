@@ -25,6 +25,9 @@ import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.items.PriceTooltipFeature;
+import vi.modid.lodestone.dungeons.DungeonsRngMeterFeature;
+import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
+import vi.modid.lodestone.inferno.InfernoMinionsFeature;
 import vi.modid.mining.MiningInfoFeature;
 import vi.modid.mining.MiningProfitFeature;
 import vi.modid.party.PartyGlowFeature;
@@ -91,6 +94,9 @@ public final class Features {
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
     public static ChestValueFeature CHEST_VALUE;
+    public static GlaciteTunnelsFeature GLACITE_TUNNELS;
+    public static InfernoMinionsFeature INFERNO_MINIONS;
+    public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
 
     private Features() {}
 
@@ -168,6 +174,10 @@ public final class Features {
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
+
+        GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
+        INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
+        DUNGEONS_RNG_METER = FeatureRegistry.register(new DungeonsRngMeterFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));

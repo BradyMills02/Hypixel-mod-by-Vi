@@ -41,6 +41,10 @@ public class SkyHubClient implements ClientModInitializer {
         ShardData.init(configDir);
         ShardOwnership.init(configDir);
         vi.modid.minions.MinionStore.init(configDir);
+        Features.GLACITE_TUNNELS.init(configDir);
+        Features.INFERNO_MINIONS.init(configDir);
+        Features.DUNGEONS_RNG_METER.init(configDir);
+        vi.modid.lodestone.HypixelLocation.register();
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
@@ -106,6 +110,9 @@ public class SkyHubClient implements ClientModInitializer {
         LeapHelperClient.register(Features.LEAP_HELPER);
         TerminalsClient.register(Features.TERMINALS);
         ChestValueClient.register(Features.CHEST_VALUE);
+        GlaciteTunnelsClient.register(Features.GLACITE_TUNNELS);
+        InfernoMinionsClient.register(Features.INFERNO_MINIONS);
+        DungeonsRngMeterClient.register(Features.DUNGEONS_RNG_METER);
     }
 
     /** Island detection and the shared item feed (sack messages + inventory gains) used by several trackers. */
