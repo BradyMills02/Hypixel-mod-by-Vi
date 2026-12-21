@@ -69,6 +69,13 @@ public final class HudManager {
     public static void register(HudWidget w) { WIDGETS.add(w); }
     public static List<HudWidget> widgets() { return WIDGETS; }
 
+    /** Finds the panel whose X-position slider is this exact Setting object, so a settings-menu row for that
+     * slider can offer a "Move" button straight into the HUD editor without every feature wiring one by hand. */
+    public static HudWidget widgetForXSlider(vi.modid.core.Setting.Slider x) {
+        for (HudWidget w : WIDGETS) if (w.x == x) return w;
+        return null;
+    }
+
     public static void resetAll() { for (HudWidget w : WIDGETS) w.resetToDefault(); }
 
     private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {

@@ -46,6 +46,13 @@ public class HudEditorScreen extends Screen {
 
     public HudEditorScreen() { super(Component.literal("Edit HUD")); }
 
+    /** Opens straight into the editor with one specific panel flashed, for a feature's own "Move" button. */
+    public HudEditorScreen(HudWidget focus) {
+        this();
+        highlighted = focus;
+        highlightUntil = System.currentTimeMillis() + 4000;
+    }
+
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void removed() { ConfigManager.save(); }

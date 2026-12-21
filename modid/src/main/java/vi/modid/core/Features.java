@@ -49,6 +49,7 @@ import vi.modid.waypoints.WaypointsFeature;
  */
 public final class Features {
     public static ModSettingsFeature MOD_SETTINGS;
+    public static MiscSettingsFeature MISC_SETTINGS;
     public static MiningProfitFeature MINING_PROFIT;
     public static CrystalHollowsState CH_STATE;
     public static JungleCheeseFeature JUNGLE_CHEESE;
@@ -104,6 +105,7 @@ public final class Features {
 
     public static void registerAll() {
         MOD_SETTINGS = FeatureRegistry.register(new ModSettingsFeature());
+        MISC_SETTINGS = FeatureRegistry.register(new MiscSettingsFeature());
         ALERTS = FeatureRegistry.register(new AlertsFeature());
 
         FeatureRegistry.register(new Feature("crop_milestone_hud", "Crop Milestone HUD",

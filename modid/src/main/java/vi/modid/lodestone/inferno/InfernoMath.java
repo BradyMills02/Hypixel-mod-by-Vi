@@ -227,6 +227,24 @@ public final class InfernoMath {
 		return total;
 	}
 
+	/**
+	 * Real coin cost of fuelling one group for {@code days} days at its current tier/fuel/
+	 * craftFuel/capsaicin settings, priced at buy-order same as every other cost line. Scaled by
+	 * {@code group.count} -- {@link #calc} returns per-minion rates, so a slot's fuel bill must be
+	 * multiplied by how many minions are actually in it.
+	 */
+	public static double fuelCostForDays(InfernoMinionGroup group, int days, BazaarPrices prices) {
+		if (group.fuel == InfernoFuel.NONE || group.count <= 0 || days <= 0) {
+			return 0;
+		}
+		CalcResult c = calc(group, 0);
+		double perMinionPerDay = 0;
+		for (var entry : c.fuelCostQtyPerDay().entrySet()) {
+			perMinionPerDay += prices.buyOrder(entry.getKey()) * entry.getValue();
+		}
+		return perMinionPerDay * group.count * days;
+	}
+
 	public static long fuelRemainingMillis(InfernoMinionGroup group, long nowMillis) {
 		if (group.fuel == InfernoFuel.NONE || group.fuelExpiresAtMillis < 0) {
 			return 0;

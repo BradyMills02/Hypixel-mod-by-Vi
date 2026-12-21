@@ -35,7 +35,7 @@ import vi.modid.skyblock.Text;
  */
 public final class InfernoMinionsClient {
 	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
-			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, GREEN = 0xFF7CFC9C;
+			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, GREEN = 0xFF7CFC9C, RED = 0xFFFF6B6B;
 
 	private static InfernoMinionsFeature feature;
 	private static final PendingCraftOffsets CRAFT_OFFSETS = new PendingCraftOffsets();
@@ -132,8 +132,9 @@ public final class InfernoMinionsClient {
 		rows.add(new Row("Inferno Minions", "", TITLE, GRAY));
 
 		if (preview) {
-			rows.add(new Row("Projected", "4.20M/day", WHITE, GOLD));
-			rows.add(new Row("Confirmed", "812K", WHITE, GOLD));
+			rows.add(new Row(feature.mode.get(), "812K", WHITE, GREEN));
+			rows.add(new Row("Revenue", "1.20M", WHITE, GREEN));
+			rows.add(new Row("Cost", "400K", WHITE, RED));
 			rows.add(new Row("Slot 1 (Legendary)", "23h 10m", WHITE, GREEN));
 			return fixedContent(mc, rows);
 		}
@@ -144,10 +145,6 @@ public final class InfernoMinionsClient {
 			return fixedContent(mc, rows);
 		}
 
-		InfernoMath.BuildResult build = InfernoMath.build(active, feature.prices);
-		rows.add(new Row("Projected Profit/day", Text.coins(build.profitPerDay()), WHITE, GOLD));
-		rows.add(new Row("Revenue / Cost", Text.coins(build.revenue()) + " / " + Text.coins(build.cost()), WHITE, GRAY));
-		rows.add(new Row("Spare Very Crude/day", String.format(Locale.ROOT, "%.1f", build.vcSpare()), WHITE, GRAY));
 		if (!feature.prices.isLoaded()) {
 			rows.add(new Row(feature.prices.status(), "", vi.modid.skyblock.Text.rarityColor("SPECIAL"), GRAY));
 		}
@@ -158,9 +155,15 @@ public final class InfernoMinionsClient {
 			double unit = feature.prices.instantBuy(bazaarIdFor(e.getKey()));
 			confirmedTotal += e.getValue().count * unit;
 		}
-		long activeMs = feature.confirmed.activeMs(confirmedMode, feature.pauseMs());
-		rows.add(new Row("Confirmed (" + feature.mode.get() + ")", Text.coins(confirmedTotal), WHITE, GREEN));
-		rows.add(new Row("Confirmed/hr", Text.rate(confirmedTotal, activeMs, true), WHITE, GREEN));
+		double fuelCost = 0;
+		var spentEntry = feature.fuelSpent.items(confirmedMode).get("fuel");
+		if (spentEntry != null) {
+			fuelCost = spentEntry.count;
+		}
+
+		rows.add(new Row(feature.mode.get(), Text.coins(confirmedTotal), WHITE, GREEN));
+		rows.add(new Row("Revenue", Text.coins(confirmedTotal), WHITE, GREEN));
+		rows.add(new Row("Cost", Text.coins(fuelCost), WHITE, RED));
 
 		long now = System.currentTimeMillis();
 		for (int i = 0; i < feature.groups.length; i++) {

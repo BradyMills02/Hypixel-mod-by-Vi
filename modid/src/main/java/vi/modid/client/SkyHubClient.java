@@ -48,6 +48,7 @@ public class SkyHubClient implements ClientModInitializer {
         Features.ATTRIBUTE_SHARD_PROGRESS.init(configDir);
         vi.modid.lodestone.HypixelLocation.register();
         vi.modid.lodestone.attributes.AttributeMenuScanner.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
+        vi.modid.lodestone.attributes.AttributeSiphonTracker.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
         vi.modid.lodestone.attributes.AttributeShardTooltip.register(Features.ATTRIBUTE_SHARD_PROGRESS);
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
@@ -106,7 +107,12 @@ public class SkyHubClient implements ClientModInitializer {
                                 .executes(ctx -> {
                                     Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
                                     return 1;
-                                })));
+                                })
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
+                                        .executes(ctx -> {
+                                            Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
+                                            return 1;
+                                        }))));
 
         LOGGER.info("SkyHub loaded");
     }

@@ -36,6 +36,8 @@ public class InfernoMinionsFeature extends Feature {
 
 	public final BazaarPrices prices = new BazaarPrices();
 	public PeriodTracker confirmed;
+	/** Real coins spent on fuel, Session/Daily/Total like {@link #confirmed} -- a single "fuel" key. */
+	public PeriodTracker fuelSpent;
 	public final InfernoMinionGroup[] groups = new InfernoMinionGroup[8];
 
 	public final Setting.Choice mode = add(new Setting.Choice("mode", "Confirmed Profit Mode",
@@ -89,6 +91,7 @@ public class InfernoMinionsFeature extends Feature {
 
 	public void init(Path configDir) {
 		confirmed = new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_confirmed.json"), LOGGER);
+		fuelSpent = new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_fuel_spent.json"), LOGGER);
 	}
 
 	public void tick() {
@@ -97,6 +100,7 @@ public class InfernoMinionsFeature extends Feature {
 		}
 		prices.tick();
 		confirmed.tick();
+		fuelSpent.tick();
 		syncGroupsFromSettings();
 	}
 
@@ -129,6 +133,7 @@ public class InfernoMinionsFeature extends Feature {
 		long now = System.currentTimeMillis();
 		long base = Math.max(now, g.fuelExpiresAtMillis);
 		g.fuelExpiresAtMillis = base + 24L * 60 * 60 * 1000;
+		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, 1, prices), 0);
 	}
 
 	/**
@@ -149,6 +154,7 @@ public class InfernoMinionsFeature extends Feature {
 		long now = System.currentTimeMillis();
 		long base = Math.max(now, g.fuelExpiresAtMillis);
 		g.fuelExpiresAtMillis = base + days * 24L * 60 * 60 * 1000;
+		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, days, prices), 0);
 		long remaining = InfernoMath.fuelRemainingMillis(g, now);
 		return "Slot " + oneBasedSlot + " fuelled with " + capitalized + " for " + days + " day(s) -- "
 				+ InfernoMath.formatDuration(remaining) + " left.";
@@ -178,5 +184,6 @@ public class InfernoMinionsFeature extends Feature {
 
 	public void resetCurrent() {
 		confirmed.reset(mode());
+		fuelSpent.reset(mode());
 	}
 }

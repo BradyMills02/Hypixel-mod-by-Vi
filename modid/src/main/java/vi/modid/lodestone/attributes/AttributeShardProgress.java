@@ -59,7 +59,7 @@ public final class AttributeShardProgress {
 		}
 	}
 
-	private static void save() {
+	public static void save() {
 		try {
 			Files.writeString(file, GSON.toJson(entries), StandardCharsets.UTF_8);
 		} catch (IOException e) {
