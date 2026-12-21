@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.render.WorldRender;
+import vi.modid.slayer.SvenGlowHighlight;
 import vi.modid.slayer.SvenT5Feature;
 import vi.modid.slayer.SvenT5Tracker;
 import vi.modid.slayer.SvenT5Tracker.Chief;
@@ -38,6 +39,7 @@ public final class SvenT5Client {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) tracker.onChat(message.getString().replaceAll("§.", ""));
         });
+        SvenGlowHighlight.register(f, tracker);
         WorldRender.register(SvenT5Client::render);
         HudManager.register(new HudWidget("Sven T5", f.hudX, f.hudY, f.hudScale,
                 () -> f.isEnabled() && f.hud.get() && tracker.active(), SvenT5Client::panel)
@@ -62,9 +64,10 @@ public final class SvenT5Client {
         for (Pup p : tracker.pups().values()) {
             boolean isTarget = p.type() == t;
             if (!isTarget) continue;
+            // the box outline itself now comes from SvenGlowHighlight's real vanilla glow
+            // (yellow likely, green confirmed) instead of being drawn here
             int col = tracker.confirmed() ? GREEN : YELLOW;
             AABB b = p.box().inflate(0.25);
-            fr.box(b, col, tracker.confirmed() ? 4f : 2.5f);
             Vec3 top = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.6, (b.minZ + b.maxZ) / 2);
             fr.label((tracker.confirmed() ? "HIT " : "Likely ") + p.type().label, top, 1.6f, col);
             fr.line(new Vec3(top.x, b.maxY, top.z), top.add(0, 25, 0), col, 3f);
