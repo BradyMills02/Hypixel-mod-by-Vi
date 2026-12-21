@@ -57,7 +57,7 @@ public class SkyHubScreen extends Screen {
     }
 
     public SkyHubScreen() {
-        super(Component.literal("Mod by Vi"));
+        super(Component.literal("Lodestone"));
     }
 
     @Override
@@ -82,7 +82,7 @@ public class SkyHubScreen extends Screen {
 
         g.fill(px, py, px + pw, py + ph, BG);
         g.fill(px, py, px + SIDEBAR_W, py + ph, SIDEBAR_BG);
-        text(g, "Mod by Vi", px + 12, py + 10, ACCENT);
+        text(g, "Lodestone", px + 12, py + 10, ACCENT);
 
         drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);

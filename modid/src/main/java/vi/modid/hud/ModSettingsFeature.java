@@ -17,7 +17,7 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Verbose Debug Logging", false));
 
     public ModSettingsFeature() {
-        super("mod_settings", "Mod by Vi Settings",
+        super("mod_settings", "Lodestone Settings",
                 "HUD layout, global size, and debug options.", Category.GENERAL);
         settingsOnly();
     }

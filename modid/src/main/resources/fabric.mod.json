@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "modbyvi",
   "version": "${version}",
-  "name": "Mod by Vi",
+  "name": "Lodestone",
   "description": "All-in-one Hypixel SkyBlock QoL mod with a tabbed settings UI.",
   "authors": ["Vi"],
   "license": "MIT",

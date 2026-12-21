@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,6 +92,18 @@ public class SkyHubClient implements ClientModInitializer {
                 mc.setScreenAndShow(new SkyHubScreen()); // 26.2 name (was setScreen)
             }
         });
+
+        // Bare /lodestone opens the settings menu, same as the keybind -- matches Lodestone's
+        // own root command so the keybind/macro habit carries over (lodestone inferno fuel ...
+        // already has its own subtree registered separately in InfernoMinionsClient; Brigadier
+        // merges both under the same "lodestone" literal).
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess) -> dispatcher.register(
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("lodestone")
+                                .executes(ctx -> {
+                                    Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
+                                    return 1;
+                                })));
 
         LOGGER.info("SkyHub loaded");
     }

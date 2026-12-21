@@ -59,7 +59,7 @@ public class PartyFinderFeature extends DungeonFeature {
     private void save() {
         if (file == null) return;
         List<String> out = new ArrayList<>();
-        out.add("# Party Finder avoid list for Mod by Vi. One player per line: name, then an optional note.");
+        out.add("# Party Finder avoid list for Lodestone. One player per line: name, then an optional note.");
         for (var e : avoid.entrySet()) out.add(e.getValue().isEmpty() ? e.getKey() : e.getKey() + " " + e.getValue());
         try { Files.write(file, out); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }

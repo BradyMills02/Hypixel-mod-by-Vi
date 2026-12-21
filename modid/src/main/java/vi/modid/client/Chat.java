@@ -9,6 +9,6 @@ public final class Chat {
     /** Prints a client-side-only line to the player's chat. */
     public static void say(String msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§b[Mod by Vi]§r " + msg));
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§b[Lodestone]§r " + msg));
     }
 }

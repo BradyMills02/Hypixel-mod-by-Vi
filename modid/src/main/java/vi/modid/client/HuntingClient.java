@@ -126,7 +126,7 @@ public final class HuntingClient {
 
         List<Component> add = new ArrayList<>();
         add.add(Component.empty());
-        add.add(Component.literal("Mod by Vi").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        add.add(Component.literal("Lodestone").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
         if (!ShardOwnership.known(s.id) && !ShardOwnership.anyKnown()) {
             add.add(Component.literal("Open /huntingbox or /am once so I can").withStyle(ChatFormatting.GRAY));
             add.add(Component.literal("count your " + s.fullName() + "s.").withStyle(ChatFormatting.GRAY));
