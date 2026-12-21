@@ -131,6 +131,29 @@ public class InfernoMinionsFeature extends Feature {
 		g.fuelExpiresAtMillis = base + 24L * 60 * 60 * 1000;
 	}
 
+	/**
+	 * {@code /lodestone inferno fuel <slot> <rare|epic|legendary> [days]} equivalent --
+	 * ported 1:1 so the original command (and any keybind that fires it) keeps working
+	 * after the switch from the GUI-only original to this repo. Stacks on top of
+	 * whatever's already remaining, same as {@link #refuel}/the GUI Refuel button.
+	 */
+	public String commandFuel(int oneBasedSlot, String fuelType, int days) {
+		int index = oneBasedSlot - 1;
+		if (index < 0 || index >= groups.length) {
+			return "No such Inferno minion slot: " + oneBasedSlot;
+		}
+		String capitalized = fuelType.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + fuelType.substring(1).toLowerCase(java.util.Locale.ROOT);
+		slotFuel[index].set(capitalized);
+		InfernoMinionGroup g = groups[index];
+		g.fuel = InfernoFuel.valueOf(capitalized.toUpperCase(java.util.Locale.ROOT));
+		long now = System.currentTimeMillis();
+		long base = Math.max(now, g.fuelExpiresAtMillis);
+		g.fuelExpiresAtMillis = base + days * 24L * 60 * 60 * 1000;
+		long remaining = InfernoMath.fuelRemainingMillis(g, now);
+		return "Slot " + oneBasedSlot + " fuelled with " + capitalized + " for " + days + " day(s) -- "
+				+ InfernoMath.formatDuration(remaining) + " left.";
+	}
+
 	public List<InfernoMinionGroup> activeGroups() {
 		List<InfernoMinionGroup> out = new ArrayList<>();
 		for (InfernoMinionGroup g : groups) {

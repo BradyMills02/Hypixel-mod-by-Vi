@@ -4,11 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
@@ -82,6 +88,38 @@ public final class InfernoMinionsClient {
 		HudManager.register(new HudWidget("Inferno Minion Profit", f.hudX, f.hudY, f.hudScale,
 				f::isEnabled, InfernoMinionsClient::content)
 				.where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
+
+		registerCommands();
+	}
+
+	/**
+	 * Keeps {@code /lodestone inferno fuel <slot> <rare|epic|legendary> [days]} working
+	 * exactly as before -- ported as its own command tree (not folded into this repo's
+	 * own command namespace) since that's the literal chat text a keybind/macro fires.
+	 */
+	private static void registerCommands() {
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+				ClientCommands.literal("lodestone")
+						.then(ClientCommands.literal("inferno")
+								.then(ClientCommands.literal("fuel")
+										.then(ClientCommands.argument("slot", IntegerArgumentType.integer(1, 8))
+												.then(fuelTypeNode("rare"))
+												.then(fuelTypeNode("epic"))
+												.then(fuelTypeNode("legendary")))))));
+	}
+
+	private static com.mojang.brigadier.builder.ArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, ?> fuelTypeNode(String fuelName) {
+		return ClientCommands.literal(fuelName)
+				.executes(ctx -> runFuelCommand(ctx, fuelName, 1))
+				.then(ClientCommands.argument("days", IntegerArgumentType.integer(1))
+						.executes(ctx -> runFuelCommand(ctx, fuelName, IntegerArgumentType.getInteger(ctx, "days"))));
+	}
+
+	private static int runFuelCommand(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx, String fuelName, int days) {
+		int slot = IntegerArgumentType.getInteger(ctx, "slot");
+		String feedback = feature.commandFuel(slot, fuelName, days);
+		ctx.getSource().sendFeedback(Component.literal(feedback).withStyle(ChatFormatting.GREEN));
+		return 1;
 	}
 
 	private static HudWidget.Content content(boolean preview) {
