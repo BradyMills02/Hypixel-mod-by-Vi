@@ -174,7 +174,7 @@ public class HudEditorScreen extends Screen {
         int x = pos[0], y = pos[1];
         g.fill(x, y, x + w, y + 12, on ? 0xFF4FC3F7 : 0xD0202028);
         g.fill(x, y + 11, x + w, y + 12, on ? 0xFF2A8FC0 : 0xFF444455);
-        g.text(font, text, x + 4, y + 2, on ? 0xFF000000 : 0xFFFFFFFF);
+        g.text(font, text, x + 4, y + 2, on ? 0xFF0D2B45 : 0xFFFFFFFF);
         hits.add(new Hit(x, y, w, 12, action));
         pos[0] += w + 3;
     }
