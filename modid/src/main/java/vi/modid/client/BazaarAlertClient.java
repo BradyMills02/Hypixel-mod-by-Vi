@@ -1,7 +1,13 @@
 package vi.modid.client;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import vi.modid.alerts.Alerts;
 import vi.modid.bazaar.AlertLogic;
 import vi.modid.bazaar.AlertStore;
@@ -14,13 +20,13 @@ import vi.modid.mining.BazaarPrices;
 import vi.modid.skyblock.ItemPricer;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Keeps the shared Bazaar prices fresh while there is something to watch and checks alerts on each new fetch. */
 public final class BazaarAlertClient {
     private static BazaarAlertFeature feature;
     private static long checked;
+    private static long reminded; // 0 after a restart, so a still firing alert shows up straight away
     private static boolean dirty = true;
 
     private BazaarAlertClient() {}
@@ -30,6 +36,20 @@ public final class BazaarAlertClient {
         AlertStore.init(configDir);
         vi.modid.bazaar.SeenItems.register(configDir);
         ClientTickEvents.END_CLIENT_TICK.register(BazaarAlertClient::tick);
+        // Run by the [Dismiss] chat button. A client command, so it never reaches the server.
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommands.literal("lodestone").then(ClientCommands.literal("alerts")
+                        .then(ClientCommands.literal("dismiss")
+                                .then(ClientCommands.argument("id", StringArgumentType.word()).executes(ctx -> {
+                                    dismiss(StringArgumentType.getString(ctx, "id"));
+                                    return 1;
+                                }))))));
+    }
+
+    public static void dismiss(String key) {
+        PriceAlert a = AlertStore.dismiss(key);
+        Chat.say(a == null ? "§7That price alert is not firing."
+                : "§7Dismissed " + BazaarItems.name(a.id) + ". It will fire again the next time the price gets there.");
     }
 
     public static BazaarAlertFeature feature() { return feature; }
@@ -52,35 +72,60 @@ public final class BazaarAlertClient {
         ItemPricer.tickShared();
         BazaarPrices bz = ItemPricer.bazaar();
         // only fire where the chat line can be seen, so nothing is used up on the title screen
-        if (mc.player == null || !bz.isLoaded() || (!dirty && bz.lastOk() == checked)) return;
-        checked = bz.lastOk();
-        dirty = false;
-        check(bz);
+        if (mc.player == null || !bz.isLoaded()) return;
+        boolean newFire = false;
+        if (dirty || bz.lastOk() != checked) {
+            checked = bz.lastOk();
+            dirty = false;
+            newFire = check(bz);
+        }
+        remind(bz, newFire);
     }
 
-    private static void check(BazaarPrices bz) {
-        List<String> fired = new ArrayList<>();
+    /** Updates every alert from the latest prices. True if one started firing. */
+    private static boolean check(BazaarPrices bz) {
+        boolean newFire = false;
         boolean changed = false;
         for (PriceAlert a : AlertStore.alerts()) {
             double price = bz.price(a.id, a.instantBuy);
-            boolean wasArmed = a.armed;
+            boolean wasArmed = a.armed, wasFiring = a.firing;
             boolean fire = AlertLogic.step(a, price);
-            changed |= wasArmed != a.armed;
+            newFire |= fire;
+            changed |= wasArmed != a.armed || wasFiring != a.firing;
             if (feature.debug.get()) {
-                SkyHubClient.LOGGER.info("[bazaar alerts] {} {} price={} enabled={} armed {}->{} fire={}",
-                        a.id, a.condition(), price, a.enabled, wasArmed, a.armed, fire);
+                SkyHubClient.LOGGER.info("[bazaar alerts] {} {} price={} enabled={} armed {}->{} firing {}->{}",
+                        a.id, a.condition(), price, a.enabled, wasArmed, a.armed, wasFiring, a.firing);
             }
-            if (!fire) continue;
-            String name = BazaarItems.name(a.id);
-            String now = (a.instantBuy ? "instant-buy" : "instant-sell") + " " + AlertLogic.formatPrice(price);
-            fired.add(name + ": " + now);
-            Chat.say("§ePrice alert: §f" + name + " " + now + " coins (" + (a.above ? "at or above " : "at or below ")
-                    + AlertLogic.formatPrice(a.target) + ")");
         }
         if (changed) AlertStore.save();
-        if (!fired.isEmpty()) {
-            String big = fired.get(0) + (fired.size() > 1 ? " (+" + (fired.size() - 1) + " more, see chat)" : "");
+        return newFire;
+    }
+
+    /** One chat line per firing alert and a single ding, at once for a new alert and then every interval. */
+    private static void remind(BazaarPrices bz, boolean newFire) {
+        List<PriceAlert> firing = AlertStore.alerts().stream().filter(a -> a.enabled && a.firing).toList();
+        long now = System.currentTimeMillis();
+        long every = Math.round(feature.remindEvery.get() * 1000);
+        if (!AlertLogic.remindNow(newFire, !firing.isEmpty(), now, reminded, every)) return;
+        reminded = now;
+        String first = null;
+        for (PriceAlert a : firing) {
+            String name = BazaarItems.name(a.id);
+            String price = (a.instantBuy ? "instant-buy " : "instant-sell ")
+                    + AlertLogic.formatPrice(bz.price(a.id, a.instantBuy));
+            if (first == null) first = name + ": " + price;
+            Component button = Component.literal("§c§l[Dismiss]").withStyle(s -> s
+                    .withClickEvent(new ClickEvent.RunCommand("/lodestone alerts dismiss " + a.key))
+                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("Stop reminding me about this"))));
+            Chat.say(Component.literal("§ePrice alert: §f" + name + " " + price + " coins ("
+                    + (a.above ? "at or above " : "at or below ") + AlertLogic.formatPrice(a.target) + ") ")
+                    .append(button));
+        }
+        if (newFire) {
+            String big = first + (firing.size() > 1 ? " (+" + (firing.size() - 1) + " more, see chat)" : "");
             Alerts.show(big, 0xFFFFD54F, feature.sound.get());
+        } else if (feature.sound.get()) {
+            Alerts.ding(1.0f);
         }
     }
 }

@@ -48,6 +48,8 @@ public final class AlertStore {
                             "above".equals(o.get("direction").getAsString()), target);
                     a.enabled = !o.has("enabled") || o.get("enabled").getAsBoolean();
                     a.armed = !o.has("armed") || o.get("armed").getAsBoolean();
+                    a.firing = o.has("firing") && o.get("firing").getAsBoolean();
+                    if (o.has("key")) a.key = o.get("key").getAsString();
                     ALERTS.add(a);
                 } catch (RuntimeException e) {
                     LOGGER.warn("Skipping a bad price alert: {}", el, e);
@@ -78,17 +80,30 @@ public final class AlertStore {
         save();
     }
 
+    /** Dismisses the firing alert with this key. Returns it, or null if there is none. */
+    public static PriceAlert dismiss(String key) {
+        for (PriceAlert a : ALERTS) {
+            if (a.key.equals(key) && AlertLogic.dismiss(a)) {
+                save();
+                return a;
+            }
+        }
+        return null;
+    }
+
     public static void save() {
         if (file == null) return;
         JsonArray arr = new JsonArray();
         for (PriceAlert a : ALERTS) {
             JsonObject o = new JsonObject();
+            o.addProperty("key", a.key);
             o.addProperty("id", a.id);
             o.addProperty("watch", a.instantBuy ? "instant_buy" : "instant_sell");
             o.addProperty("direction", a.above ? "above" : "below");
             o.addProperty("target", a.target);
             o.addProperty("enabled", a.enabled);
             o.addProperty("armed", a.armed);
+            o.addProperty("firing", a.firing);
             arr.add(o);
         }
         JsonObject root = new JsonObject();

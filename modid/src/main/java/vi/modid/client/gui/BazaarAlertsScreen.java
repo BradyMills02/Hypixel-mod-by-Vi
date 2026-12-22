@@ -46,7 +46,7 @@ public class BazaarAlertsScreen extends Screen {
         ItemPricer.tickShared();
         buttons.clear();
 
-        int pw = Math.min(width - 20, 380), ph = Math.min(height - 20, 260);
+        int pw = Math.min(width - 20, 440), ph = Math.min(height - 20, 260);
         int px = (width - pw) / 2, py = (height - ph) / 2;
         g.fill(px, py, px + pw, py + ph, BG);
         g.fill(px, py, px + pw, py + 26, HEADER_BG);
@@ -77,12 +77,16 @@ public class BazaarAlertsScreen extends Screen {
             if (y + ROW_H > top && y < bottom) {
                 g.fill(px + 6, y, px + pw - 8, y + ROW_H - 2, ROW);
                 g.item(BazaarItems.icon(a.id), px + 10, y + 4);
-                int textW = pw - 130;
+                int textW = a.firing ? pw - 188 : pw - 130;
                 g.text(font, fit(BazaarItems.name(a.id), textW), px + 32, y + 3, a.enabled ? WHITE : GRAY);
                 String now = "Now: " + AlertLogic.formatPrice(bz.price(a.id, a.instantBuy));
                 g.text(font, fit(a.condition() + "  " + now, textW), px + 32, y + 14, GRAY);
                 // only rows fully inside the list take clicks
                 if (y >= top && y + ROW_H - 2 <= bottom) {
+                    if (a.firing) {
+                        button(g, mx, my, px + pw - 148, y + 5, 52, "Dismiss", ACCENT,
+                                () -> BazaarAlertClient.dismiss(a.key));
+                    }
                     toggle(g, px + pw - 90, y + 6, a);
                     button(g, mx, my, px + pw - 58, y + 5, 46, "Delete", RED, () -> AlertStore.remove(a));
                 }
@@ -104,7 +108,7 @@ public class BazaarAlertsScreen extends Screen {
         g.fill(kx, y + 1, kx + 10, y + 11, WHITE);
         buttons.add(new Button(x, y, x + 26, y + 12, () -> {
             a.enabled = !a.enabled;
-            a.armed = true;
+            AlertLogic.reset(a);
             AlertStore.save();
             BazaarAlertClient.checkSoon();
         }));

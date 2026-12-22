@@ -93,18 +93,39 @@ public final class AlertLogic {
     }
 
     /**
-     * Checks one alert against a new price. Returns true when it should fire now: the condition is true and it was
-     * armed. It re-arms only after the condition has been seen false. A missing or zero price changes nothing.
+     * Checks one alert against a new price. Returns true when it starts firing now: the condition is true and it was
+     * armed. A firing alert stops by itself once the condition is false, which also re-arms a dismissed one.
+     * A missing or zero price changes nothing.
      */
     public static boolean step(PriceAlert a, double price) {
         if (!a.enabled || !(price > 0) || Double.isInfinite(price)) return false;
         boolean met = a.above ? price >= a.target : price <= a.target;
         if (!met) {
             a.armed = true;
+            a.firing = false;
             return false;
         }
         if (!a.armed) return false;
         a.armed = false;
+        a.firing = true;
         return true;
+    }
+
+    /** Silences this crossing. It stays unarmed until the price has moved away. False if it was not firing. */
+    public static boolean dismiss(PriceAlert a) {
+        if (!a.firing) return false;
+        a.firing = false;
+        return true;
+    }
+
+    /** Back to waiting, used when an alert is switched off or on. */
+    public static void reset(PriceAlert a) {
+        a.armed = true;
+        a.firing = false;
+    }
+
+    /** Whether to post the reminder lines now: right away for a new alert, otherwise once per interval. */
+    public static boolean remindNow(boolean newFire, boolean anyFiring, long now, long last, long intervalMs) {
+        return anyFiring && (newFire || now - last >= intervalMs);
     }
 }
