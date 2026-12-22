@@ -89,6 +89,9 @@ public final class MinionClient {
     /** True while a minion's menu ("Snow Minion XI") is open. */
     public static boolean minionMenuOpen() { return !openTitle.isEmpty(); }
 
+    /** Which minion's menu is open (its armor stand position key), or null if none / not worked out. */
+    public static String openMinionKey() { return openKey; }
+
     // ------------------------------------------------------------------ reading the minion menu
 
     private static void tick(Minecraft mc) {
