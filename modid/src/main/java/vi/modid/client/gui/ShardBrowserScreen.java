@@ -32,7 +32,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Hunting > Shard Planner: goal tabs along the top, and a ranked list of the shards worth getting for that goal.
@@ -44,7 +43,7 @@ public class ShardBrowserScreen extends Screen {
             TAB_SEL = 0xFF2A2A3C, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
     private static final int KEY_ESCAPE = 256, KEY_BACKSPACE = 259;
     private static final int CHIP_H = 14, GAP = 3, PAD = 8, SEARCH_W = 110, ICON = 16,
-            ROW_H = 18, ROW_GAP = 1;
+            ROW_H = 23, ROW_GAP = 1;
 
     /** Turn on to look at the layout with made-up rows. Leave off. */
     private static final boolean SAMPLE_ROWS = false;
@@ -296,7 +295,7 @@ public class ShardBrowserScreen extends Screen {
 
         // name, level, New
         Rounded.fill(g, c.name(), ty + 2, 3, 3, 2, ShardRarity.parse(r.rarity()).color);
-        String level = r.level() + "/" + r.maxLevel();
+        String level = "Lv " + r.level() + "/" + r.maxLevel();
         int tagW = r.isNew() ? width("New") + 5 : 0;
         String title = r.attributeName().isEmpty() ? r.shardName() : r.attributeName();
         String name = fit(title, c.nameW() - 6 - width(level) - 5 - tagW);
@@ -306,13 +305,10 @@ public class ShardBrowserScreen extends Screen {
         text(g, level, nx, ty, GRAY);
         if (r.isNew()) text(g, "New", nx + width(level) + 5, ty, ACCENT);
 
-        // what you gain, and how much better than the row below
+        // what you gain
         String gain = r.gainText().isEmpty() ? r.effect() : r.gainText();
         if (r.estimated()) gain = "~" + gain;
-        gain = fit(gain, c.gainW());
-        text(g, gain, c.gain(), ty, LIGHT);
-        String lead = Double.isNaN(r.lead()) ? "" : String.format(Locale.ROOT, "%.1fx the next", r.lead());
-        if (width(gain) + 5 + width(lead) <= c.gainW()) text(g, lead, c.gain() + width(gain) + 5, ty, GRAY);
+        text(g, fit(gain, c.gainW()), c.gain(), ty, LIGHT);
 
         boolean maxed = r.level() >= r.maxLevel(), ready = "Ready".equals(r.source());
         textRight(g, r.have() + " / " + r.need(), c.shards() + c.shardsW(), ty, ready && !maxed ? ACCENT : LIGHT);
