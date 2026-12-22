@@ -278,6 +278,10 @@ public class ShardBrowserScreen extends Screen {
                 g.pose().popMatrix();
                 ty += lineH;
             }
+            if (neverRead()) { // how to get there, quieter and centred under the message
+                String command = "/attributemenu";
+                text(g, command, (left + right - width(command)) / 2, ty + 4, GRAY);
+            }
             return;
         }
 

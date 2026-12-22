@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.3.3",
+    "title": "Where to find your attributes",
+    "lines": [
+      "The No data found screen now shows the /attributemenu command."
+    ]
+  },
+  {
     "version": "0.3.2",
     "title": "Click a shard to buy it",
     "lines": [
