@@ -1,5 +1,10 @@
 package vi.modid.bazaar;
 
+import org.slf4j.LoggerFactory;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.io.InputStream;
+import java.io.IOException;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
@@ -117,7 +122,36 @@ public final class BazaarItems {
     /** Drop one cached icon, because a real copy of the item has just been seen. */
     static void forget(String id) { STACKS.remove(id); }
 
+    private static Map<String, String> shardHeads;
+
+    /** The head each shard shows in game, from the NotEnoughUpdates item data. */
+    private static String shardHead(String id) {
+        if (shardHeads == null) {
+            shardHeads = new HashMap<>();
+            try (InputStream in = BazaarItems.class.getResourceAsStream("/assets/modbyvi/hunting/shard_heads.json")) {
+                if (in != null) {
+                    for (var e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                            .getAsJsonObject().entrySet()) shardHeads.put(e.getKey(), e.getValue().getAsString());
+                }
+            } catch (IOException | RuntimeException e) {
+                LoggerFactory.getLogger("skyhub").warn("Could not read the shard heads", e);
+            }
+        }
+        return shardHeads.get(id);
+    }
+
+    private static ItemStack head(String id, String skin) {
+        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
+        Multimap<String, Property> props = LinkedHashMultimap.create();
+        props.put("textures", new Property("textures", skin));
+        UUID uuid = UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
+        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(uuid, "", new PropertyMap(props))));
+        return stack;
+    }
+
     private static ItemStack build(String id) {
+        String shardSkin = shardHead(id);
+        if (shardSkin != null) return head(id, shardSkin);
         // a real copy the player has seen carries exactly what texture packs look at
         ItemStack seen = SeenItems.get(id);
         if (seen != null) {

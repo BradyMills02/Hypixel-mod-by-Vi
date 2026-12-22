@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.1",
+    "title": "Shard heads and fixes",
+    "lines": [
+      "Shards show their player heads in the Shard Planner and the Bazaar menu.",
+      "The Attribute Menu is read on every page you turn to.",
+      "Fixes for saved progress, double counted siphons and stutter while searching."
+    ]
+  },
+  {
     "version": "0.3.0",
     "title": "New Shard Planner",
     "lines": [

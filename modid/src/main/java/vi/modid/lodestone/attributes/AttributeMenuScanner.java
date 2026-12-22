@@ -38,9 +38,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
  * with the "more to max!" line, this is the one moment the true lifetime total is exactly
  * knowable (see {@link AttributeShardProgress}'s class doc).
  *
- * <p>Repeated-delayed-read: the screen-open event fires before the server's content
- * packet for that page arrives, and a player can page through fast enough that a single
- * delayed read isn't reliable either.
+ * <p>Read twice a second while the menu is open, because the screen opens before the
+ * server's content arrives and pages change underneath it.
  */
 public final class AttributeMenuScanner {
 	private static final Pattern TITLE_PATTERN = Pattern.compile("\\(\\d+/\\d+\\) Attribute Menu");
@@ -52,7 +51,6 @@ public final class AttributeMenuScanner {
 	private static final Pattern ROMAN_NUMERAL_SUFFIX = Pattern.compile("^(.*) (I{1,3}|IV|VI{0,3}|IX|X)$");
 
 	private static final int REPEAT_TICKS = 10;
-	private static final int REPEAT_COUNT = 6;
 
 	private AttributeMenuScanner() {
 	}
@@ -65,30 +63,13 @@ public final class AttributeMenuScanner {
 			if (!TITLE_PATTERN.matcher(containerScreen.getTitle().getString()).matches()) {
 				return;
 			}
-			scanAndRepeat(client, containerScreen, 0, logger);
-		});
-	}
-
-	private static void scanAndRepeat(Minecraft client, AbstractContainerScreen<?> containerScreen, int repeatIndex, Logger logger) {
-		scan(client, containerScreen, logger);
-		if (repeatIndex >= REPEAT_COUNT) {
-			return;
-		}
-		scheduleTicksLater(client, REPEAT_TICKS, () -> {
-			if (client.gui.screen() != containerScreen) {
-				return;
-			}
-			scanAndRepeat(client, containerScreen, repeatIndex + 1, logger);
-		});
-	}
-
-	private static void scheduleTicksLater(Minecraft client, int ticksLeft, Runnable task) {
-		client.schedule(() -> {
-			if (ticksLeft > 0) {
-				scheduleTicksLater(client, ticksLeft - 1, task);
-			} else {
-				task.run();
-			}
+			// keep reading while the menu is open: items arrive late, and turning a page changes the slots
+			int[] ticks = {0};
+			ScreenEvents.afterTick(screen).register(ticked -> {
+				if (ticks[0]++ % REPEAT_TICKS == 0) {
+					scan(client, containerScreen, logger);
+				}
+			});
 		});
 	}
 

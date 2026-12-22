@@ -164,11 +164,21 @@ public final class Planner {
         double fused = Double.POSITIVE_INFINITY;
         if (shard != null) {
             FusionSolver solver = solver(data, instant);
-            if (solver.source(shard) == FusionSolver.Source.FUSE) fused = solver.plan(shard, amount).totalCost();
+            // working out a fusion tree is slow, so remember each answer until prices change
+            String key = shard.bazaarId + ' ' + amount + ' ' + instant;
+            Double known = fusedCosts.get(key);
+            if (known == null) {
+                known = solver.source(shard) == FusionSolver.Source.FUSE
+                        ? solver.plan(shard, amount).totalCost() : Double.POSITIVE_INFINITY;
+                fusedCosts.put(key, known);
+            }
+            fused = known;
         }
         double best = Math.min(direct, fused);
         return Double.isFinite(best) ? new Ranking.Cost(best, fused < direct) : Ranking.Cost.UNKNOWN;
     }
+
+    private static final java.util.Map<String, Double> fusedCosts = new java.util.HashMap<>();
 
     private static FusionSolver solver(ShardData data, boolean instant) {
         BazaarPrices b = ItemPricer.bazaar();
@@ -176,6 +186,7 @@ public final class Planner {
         if (key != solvedFor) {
             solvedFor = key;
             instantFusion = orderFusion = null;
+            fusedCosts.clear();
         }
         if (instant) {
             if (instantFusion == null) {

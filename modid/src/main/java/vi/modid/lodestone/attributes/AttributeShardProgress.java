@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -54,14 +55,22 @@ public final class AttributeShardProgress {
 					entries = loaded;
 				}
 			}
-		} catch (IOException e) {
-			logger.warn("Failed to load attribute shard progress", e);
+		} catch (IOException | RuntimeException e) {
+			logger.warn("Failed to load attribute shard progress, keeping a copy as .bad", e);
+			try {
+				Files.copy(file, file.resolveSibling(file.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException copy) {
+				logger.warn("Could not back up {}", file, copy);
+			}
 		}
 	}
 
 	public static void save() {
 		try {
-			Files.writeString(file, GSON.toJson(entries), StandardCharsets.UTF_8);
+			// write beside the file, then swap, so a crash mid write cannot leave it half written
+			Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+			Files.writeString(tmp, GSON.toJson(entries), StandardCharsets.UTF_8);
+			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			logger.warn("Failed to save attribute shard progress", e);
 		}

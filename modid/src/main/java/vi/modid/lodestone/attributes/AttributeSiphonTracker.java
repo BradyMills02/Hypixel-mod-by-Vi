@@ -27,6 +27,9 @@ import vi.modid.hunting.ShardOwnership;
 public final class AttributeSiphonTracker {
 	private static final Pattern SIPHON_PATTERN = Pattern.compile("\\+([\\d,]+) (.+) Attribute \\(Level (\\d+)\\).*");
 
+	private static String lastLine = "";
+	private static long lastLineAt;
+
 	private AttributeSiphonTracker() {
 	}
 
@@ -41,6 +44,14 @@ public final class AttributeSiphonTracker {
 				}
 				return;
 			}
+
+			// the same line twice within two seconds is one siphon reported twice
+			long now = System.currentTimeMillis();
+			if (line.equals(lastLine) && now - lastLineAt < 2000) {
+				return;
+			}
+			lastLine = line;
+			lastLineAt = now;
 
 			long amount = Long.parseLong(matcher.group(1).replace(",", ""));
 			String displayName = matcher.group(2);
