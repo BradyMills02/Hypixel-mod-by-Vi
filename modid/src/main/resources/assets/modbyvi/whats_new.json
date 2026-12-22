@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.1",
+    "title": "Walking route and better place finding",
+    "lines": [
+      "The route walks first again, and only mines where that saves a good distance. Walk the blue, mine the pink.",
+      "Saved places are found by their built blocks, so different rock around them no longer matters.",
+      "For testing, places whose crystal you already have still show. Turn this off in Crystal Path Lines."
+    ]
+  },
+  {
     "version": "0.2.0",
     "title": "Routes, alerts and a tidier menu",
     "lines": [

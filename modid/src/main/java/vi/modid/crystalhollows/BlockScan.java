@@ -16,7 +16,9 @@ final class BlockScan {
     static final String AIR = "minecraft:air";
     /** Codes a {@link World} may return besides palette indices. */
     static final int OTHER = -1, UNLOADED = -2;
-    private static final double SHARE = 0.85, DISTINCT_SHARE = 0.7;
+    private static final double BUILT_SHARE = 0.7, PARTLY_LOADED_SHARE = 0.55;
+    private static final int SAMPLE = 80;
+    private double lastShare;
     private static final int ANCHOR_TYPES = 3, ANCHORS_PER_TYPE = 4;
     /** Blocks that are everywhere underground, so they say little about where you are. */
     private static final Set<String> COMMON = Set.of("minecraft:stone", "minecraft:cobblestone", "minecraft:dirt",
@@ -73,6 +75,7 @@ final class BlockScan {
             }
         }
         if (i != volume || nonAir == 0) throw new IllegalArgumentException("incomplete scan");
+        java.util.Collections.shuffle(all, new java.util.Random(1));
         all.sort(Comparator.comparingInt(c -> c.block() == 0 ? 2 : COMMON.contains(palette.get(c.block())) ? 1 : 0));
         this.cells = all;
         this.solid = nonAir;
@@ -129,32 +132,33 @@ final class BlockScan {
         return out;
     }
 
-    /** Is the standing block at (x, y, z), with the box turned this far, the place that was scanned? */
+    /**
+     * Is the standing block at (x, y, z), with the box turned this far, the place that was scanned? Only the built
+     * blocks are compared: open air and plain rock around a structure are different in every lobby.
+     */
     Verdict verify(World world, int x, int y, int z, int turns) {
-        int solidAllowed = (int) (solid * (1 - SHARE)), distinctAllowed = (int) (distinct * (1 - DISTINCT_SHARE));
-        int allAllowed = (int) (cells.size() * (1 - SHARE));
-        int solidWrong = 0, distinctWrong = 0, allWrong = 0, solidRight = 0, allRight = 0;
+        int needed = (int) Math.ceil(distinct * BUILT_SHARE), allowedWrong = distinct - needed;
+        int right = 0, wrong = 0, checked = 0;
         boolean unloaded = false;
         for (Cell c : cells) {
+            if (c.block() == 0 || COMMON.contains(palette.get(c.block()))) break; // sorted: built blocks come first
             int there = world.at(x + turnX(c.x(), c.z(), turns), y + c.y(), z + turnZ(c.x(), c.z(), turns));
             if (there == UNLOADED) {
                 unloaded = true;
                 continue;
             }
-            if (there == c.block()) {
-                allRight++;
-                if (c.block() != 0) solidRight++;
-                continue;
-            }
-            if (++allWrong > allAllowed) return Verdict.NO;
-            if (c.block() != 0) {
-                if (++solidWrong > solidAllowed) return Verdict.NO;
-                if (!COMMON.contains(palette.get(c.block())) && ++distinctWrong > distinctAllowed) return Verdict.NO;
-            }
+            checked++;
+            if (there == c.block()) right++;
+            else if (++wrong > allowedWrong) return Verdict.NO;
+            if (checked == SAMPLE && right < SAMPLE / 4) return Verdict.NO; // clearly not it, do not check thousands
         }
-        if (!unloaded) return Verdict.MATCH;
-        return solidRight >= solid * SHARE && allRight >= cells.size() * SHARE ? Verdict.MATCH : Verdict.UNLOADED;
+        lastShare = distinct == 0 ? 0 : (double) right / distinct;
+        if (!unloaded) return right >= needed && distinct > 0 ? Verdict.MATCH : Verdict.NO;
+        return right >= distinct * PARTLY_LOADED_SHARE && right >= SAMPLE ? Verdict.MATCH : Verdict.UNLOADED;
     }
+
+    /** How much of the built blocks the last finished check found, for the log. */
+    double lastShare() { return lastShare; }
 
     /** The route stop a scan name stands for, or null. Loose spellings are fine. */
     static String stopFor(String name) {

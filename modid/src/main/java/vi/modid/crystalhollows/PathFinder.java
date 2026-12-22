@@ -30,7 +30,7 @@ final class PathFinder {
     /** Highest rise without jumping, highest rise with a jump, and the player's height. */
     private static final double STEP = 0.6, JUMP = 1.25, HEIGHT = 1.8;
     /** What breaking one block costs, in blocks of walking: a tunnel must save a lot before it is worth digging. */
-    private static final double DIG_COST = 1.3; // low on purpose: the owner would rather dig than walk round
+    private static final double DIG_COST = 3.5; // walking is preferred; digging has to save a good distance
     /** No mining this close (sideways) to the spot given as out of bounds, which keeps the tunnel out of the temple. */
     private static final double KEEP_OUT = 48;
 

@@ -53,6 +53,7 @@ public final class BlockScans implements CrystalHollowsState.Listener {
     /** A scan with what is needed to look for it. */
     private static final class Target {
         final BlockScan scan;
+        double best; // closest match so far in this lobby, for the log
         final Map<Block, Integer> codes = new IdentityHashMap<>();
         final Map<Block, List<BlockScan.Cell>> anchors = new IdentityHashMap<>();
         final Set<Candidate> waiting = new LinkedHashSet<>(); // could not be checked: chunks not loaded
@@ -369,7 +370,13 @@ public final class BlockScans implements CrystalHollowsState.Listener {
             for (int turns = 0; turns < 4; turns++) {
                 Candidate at = new Candidate(x - BlockScan.turnX(c.x(), c.z(), turns), y - c.y(),
                         z - BlockScan.turnZ(c.x(), c.z(), turns), turns);
-                switch (t.scan.verify(world, at.x(), at.y(), at.z(), turns)) {
+                BlockScan.Verdict verdict = t.scan.verify(world, at.x(), at.y(), at.z(), turns);
+                if (t.scan.lastShare() > t.best + 0.1) {
+                    t.best = t.scan.lastShare();
+                    SkyHubClient.LOGGER.info("[block scan] closest {} so far: {}% of its built blocks at {} {} {}",
+                            t.scan.name, Math.round(t.best * 100), at.x(), at.y(), at.z());
+                }
+                switch (verdict) {
                     case MATCH -> { matched(t, at); return true; }
                     case UNLOADED -> { if (t.waiting.size() < 2000) t.waiting.add(at); }
                     case NO -> t.waiting.remove(at);
