@@ -176,7 +176,6 @@ public class ShardBrowserScreen extends Screen {
         list(g, mx, my, left, right, y, bottom);
 
         String note = hovered != null ? describe(hovered)
-                : neverRead() && !rows.isEmpty() ? "Open your Attribute Menu once so your levels are right."
                 : coverage;
         text(g, fit(note, right - left - 4), left + 2, bottom + 3, hovered != null ? LIGHT : GRAY);
         if (!statsNote.isEmpty()) text(g, fit(statsNote, right - left - 4), left + 2, bottom + 3 + lineH, GRAY);
@@ -231,9 +230,9 @@ public class ShardBrowserScreen extends Screen {
 
     private void list(GuiGraphicsExtractor g, int mx, int my, int left, int right, int top, int bottom) {
         if (bottom <= top) return;
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() || neverRead()) {
             maxScroll = 0;
-            String message = neverRead() ? "Open your Attribute Menu once so the planner can read your levels."
+            String message = neverRead() ? "No data found. Open your Attribute Menu and scroll through every page."
                     : !search.isBlank() ? "Nothing matches \"" + search.trim() + "\" here."
                     : "Nothing for " + goal.label + " right now.";
             int ty = top + Math.max(0, (bottom - top) / 2 - lineH);
