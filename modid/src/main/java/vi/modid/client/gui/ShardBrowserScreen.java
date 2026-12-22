@@ -124,7 +124,7 @@ public class ShardBrowserScreen extends Screen {
         small = gui >= 3 ? (gui - 1f) / gui : 1f;
         lineH = (int) Math.ceil(10 * small) + 1;
 
-        int pw = Math.min(width - 12, 560), ph = Math.min(height - 12, 440);
+        int pw = Math.min(width - 12, 600), ph = Math.min(height - 12, 440);
         int px = (width - pw) / 2, py = (height - ph) / 2;
         Rounded.fill(g, px - 1, py - 1, pw + 2, ph + 2, 13, DIVIDER); // thin edge
         Rounded.fill(g, px, py, pw, ph, 12, BG);
@@ -224,7 +224,7 @@ public class ShardBrowserScreen extends Screen {
         int rank = x + 4, icon = rank + rankW + 3, name = icon + ICON + 4;
         int order = x + w - 5 - priceW, insta = order - gap - priceW, shards = insta - gap - shardsW;
         int flex = Math.max(0, shards - gap - name);
-        int nameW = flex * 52 / 100;
+        int nameW = flex * 63 / 100; // names get most of the room so they are not cut off
         return new Columns(rank, icon, name, nameW, name + nameW + gap, Math.max(0, flex - nameW - gap),
                 shards, shardsW, insta, order, priceW);
     }
