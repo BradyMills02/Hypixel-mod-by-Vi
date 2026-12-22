@@ -39,10 +39,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Debug feature: /lodestone scan &lt;name&gt; records the blocks around you, and in any Crystal Hollows lobby the mod
  * looks through loaded chunks for the same blocks and marks the spot you stood on. It only reads the world and draws.
+ * The search sees through walls, so it only runs while the player has turned it on.
  */
 public final class BlockScans implements CrystalHollowsState.Listener {
     private static final int[] MIN = {-20, -13, -20}, SIZE = {40, 32, 40}; // feet are one above the standing block
@@ -76,6 +78,8 @@ public final class BlockScans implements CrystalHollowsState.Listener {
     private record Candidate(int x, int y, int z, int turns) {}
 
     private final CrystalHollowsState state;
+    private final BooleanSupplier searchOn;
+    private boolean searching;
     private final Path file;
     private final Map<String, BlockScan> saved = new LinkedHashMap<>(), bundled = new LinkedHashMap<>();
     private final Map<String, Target> targets = new LinkedHashMap<>(); // not found yet in this lobby
@@ -85,8 +89,9 @@ public final class BlockScans implements CrystalHollowsState.Listener {
     private Long current; // the chunk being searched
     private int section, index, ticks;
 
-    BlockScans(CrystalHollowsState state) {
+    BlockScans(CrystalHollowsState state, BooleanSupplier searchOn) {
         this.state = state;
+        this.searchOn = searchOn;
         this.file = FabricLoader.getInstance().getConfigDir().resolve("skyhub_scans.json");
         state.addListener(this);
         load();
@@ -293,6 +298,12 @@ public final class BlockScans implements CrystalHollowsState.Listener {
     @Override public void onCrystalCollected(String crystal, Vec3 pos) {}
 
     void tick(Minecraft mc) {
+        if (!searchOn.getAsBoolean()) {
+            if (searching) restart(); // just turned off: also forget what the search had found
+            searching = false;
+            return;
+        }
+        searching = true;
         if (targets.isEmpty() || mc.player == null || mc.level == null
                 || !state.inCrystalHollows() || !state.lobbyReady()) return;
         ClientLevel level = mc.level;
