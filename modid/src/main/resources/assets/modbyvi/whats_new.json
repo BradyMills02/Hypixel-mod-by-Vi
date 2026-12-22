@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.0",
+    "title": "Hide a tracker's panel and keep counting",
+    "lines": [
+      "Every tracker now has a \"Show Panel\" switch in its settings. Turn it off to hide the panel while it keeps counting.",
+      "Fishing and Diana already had this, with one switch for each of their panels.",
+      "Turn it back on any time to see what was counted while it was hidden."
+    ]
+  },
+  {
     "version": "0.4.2",
     "title": "Minion Profit shows the minion you opened",
     "lines": [

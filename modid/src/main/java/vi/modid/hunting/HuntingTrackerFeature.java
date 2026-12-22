@@ -15,6 +15,8 @@ import java.util.Map;
  * saved shard counts so the Shard Planner stays current between Hunting Box visits.
  */
 public class HuntingTrackerFeature extends Feature {
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Choice valueMode = add(new Setting.Choice("value_mode", "Value Shards At",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 3, 1, 15, 1));

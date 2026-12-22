@@ -357,6 +357,8 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
 - **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+- **Show Panel** (in each tracker's settings): off hides that panel but the tracker keeps counting. Fishing and Diana have
+  one switch per panel. Edit HUD still shows hidden panels so you can move them.
 
 # Beacon Reminder (Foraging > Beacon Reminder)
 

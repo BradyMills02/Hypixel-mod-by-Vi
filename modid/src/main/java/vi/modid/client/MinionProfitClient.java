@@ -54,7 +54,7 @@ public final class MinionProfitClient {
         // Main panel: drawn on top of the minion menu (interactive = drawn over chest screens), so by default it only
         // shows while a minion's menu is open. Inferno minions get their own panel that can stay up all the time.
         HudManager.register(new HudWidget("Minion Profit", f.x, f.y, f.scale,
-                () -> f.isEnabled() && (!f.onlyOnIsland.get() || onIsland()) && (MinionClient.minionMenuOpen()
+                () -> f.isEnabled() && f.showPanel.get() && (!f.onlyOnIsland.get() || onIsland()) && (MinionClient.minionMenuOpen()
                         ? f.onlyOpened.get() || hasData(false)
                         : !f.onlyInMenu.get() && hasData(false)),
                 preview -> !preview && MinionClient.minionMenuOpen() && f.onlyOpened.get()
@@ -62,7 +62,7 @@ public final class MinionProfitClient {
                 .interactive()
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
         HudManager.register(new HudWidget("Minion Profit (Inferno)", f.infernoX, f.infernoY, f.infernoScale,
-                () -> f.isEnabled() && f.separateInferno.get() && hasData(true) && (!f.onlyOnIsland.get() || onIsland()),
+                () -> f.isEnabled() && f.showInferno.get() && f.separateInferno.get() && hasData(true) && (!f.onlyOnIsland.get() || onIsland()),
                 preview -> panel(preview, true))
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
     }

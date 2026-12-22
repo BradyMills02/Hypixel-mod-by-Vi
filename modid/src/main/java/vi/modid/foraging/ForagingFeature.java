@@ -32,6 +32,8 @@ public class ForagingFeature extends Feature {
 
     public static final String GALATEA = "Galatea", TORRHUS = "Torrhus Canyon", PARK = "The Park";
 
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Choice view = add(new Setting.Choice("view", "Panel Shows (click the tag in your inventory)", List.of("Session", "Total"), "Session"));
     public final Setting.Bool galatea = add(new Setting.Bool("galatea", "Track on Galatea", true));
     public final Setting.Bool torrhus = add(new Setting.Bool("torrhus", "Track in Torrhus Canyon", true));

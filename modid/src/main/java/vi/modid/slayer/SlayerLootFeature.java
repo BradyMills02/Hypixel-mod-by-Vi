@@ -39,6 +39,8 @@ public class SlayerLootFeature extends Feature {
             + "(?:\\((.+?)\\)|(?:(\\d+)x\\s+)?(.+?))\\s*(?:\\(\\+?[\\d,.]+%\\s*✯?\\s*Magic Find\\))?$");
     private static final Pattern KILL = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$");
 
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Bool showCoins = add(new Setting.Bool("show_coins", "Show Coin Values", true));
     public final Setting.Action reset = add(new Setting.Action("reset", "Session Loot", "Reset", this::resetSession));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
@@ -75,7 +77,7 @@ public class SlayerLootFeature extends Feature {
             if (++ticks % 20 == 0) questOnSidebar = Sidebar.contains(mc, "Slayer Quest");
         });
         HudManager.register(new HudWidget("Slayer Loot", x, y, scale,
-                () -> isEnabled() && (questOnSidebar || !drops.isEmpty() && System.currentTimeMillis() - lastKill < 300_000),
+                () -> isEnabled() && showPanel.get() && (questOnSidebar || !drops.isEmpty() && System.currentTimeMillis() - lastKill < 300_000),
                 this::panel).where(HudWidget.Where.SLAYER).when(HudWidget.When.SLAYER));
     }
 
