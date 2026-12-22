@@ -41,7 +41,7 @@ import static vi.modid.hud.Panel.*;
  */
 public final class DungeonMapClient {
     private static final int CELL = 18, GAP = 4, STRIDE = CELL + GAP, PAD = 5, LINE_H = 10;
-    private static final int BG = 0xC0141418, STRIPE = 0xFF2A2A2A, OUTLINE_DARK = 0xFF000000;
+    private static final int BG = 0x00000000, STRIPE = 0xFF2A2A2A, OUTLINE_DARK = 0xFF000000;
 
     private static DungeonMapFeature feature;
     private static int ticks;

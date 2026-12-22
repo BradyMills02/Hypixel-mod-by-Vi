@@ -42,19 +42,20 @@ public final class SkyBlockCalendar {
         return new Date(year, month, day, minutesOfDay / 60, (minutesOfDay % 60) / 10 * 10);
     }
 
-    /** The next (or current) occurrence of every event we know, soonest first. */
+    /**
+     * The next (or current) occurrence of every event we know, soonest first. Per
+     * explicit request, Traveling Zoo, Hoppity's Hunt, Cult of the Fallen Star, and
+     * Jacob's Contest are deliberately left out of this list -- the math for all four
+     * still exists below (unused), in case that's ever wanted back.
+     */
     public static List<Occurrence> upcoming(long now) {
         List<Occurrence> out = new ArrayList<>();
         out.add(yearly("spooky", "Spooky Festival", now, 8, 29, 3));
         out.add(yearly("jerry", "Season of Jerry", now, 12, 24, 3));
         out.add(yearly("new_year", "New Year Celebration", now, 12, 29, 3));
-        out.add(soonest(yearly("zoo", "Traveling Zoo", now, 4, 1, 3), yearly("zoo", "Traveling Zoo", now, 10, 1, 3)));
-        out.add(yearly("hoppity", "Hoppity's Hunt", now, 1, 1, 93));
         out.add(yearly("mayor", "New Mayor", now, 3, 27, 0));
         out.add(soonest(yearly("interest", "Bank Interest", now, 1, 1, 0), yearly("interest", "Bank Interest", now, 4, 1, 0),
                 yearly("interest", "Bank Interest", now, 7, 1, 0), yearly("interest", "Bank Interest", now, 10, 1, 0)));
-        out.add(cult(now));
-        out.add(hourly("jacob", "Jacob's Contest", now, 15, 20 * 60_000L));
         out.add(hourly("dark_auction", "Dark Auction", now, 55, 0));
         out.sort((a, b) -> Long.compare(a.active(now) ? now : a.start, b.active(now) ? now : b.start));
         return out;

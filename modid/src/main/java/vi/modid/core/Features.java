@@ -25,6 +25,10 @@ import vi.modid.hud.ModSettingsFeature;
 import vi.modid.hunting.HuntingTrackerFeature;
 import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.items.PriceTooltipFeature;
+import vi.modid.lodestone.attributes.AttributeShardProgressFeature;
+import vi.modid.lodestone.dungeons.DungeonsRngMeterFeature;
+import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
+import vi.modid.lodestone.inferno.InfernoMinionsFeature;
 import vi.modid.mining.MiningInfoFeature;
 import vi.modid.mining.MiningProfitFeature;
 import vi.modid.party.PartyGlowFeature;
@@ -46,6 +50,7 @@ import vi.modid.waypoints.WaypointsFeature;
  */
 public final class Features {
     public static ModSettingsFeature MOD_SETTINGS;
+    public static MiscSettingsFeature MISC_SETTINGS;
     public static MiningProfitFeature MINING_PROFIT;
     public static CrystalHollowsState CH_STATE;
     public static JungleCheeseFeature JUNGLE_CHEESE;
@@ -93,6 +98,10 @@ public final class Features {
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
     public static ChestValueFeature CHEST_VALUE;
+    public static GlaciteTunnelsFeature GLACITE_TUNNELS;
+    public static InfernoMinionsFeature INFERNO_MINIONS;
+    public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
+    public static AttributeShardProgressFeature ATTRIBUTE_SHARD_PROGRESS;
     public static vi.modid.compat.OtherModsFeature OTHER_MODS;
     public static vi.modid.slayer.SlayerLootFeature SLAYER_LOOT;
     public static vi.modid.farming.VisitorsFeature VISITORS;
@@ -105,6 +114,7 @@ public final class Features {
 
     public static void registerAll() {
         MOD_SETTINGS = FeatureRegistry.register(new ModSettingsFeature());
+        MISC_SETTINGS = FeatureRegistry.register(new MiscSettingsFeature());
         ALERTS = FeatureRegistry.register(new AlertsFeature());
         OTHER_MODS = FeatureRegistry.register(new vi.modid.compat.OtherModsFeature());
         OTHER_MODS.settingsOnly();
@@ -186,6 +196,11 @@ public final class Features {
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
+
+        GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
+        INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
+        DUNGEONS_RNG_METER = FeatureRegistry.register(new DungeonsRngMeterFeature());
+        ATTRIBUTE_SHARD_PROGRESS = FeatureRegistry.register(new AttributeShardProgressFeature());
 
         FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
                 "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));

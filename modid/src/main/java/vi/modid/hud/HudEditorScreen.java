@@ -46,6 +46,13 @@ public class HudEditorScreen extends Screen {
 
     public HudEditorScreen() { super(Component.literal("Edit HUD")); }
 
+    /** Opens straight into the editor with one specific panel flashed, for a feature's own "Move" button. */
+    public HudEditorScreen(HudWidget focus) {
+        this();
+        highlighted = focus;
+        highlightUntil = System.currentTimeMillis() + 4000;
+    }
+
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void removed() { ConfigManager.save(); }
@@ -77,8 +84,16 @@ public class HudEditorScreen extends Screen {
         if (dragged != null && guideX >= 0) g.fill(guideX, 0, guideX + 1, height, 0xFF4FC3F7);
         if (dragged != null && guideY >= 0) g.fill(0, guideY, width, guideY + 1, 0xFF4FC3F7);
         hits.clear();
+        int previousBarBottom = barBottom;
         barBottom = 0;
-        if (!barHidden) drawBar(g);
+        if (!barHidden) {
+            // backdrop sized to last frame's measured height (one frame stale, invisible in
+            // practice) so the filter bar reads as one toolbar instead of chips floating
+            // directly on the gameplay view behind them
+            g.fill(0, 0, width, previousBarBottom, 0x90101018);
+            g.fill(0, previousBarBottom, width, previousBarBottom + 1, 0xFF3A3A50);
+            drawBar(g);
+        }
         if (showList && !barHidden) drawList(g, mx, my);
         String help = "Drag to move (snaps to edges)  |  Scroll over a panel to resize  |  H: "
                 + (barHidden ? "show" : "hide") + " filter bar  |  Esc to go back";
@@ -138,14 +153,16 @@ public class HudEditorScreen extends Screen {
                     () -> withAnywhere = !withAnywhere);
         }
         newRow(pos);
+        pos[1] += 3; // breathing room between the Where and When sections
         label(g, pos, "When:");
         chip(g, pos, "Any time", timing == null, () -> timing = null);
         for (HudWidget.When t : HudWidget.When.values()) chip(g, pos, t.label, timing == t, () -> timing = t);
         newRow(pos);
+        pos[1] += 3; // breathing room before the status row
         chip(g, pos, showList ? "Hide list" : "Show list", showList, () -> showList = !showList);
         int count = visible().size(), total = HudManager.widgets().size();
         label(g, pos, "Showing " + count + " of " + total + " panels");
-        barBottom = pos[1] + 13;
+        barBottom = pos[1] + 13 + 2;
     }
 
     private void newRow(int[] pos) { pos[0] = 4; pos[1] += 14; }
@@ -164,7 +181,7 @@ public class HudEditorScreen extends Screen {
         int x = pos[0], y = pos[1];
         g.fill(x, y, x + w, y + 12, on ? 0xFF4FC3F7 : 0xD0202028);
         g.fill(x, y + 11, x + w, y + 12, on ? 0xFF2A8FC0 : 0xFF444455);
-        g.text(font, text, x + 4, y + 2, on ? 0xFF000000 : 0xFFFFFFFF);
+        g.text(font, text, x + 4, y + 2, on ? 0xFF0D2B45 : 0xFFFFFFFF);
         hits.add(new Hit(x, y, w, 12, action));
         pos[0] += w + 3;
     }

@@ -336,7 +336,7 @@ public final class MinionClient {
         long now = System.currentTimeMillis();
         long left = m.remaining(now);
         lines.add(Component.empty());
-        lines.add(Component.literal("Mod by Vi").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        lines.add(Component.literal("Lodestone").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
         if (m.infinite()) {
             lines.add(Component.literal("Never runs out").withStyle(ChatFormatting.GREEN));
             return;

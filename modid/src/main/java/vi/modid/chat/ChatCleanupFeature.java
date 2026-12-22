@@ -69,7 +69,7 @@ public class ChatCleanupFeature extends Feature {
         try {
             if (!Files.exists(file)) {
                 Files.writeString(file, """
-                        # Mod by Vi - Chat Cleanup: your own phrases.
+                        # Lodestone - Chat Cleanup: your own phrases.
                         # One phrase per line. Any chat line that contains it (capital letters ignored) is hidden.
                         # Lines starting with # are notes. Save the file, then press "Reload" in the menu.
                         # Example (remove the # to use it):

@@ -17,7 +17,7 @@ public final class Panel {
     public static final int WHITE = 0xFFFFFFFF, GRAY = 0xFF9A9A9A, LABEL = 0xFFBBBBBB, ORANGE = 0xFFFFAA00,
             GREEN = 0xFF55FF55, RED = 0xFFFF5555, AQUA = 0xFF55FFFF, BLUE = 0xFF4FC3F7, GOLD = 0xFFFFD54F,
             PURPLE = 0xFFAA55FF, LIME = 0xFF8BC34A;
-    private static final int BG = 0xC0141418, TAG_BG = 0xFF2C2C34, BTN_BG = 0xFF3A3A60, BTN_EDGE = 0xFF7A7AC0,
+    private static final int BG = 0x00000000, TAG_BG = 0xFF2C2C34, BTN_BG = 0xFF3A3A60, BTN_EDGE = 0xFF7A7AC0,
             DIVIDER = 0x50FFFFFF;
     private static final int PAD = 5, GAP = 10, LINE_H = 11, HEADER_H = 18, MAX_COLS = 4;
 

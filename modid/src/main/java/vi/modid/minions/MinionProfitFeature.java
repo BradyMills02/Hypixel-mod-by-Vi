@@ -15,7 +15,7 @@ public class MinionProfitFeature extends Feature {
     /** Set by MinionProfitClient: reloads prices. Declared first so the Refresh button below can use it. */
     public Runnable onRefresh;
 
-    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer", "NPC Sell"), "Instant Sell"));
+    public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer", "NPC Sell"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Choice rate = add(new Setting.Choice("rate", "Show Rate Per", List.of("Day", "Hour"), "Day"));
@@ -44,7 +44,7 @@ public class MinionProfitFeature extends Feature {
     public MinionProfitFeature() {
         super("minion_profit", "Minion Profit Tracker",
                 "Counts what each minion makes between your visits and shows coins per day, per minion and in total.",
-                Category.PRIVATE_ISLAND);
+                Category.PRIVATE_ISLAND, "Minions");
     }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }

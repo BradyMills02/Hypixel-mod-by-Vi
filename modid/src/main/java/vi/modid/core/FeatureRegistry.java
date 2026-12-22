@@ -22,9 +22,16 @@ public final class FeatureRegistry {
         for (Feature f : FEATURES) {
             if (f.category() != category) continue;
             if (sub != null && !sub.equals(f.subcategory())) continue;
+            if (hidden(f)) continue;
             out.add(f);
         }
         return out;
+    }
+
+    /** True if this feature is an unfinished placeholder and the user has asked to hide those. */
+    private static boolean hidden(Feature f) {
+        return f.description().startsWith("(placeholder)")
+                && Features.MISC_SETTINGS != null && Features.MISC_SETTINGS.hideBrokenFeatures.get();
     }
 
     /**
@@ -35,6 +42,7 @@ public final class FeatureRegistry {
         List<Feature> out = new ArrayList<>();
         String[] words = query.toLowerCase(Locale.ROOT).trim().split("\\s+");
         for (Feature f : FEATURES) {
+            if (hidden(f)) continue;
             StringBuilder hay = new StringBuilder();
             hay.append(f.name()).append(' ').append(f.description()).append(' ').append(f.category().displayName());
             if (f.subcategory() != null) hay.append(' ').append(f.subcategory());

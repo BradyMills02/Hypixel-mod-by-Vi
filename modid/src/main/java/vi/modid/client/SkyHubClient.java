@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +42,14 @@ public class SkyHubClient implements ClientModInitializer {
         ShardData.init(configDir);
         ShardOwnership.init(configDir);
         vi.modid.minions.MinionStore.init(configDir);
+        Features.GLACITE_TUNNELS.init(configDir);
+        Features.INFERNO_MINIONS.init(configDir);
+        Features.DUNGEONS_RNG_METER.init(configDir);
+        Features.ATTRIBUTE_SHARD_PROGRESS.init(configDir);
+        vi.modid.lodestone.HypixelLocation.register();
+        vi.modid.lodestone.attributes.AttributeMenuScanner.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
+        vi.modid.lodestone.attributes.AttributeSiphonTracker.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
+        vi.modid.lodestone.attributes.AttributeShardTooltip.register(Features.ATTRIBUTE_SHARD_PROGRESS);
         HudManager.init(Features.MOD_SETTINGS);
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
@@ -97,6 +106,23 @@ public class SkyHubClient implements ClientModInitializer {
             }
         });
 
+        // Bare /lodestone opens the settings menu, same as the keybind -- matches Lodestone's
+        // own root command so the keybind/macro habit carries over (lodestone inferno fuel ...
+        // already has its own subtree registered separately in InfernoMinionsClient; Brigadier
+        // merges both under the same "lodestone" literal).
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess) -> dispatcher.register(
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("lodestone")
+                                .executes(ctx -> {
+                                    Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
+                                    return 1;
+                                })
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
+                                        .executes(ctx -> {
+                                            Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
+                                            return 1;
+                                        }))));
+
         LOGGER.info("SkyHub loaded");
     }
 
@@ -115,6 +141,9 @@ public class SkyHubClient implements ClientModInitializer {
         LeapHelperClient.register(Features.LEAP_HELPER);
         TerminalsClient.register(Features.TERMINALS);
         ChestValueClient.register(Features.CHEST_VALUE);
+        GlaciteTunnelsClient.register(Features.GLACITE_TUNNELS);
+        InfernoMinionsClient.register(Features.INFERNO_MINIONS);
+        DungeonsRngMeterClient.register(Features.DUNGEONS_RNG_METER);
     }
 
     /** Island detection and the shared item feed (sack messages + inventory gains) used by several trackers. */

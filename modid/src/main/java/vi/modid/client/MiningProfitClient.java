@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /** Minecraft-facing glue for the mining profit tracker: chat hook, tick hook, HUD overlay. */
 public final class MiningProfitClient {
-    private static final int BG = 0x90000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
+    private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
             GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070;
 
     private static MiningProfitFeature feature;

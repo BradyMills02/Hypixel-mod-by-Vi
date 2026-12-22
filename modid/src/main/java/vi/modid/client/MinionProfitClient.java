@@ -59,7 +59,7 @@ public final class MinionProfitClient {
                 preview -> panel(preview, false))
                 .interactive()
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
-        HudManager.register(new HudWidget("Inferno Minion Profit", f.infernoX, f.infernoY, f.infernoScale,
+        HudManager.register(new HudWidget("Minion Profit (Inferno)", f.infernoX, f.infernoY, f.infernoScale,
                 () -> f.isEnabled() && f.separateInferno.get() && hasData(true) && (!f.onlyOnIsland.get() || onIsland()),
                 preview -> panel(preview, true))
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
@@ -193,7 +193,7 @@ public final class MinionProfitClient {
 
     /** inferno=true builds the Inferno-only panel; false builds the main panel (everything else). */
     private static HudWidget.Content panel(boolean preview, boolean inferno) {
-        Panel p = inferno ? new Panel("Inferno Minions", RED, infernoIcon()) : new Panel("Minion Profit", GOLD, icon());
+        Panel p = inferno ? new Panel("Minion Profit (Inferno)", RED, infernoIcon()) : new Panel("Minion Profit", GOLD, icon());
         if (preview && inferno) {
             p.tag("820K/day", GOLD, null);
             p.divider();

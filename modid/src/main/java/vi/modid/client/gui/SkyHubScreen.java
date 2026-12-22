@@ -5,6 +5,11 @@ import vi.modid.core.ConfigManager;
 import vi.modid.core.Feature;
 import vi.modid.core.FeatureRegistry;
 import vi.modid.core.Setting;
+import vi.modid.hud.HudEditorScreen;
+import vi.modid.hud.HudManager;
+import vi.modid.hud.HudWidget;
+import vi.modid.hud.ModSettingsFeature;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -57,7 +62,7 @@ public class SkyHubScreen extends Screen {
     }
 
     public SkyHubScreen() {
-        super(Component.literal("Mod by Vi"));
+        super(Component.literal("Lodestone"));
     }
 
     @Override
@@ -82,7 +87,7 @@ public class SkyHubScreen extends Screen {
 
         g.fill(px, py, px + pw, py + ph, BG);
         g.fill(px, py, px + SIDEBAR_W, py + ph, SIDEBAR_BG);
-        text(g, "Mod by Vi", px + 12, py + 10, ACCENT);
+        text(g, "Lodestone", px + 12, py + 10, ACCENT);
 
         drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);
@@ -124,7 +129,8 @@ public class SkyHubScreen extends Screen {
             Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + tabH, () -> select(c, null));
             g.fill(tab.x1, tab.y1, tab.x2, tab.y2, exact ? TAB_SEL : tab.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
             if (parent) g.fill(px + 4, y + 2, px + 6, y + tabH - 2, ACCENT);
-            text(g, c.displayName(), px + 12, y + tabText, parent ? WHITE : GRAY);
+            if (!c.subcategories().isEmpty()) text(g, parent ? "▼" : "▶", px + 12, y + tabText, parent ? WHITE : GRAY);
+            text(g, c.displayName(), px + (c.subcategories().isEmpty() ? 12 : 22), y + tabText, parent ? WHITE : GRAY);
             tabHits.add(tab);
             y += tabH;
 
@@ -175,9 +181,11 @@ public class SkyHubScreen extends Screen {
         boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()) || settingHit);
         boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + CARD_H && my >= areaTop && my < areaBottom;
 
+        // placeholder/not-yet-built features get a dimmer name so they read as unfinished at a glance
+        boolean placeholder = f.description().startsWith("(placeholder)");
         g.fill(x0, y, x1, y + CARD_H, hover ? CARD_HOVER : CARD);
-        text(g, fit(f.name(), x1 - x0 - 80), x0 + 8, y + 5, WHITE);
-        text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, GRAY);
+        text(g, fit(f.name(), x1 - x0 - 80), x0 + 8, y + 5, placeholder ? GRAY : WHITE);
+        text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, placeholder ? OFF : GRAY);
 
         int tx = x1 - 34;
         if (searching()) {
@@ -191,7 +199,7 @@ public class SkyHubScreen extends Screen {
         }
 
         if (hasSettings && !f.isSettingsOnly()) {
-            text(g, open ? "v" : ">", tx - 14, y + 11, GRAY);
+            text(g, open ? "▼" : "▶", tx - 14, y + 11, GRAY);
             hits.add(new Hit(x0, y, tx - 4, y + CARD_H, () -> {
                 if (!expanded.remove(f.id())) expanded.add(f.id());
             }));
@@ -205,17 +213,36 @@ public class SkyHubScreen extends Screen {
                 if (!s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
                 drawSetting(g, s, x0, x1, sy);
                 sy += ROW_H;
+                if (s instanceof Setting.Slider sl) {
+                    HudWidget widget = HudManager.widgetForXSlider(sl);
+                    if (widget != null) {
+                        drawMoveRow(g, widget, x0, x1, sy);
+                        sy += ROW_H;
+                    }
+                }
             }
             h = sy - y;
         }
         return h;
     }
 
+    /** Every tracker panel's X-position slider gets a "Move" button next to it that jumps straight
+     * into the HUD editor with that one panel flashed, instead of only being draggable from Edit HUD. */
+    private void drawMoveRow(GuiGraphicsExtractor g, HudWidget widget, int x0, int x1, int y) {
+        g.fill(x0 + 6, y, x1, y + ROW_H, SUB);
+        text(g, "Position", x0 + 24, y + 6, LIGHT);
+        int w = 90, bx0 = x1 - 10 - w;
+        g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
+        text(g, "Move", bx0 + (w - font.width("Move")) / 2, y + 6, WHITE);
+        hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17,
+                () -> Minecraft.getInstance().setScreenAndShow(new HudEditorScreen(widget))));
+    }
+
     private void drawSetting(GuiGraphicsExtractor g, Setting<?> s, int x0, int x1, int y) {
         if (s instanceof Setting.Group grp) {
             // dropdown header: whole row is clickable, arrow shows open/closed
             g.fill(x0 + 6, y, x1, y + ROW_H, BTN);
-            text(g, (grp.get() ? "v  " : ">  ") + s.name(), x0 + 14, y + 6, WHITE);
+            text(g, (grp.get() ? "▼  " : "▶  ") + s.name(), x0 + 14, y + 6, WHITE);
             hits.add(new Hit(x0 + 6, y, x1, y + ROW_H, grp::toggle));
             return;
         }

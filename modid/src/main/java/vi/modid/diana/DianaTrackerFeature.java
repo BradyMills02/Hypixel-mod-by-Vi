@@ -42,7 +42,7 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Bool crownAsProfit = add(new Setting.Bool("crown_profit", "Count Crown Coins as Profit", true));
     public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 2, 1, 15, 1));
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
-            List.of("Instant Sell", "Sell Offer"), "Instant Sell"));
+            List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     /** Drops you can switch to NPC sell price. Pet items and the Hilt start on. */
     private static final String[][] NPC_DROPS = {
