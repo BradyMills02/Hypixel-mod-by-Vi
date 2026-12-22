@@ -54,9 +54,11 @@ public final class MinionProfitClient {
         // Main panel: drawn on top of the minion menu (interactive = drawn over chest screens), so by default it only
         // shows while a minion's menu is open. Inferno minions get their own panel that can stay up all the time.
         HudManager.register(new HudWidget("Minion Profit", f.x, f.y, f.scale,
-                () -> f.isEnabled() && hasData(false) && (!f.onlyInMenu.get() || MinionClient.minionMenuOpen())
-                        && (!f.onlyOnIsland.get() || onIsland()),
-                preview -> panel(preview, false))
+                () -> f.isEnabled() && (!f.onlyOnIsland.get() || onIsland()) && (MinionClient.minionMenuOpen()
+                        ? f.onlyOpened.get() || hasData(false)
+                        : !f.onlyInMenu.get() && hasData(false)),
+                preview -> !preview && MinionClient.minionMenuOpen() && f.onlyOpened.get()
+                        ? openedPanel() : panel(preview, false))
                 .interactive()
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));
         HudManager.register(new HudWidget("Minion Profit (Inferno)", f.infernoX, f.infernoY, f.infernoScale,
@@ -189,6 +191,34 @@ public final class MinionProfitClient {
     private static ItemStack infernoIcon() {
         if (infernoIcon == null) infernoIcon = new ItemStack(Items.BLAZE_POWDER);
         return infernoIcon;
+    }
+
+    /** The panel while a minion's menu is open: just that minion, its coins, rate and every drop it made. */
+    private static HudWidget.Content openedPanel() {
+        Panel p = new Panel("Minion Profit", GOLD, icon());
+        String key = MinionClient.openMinionKey();
+        Minion m = key == null ? null : MinionStore.get(key);
+        if (m == null || m.lastStorage == null) {
+            p.note(key == null ? "Look at the minion, then open it" : "First look: counting starts next visit", GRAY);
+            return p.build();
+        }
+        double v = value(m);
+        long w = m.watchedMs();
+        boolean rated = w >= MIN_WATCH;
+        if (rated) p.tag(perPeriod(v, w), GOLD, null);
+        if (!ItemPricer.pricesLoaded()) p.note("Prices: " + ItemPricer.priceStatus(), GRAY);
+        p.divider();
+        p.row(new int[]{groupColor(skill(m.name)), WHITE, WHITE, rated ? GREEN : GRAY},
+                m.shortName(), "", Text.coins(v), perPeriod(v, w));
+        if (m.produced.isEmpty()) {
+            p.note("  Nothing new since your last look", GRAY);
+        } else {
+            p.row(new int[]{GRAY}, "  Drops");
+            m.produced.entrySet().stream()
+                    .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue(), each(x.getKey()) * x.getValue()))
+                    .forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(), w > 0 ? (double) e.getValue() / w : 0, rated));
+        }
+        return p.build();
     }
 
     /** inferno=true builds the Inferno-only panel; false builds the main panel (everything else). */

@@ -24,6 +24,7 @@ public class MinionProfitFeature extends Feature {
     public final Setting.Slider topItems = add(new Setting.Slider("top_items", "Drops Listed (per group)", 5, 0, 25, 1));
     public final Setting.Bool perMinionDrops = add(new Setting.Bool("per_minion_drops", "List Drops Under Each Minion", false));
     public final Setting.Bool onlyInMenu = add(new Setting.Bool("only_in_menu", "Only Show While A Minion Menu Is Open", true));
+    public final Setting.Bool onlyOpened = add(new Setting.Bool("only_opened", "In A Minion Menu, Show Only That Minion", true));
     public final Setting.Bool separateInferno = add(new Setting.Bool("separate_inferno", "Inferno Minions On Their Own Panel (always shown)", true));
     public final Setting.Bool onlyOnIsland = add(new Setting.Bool("only_island", "Only Show Panel On Private Island", true));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", () -> {
