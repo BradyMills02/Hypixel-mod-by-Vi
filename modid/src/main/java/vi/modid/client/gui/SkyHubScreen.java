@@ -91,25 +91,16 @@ public class SkyHubScreen extends Screen {
 
         drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);
-        drawSearch(g, px, py, pw);
+        drawSearch(g, px, py, pw, mx, my);
     }
 
     private boolean searching() { return !query.isBlank(); }
 
     /** Search box in the top-right corner. Click it (or just start typing) to search every tab. */
-    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw) {
-        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 6, y1 = py + 19;
+    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw, int mx, int my) {
+        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 5, y1 = py + 20;
         searchHit = new Hit(x0, y0, x1, y1, () -> searchFocused = true);
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, searchFocused ? ACCENT : DIVIDER);
-        g.fill(x0, y0, x1, y1, SUB);
-        boolean blink = searchFocused && (System.currentTimeMillis() / 500) % 2 == 0;
-        if (query.isEmpty() && !searchFocused) {
-            text(g, "Search settings...", x0 + 4, y0 + 3, OFF);
-        } else {
-            String shown = query;
-            while (!shown.isEmpty() && font.width(shown + "_") > w - 8) shown = shown.substring(1);
-            text(g, shown + (blink ? "_" : ""), x0 + 4, y0 + 3, WHITE);
-        }
+        TextBox.draw(g, font, x0, y0, x1, y1, query, "Search settings...", searchFocused, mx, my);
     }
 
     private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py, int ph) {
@@ -168,8 +159,16 @@ public class SkyHubScreen extends Screen {
             text(g, searching() ? "Nothing matches \"" + query.trim() + "\"." : "No features here yet.", x0, y + 4, GRAY);
             y += 16;
         }
-        for (Feature f : list) {
-            y += drawFeature(g, f, x0, x1, y, mx, my) + 4;
+        for (MenuLayout.Section section : MenuLayout.sections(list, searching() ? null : selCategory)) {
+            if (!section.title().isEmpty()) {
+                if (y > origin) y += 4;
+                text(g, section.title(), x0 + 1, y + 1, GRAY);
+                g.fill(x0 + font.width(section.title()) + 7, y + 5, x1, y + 6, DIVIDER);
+                y += 13;
+            }
+            for (Feature f : section.features()) {
+                y += drawFeature(g, f, x0, x1, y, mx, my) + 4;
+            }
         }
         g.disableScissor();
         contentHeight = y - origin;

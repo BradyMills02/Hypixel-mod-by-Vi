@@ -5,12 +5,18 @@ import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ResolvableProfile;
 import vi.modid.diana.SkyBlockItems;
 import vi.modid.hunting.ShardData;
@@ -21,6 +27,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Display names and icons for Bazaar product ids, from Hypixel's item list with fallbacks. Game thread only. */
 public final class BazaarItems {
@@ -60,8 +68,17 @@ public final class BazaarItems {
             "SAND", new String[]{"sand", "red_sand"},
             "SKULL_ITEM", new String[]{"skeleton_skull", "wither_skeleton_skull", "zombie_head", "player_head", "creeper_head"});
 
+    /** Essences are not in Hypixel's item list, so each one gets a vanilla stand-in until a real one is seen. */
+    private static final Map<String, String> ESSENCES = Map.of(
+            "WITHER", "wither_skeleton_skull", "UNDEAD", "rotten_flesh", "DRAGON", "dragon_breath",
+            "GOLD", "gold_nugget", "DIAMOND", "diamond", "ICE", "ice", "SPIDER", "spider_eye",
+            "CRIMSON", "blaze_powder", "FOREST", "oak_sapling");
+
+    private static final Pattern ENCHANT = Pattern.compile("^ENCHANTMENT_(.+)_(\\d{1,3})$");
+
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
     private static boolean stacksHaveItemList;
+    private static Object modelsSeen; // changes when resource packs reload
 
     private BazaarItems() {}
 
@@ -81,6 +98,11 @@ public final class BazaarItems {
             stacksHaveItemList = loaded;
             STACKS.clear(); // rebuild the stand-ins now that materials and skins are known
         }
+        Object models = Minecraft.getInstance().getModelManager().getItemModel(Identifier.withDefaultNamespace("stone"));
+        if (models != modelsSeen) {
+            modelsSeen = models;
+            STACKS.clear(); // a pack was added or removed (Hypixel's loads on join)
+        }
         ItemStack cached = STACKS.get(id);
         if (cached != null) return cached;
         try {
@@ -92,24 +114,78 @@ public final class BazaarItems {
         }
     }
 
+    /** Drop one cached icon, because a real copy of the item has just been seen. */
+    static void forget(String id) { STACKS.remove(id); }
+
     private static ItemStack build(String id) {
-        if (id.startsWith("ENCHANTMENT_")) return new ItemStack(Items.ENCHANTED_BOOK);
-        SkyBlockItems.Info info = ItemPricer.items().byId(id);
-        if (info == null) return new ItemStack(fallback(id));
-        ItemStack stack = new ItemStack(item(info.material(), info.durability()));
-        if (stack.getItem() == Items.PLAYER_HEAD && info.skin() != null) {
-            Multimap<String, Property> props = LinkedHashMultimap.create();
-            props.put("textures", new Property("textures", info.skin()));
-            UUID uuid = UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
-            stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(uuid, "", new PropertyMap(props))));
+        // a real copy the player has seen carries exactly what texture packs look at
+        ItemStack seen = SeenItems.get(id);
+        if (seen != null) {
+            Identifier model = seen.get(DataComponents.ITEM_MODEL);
+            if (model != null && hasModel(model)) {
+                seen.set(DataComponents.CUSTOM_NAME, Component.literal(name(id)));
+                return seen;
+            }
         }
-        if (id.startsWith("ENCHANTED_")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        SkyBlockItems.Info info = ItemPricer.items().byId(id);
+        ItemStack stack;
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", id);
+        Matcher enchant = ENCHANT.matcher(id);
+        if (enchant.matches()) {
+            stack = new ItemStack(Items.ENCHANTED_BOOK);
+            tag.putString("id", "ENCHANTED_BOOK");
+            CompoundTag levels = new CompoundTag();
+            levels.putInt(enchant.group(1).toLowerCase(Locale.ROOT), Integer.parseInt(enchant.group(2)));
+            tag.put("enchantments", levels);
+        } else if (info == null) {
+            stack = new ItemStack(fallback(id));
+        } else {
+            stack = new ItemStack(item(info.material(), info.durability()));
+            if (stack.getItem() == Items.PLAYER_HEAD && info.skin() != null) {
+                Multimap<String, Property> props = LinkedHashMultimap.create();
+                props.put("textures", new Property("textures", info.skin()));
+                UUID uuid = UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
+                stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(uuid, "", new PropertyMap(props))));
+            }
+            if (info.color() >= 0) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(info.color()));
+            if (info.glowing() || id.startsWith("ENCHANTED_")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            // Hypixel's own pack (and packs over it) pick the texture by this; skip it while the model is not loaded
+            Identifier model = info.itemModel().isEmpty() ? null : Identifier.tryParse(info.itemModel());
+            if (model != null && hasModel(model)) stack.set(DataComponents.ITEM_MODEL, model);
+            else if (stack.getItem() == Items.PAPER) stack = retype(stack, paperStandIn(id));
+        }
+        // other packs (and mods such as Firmament) pick by the SkyBlock id or the name
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name(id)));
         return stack;
+    }
+
+    private static boolean hasModel(Identifier model) {
+        ModelManager models = Minecraft.getInstance().getModelManager();
+        // unknown ids all return the same "missing" model
+        return models.getItemModel(model) != models.getItemModel(Identifier.fromNamespaceAndPath("modbyvi", "no_such_model"));
+    }
+
+    private static ItemStack retype(ItemStack from, Item to) {
+        if (to == Items.PAPER) return from;
+        ItemStack stack = new ItemStack(to);
+        if (from.has(DataComponents.ENCHANTMENT_GLINT_OVERRIDE)) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return stack;
+    }
+
+    private static Item paperStandIn(String id) {
+        if (id.endsWith("_GEM")) return Items.AMETHYST_SHARD;
+        if (id.endsWith("_CRYSTAL")) return Items.AMETHYST_CLUSTER;
+        return Items.PAPER;
     }
 
     private static Item fallback(String id) {
         if (id.startsWith("SHARD_")) return Items.PRISMARINE_SHARD;
-        if (id.startsWith("ESSENCE_")) return Items.NETHER_STAR;
+        if (id.startsWith("ESSENCE_")) {
+            Identifier key = Identifier.tryParse("minecraft:" + ESSENCES.getOrDefault(id.substring(8), "nether_star"));
+            return key == null ? Items.NETHER_STAR : BuiltInRegistries.ITEM.getValue(key);
+        }
         int colon = id.indexOf(':');
         String material = colon < 0 ? id : id.substring(0, colon);
         int data = 0;

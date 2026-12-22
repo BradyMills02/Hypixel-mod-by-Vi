@@ -28,6 +28,7 @@ public final class BazaarAlertClient {
     public static void register(BazaarAlertFeature f, Path configDir) {
         feature = f;
         AlertStore.init(configDir);
+        vi.modid.bazaar.SeenItems.register(configDir);
         ClientTickEvents.END_CLIENT_TICK.register(BazaarAlertClient::tick);
     }
 

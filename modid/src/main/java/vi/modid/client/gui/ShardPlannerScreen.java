@@ -57,6 +57,8 @@ public class ShardPlannerScreen extends Screen {
     private final List<Button> buttons = new ArrayList<>();
     private final List<Row> rowHits = new ArrayList<>();
     private int scroll, contentHeight, viewHeight, top, bottom;
+    private boolean typing;
+    private int boxX1, boxY1, boxX2, boxY2;
 
     private record Button(int x1, int y1, int x2, int y2, Runnable action) {
         boolean contains(double x, double y) { return x >= x1 && x < x2 && y >= y1 && y < y2; }
@@ -130,9 +132,11 @@ public class ShardPlannerScreen extends Screen {
 
         // second bar: search + filters
         int sy = py + 30;
-        String shown = search.isEmpty() ? "type to search..." : search + "_";
-        g.fill(px + 8, sy, px + 170, sy + 14, ROW_BG);
-        g.text(font, shown, px + 12, sy + 3, search.isEmpty() ? GRAY : WHITE);
+        boxX1 = px + 8;
+        boxY1 = sy - 1;
+        boxX2 = px + 170;
+        boxY2 = sy + 14;
+        TextBox.draw(g, font, boxX1, boxY1, boxX2, boxY2, search, "type to search...", typing, mx, my);
         int fx = px + pw - 8;
         if (tab == Tab.MAX_NEXT) {
             fx = button(g, mx, my, fx, sy - 1, toNextLevel ? "Sort: Next Level" : "Sort: To Max",
@@ -365,6 +369,8 @@ public class ShardPlannerScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
+            typing = event.x() >= boxX1 && event.x() < boxX2 && event.y() >= boxY1 && event.y() < boxY2;
+            if (typing) return true;
             for (Button b : buttons) {
                 if (b.contains(event.x(), event.y())) { b.action().run(); return true; }
             }
@@ -384,6 +390,7 @@ public class ShardPlannerScreen extends Screen {
     public boolean charTyped(CharacterEvent event) {
         if (event.isAllowedChatCharacter() && search.length() < 30) {
             search += event.codepointAsString();
+            typing = true;
             scroll = 0;
             return true;
         }
@@ -394,6 +401,7 @@ public class ShardPlannerScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == 259 && !search.isEmpty()) { // backspace
             search = search.substring(0, search.length() - 1);
+            typing = true;
             scroll = 0;
             return true;
         }

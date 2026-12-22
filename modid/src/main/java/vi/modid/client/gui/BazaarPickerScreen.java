@@ -44,6 +44,8 @@ public class BazaarPickerScreen extends Screen {
     private int scroll, maxScroll;
     private int gridX, gridY, gridH, cols, barX;
     private boolean draggingBar;
+    private boolean typing = true; // is the box on the current step focused
+    private int boxX1, boxY1, boxX2, boxY2;
 
     // price step
     private Entry picked;
@@ -109,13 +111,7 @@ public class BazaarPickerScreen extends Screen {
         g.fill(px, py, px + pw, py + ph, BG);
 
         // search field across the top
-        g.fill(px + 7, py + 7, px + pw - 7, py + 25, ACCENT);
-        g.fill(px + 8, py + 8, px + pw - 8, py + 24, FIELD);
-        String text = query;
-        while (!text.isEmpty() && font.width(text + "_") > pw - 28) text = text.substring(1);
-        boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-        if (query.isEmpty()) g.text(font, "Search...", px + 13, py + 12, GRAY);
-        else g.text(font, text + (blink ? "_" : ""), px + 13, py + 12, WHITE);
+        box(g, mx, my, px + 7, py + 7, px + pw - 7, py + 25, query, "Search...");
 
         gridX = px + 8;
         gridY = py + 29;
@@ -183,11 +179,7 @@ public class BazaarPickerScreen extends Screen {
         g.text(font, "Instant-buy now: " + AlertLogic.formatPrice(bz.price(picked.id(), true)), px + 10, py + 33, GRAY);
         g.text(font, "Instant-sell now: " + AlertLogic.formatPrice(bz.price(picked.id(), false)), px + 10, py + 45, GRAY);
 
-        g.fill(px + 9, py + 58, px + pw - 9, py + 76, ACCENT);
-        g.fill(px + 10, py + 59, px + pw - 10, py + 75, FIELD);
-        boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-        if (price.isEmpty()) g.text(font, "Price, for example 1500, 1.5k, 2m", px + 14, py + 63, GRAY);
-        else g.text(font, price + (blink ? "_" : ""), px + 14, py + 63, WHITE);
+        box(g, mx, my, px + 9, py + 58, px + pw - 9, py + 76, price, "Price, for example 1500, 1.5k, 2m");
 
         row(g, mx, my, px, py + 82, pw, "Watch", watchInstantBuy ? "Instant-buy" : "Instant-sell",
                 () -> watchInstantBuy = !watchInstantBuy);
@@ -202,6 +194,15 @@ public class BazaarPickerScreen extends Screen {
 
         button(g, mx, my, px + 10, py + ph - 24, 80, "Back", this::back);
         button(g, mx, my, px + pw - 90, py + ph - 24, 80, "Save", this::save);
+    }
+
+    private void box(GuiGraphicsExtractor g, int mx, int my, int x1, int y1, int x2, int y2, String text,
+                     String placeholder) {
+        boxX1 = x1;
+        boxY1 = y1;
+        boxX2 = x2;
+        boxY2 = y2;
+        TextBox.draw(g, font, x1, y1, x2, y2, text, placeholder, typing, mx, my);
     }
 
     private void row(GuiGraphicsExtractor g, int mx, int my, int px, int y, int pw, String label, String value,
@@ -240,11 +241,13 @@ public class BazaarPickerScreen extends Screen {
         error = "";
         above = null;
         watchInstantBuy = true;
+        typing = true;
     }
 
     private void back() {
         picked = null;
         error = "";
+        typing = true;
     }
 
     private void save() {
@@ -268,6 +271,8 @@ public class BazaarPickerScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
             double mx = event.x(), my = event.y();
+            typing = mx >= boxX1 && mx < boxX2 && my >= boxY1 && my < boxY2;
+            if (typing) return true;
             for (Button b : buttons) {
                 if (b.contains(mx, my)) { b.action().run(); return true; }
             }
@@ -314,6 +319,7 @@ public class BazaarPickerScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         if (key == KEY_BACKSPACE) {
+            typing = true;
             if (picked == null) {
                 if (!query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; filter(); }
             } else if (!price.isEmpty()) {
@@ -334,6 +340,7 @@ public class BazaarPickerScreen extends Screen {
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
         String c = new String(Character.toChars(cp));
+        typing = true;
         if (picked == null) {
             if (query.length() < 40) { query += c; scroll = 0; filter(); }
         } else if (price.length() < 18) {

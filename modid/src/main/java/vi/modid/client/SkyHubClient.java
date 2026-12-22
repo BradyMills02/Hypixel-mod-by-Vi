@@ -95,6 +95,7 @@ public class SkyHubClient implements ClientModInitializer {
         Features.QUIVER_WARNING.install();
         registerDungeons();
         vi.modid.whatsnew.WhatsNew.register(configDir);
+        vi.modid.core.SettingsTidy.apply(); // after every feature has added its settings
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
