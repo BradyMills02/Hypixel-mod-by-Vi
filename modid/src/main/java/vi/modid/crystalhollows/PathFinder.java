@@ -15,7 +15,7 @@ import java.util.PriorityQueue;
 
 /**
  * A* over the blocks the client has loaded: walk, step or jump up one block, or drop down. It never mines, so
- * solid rock is a wall. Runs a few thousand nodes per tick on the game thread. When the goal is out of reach
+ * solid rock is a wall. Runs for a few milliseconds per tick on the game thread. When the goal is out of reach
  * (unloaded or walled off) the result is the way to the reachable spot closest to it.
  */
 final class PathFinder {
@@ -45,9 +45,10 @@ final class PathFinder {
         best.put(start, 0.0);
     }
 
-    /** Searches up to budget more nodes; returns null while still working. */
-    Result step(int budget) {
-        for (int n = 0; n < budget; n++) {
+    /** Searches for up to this long; returns null while still working. */
+    Result step(long nanos) {
+        long stop = System.nanoTime() + nanos;
+        for (int n = 0; n == 0 || n % 64 != 0 || System.nanoTime() < stop; n++) {
             Node node = open.poll();
             if (node == null || searched >= MAX_NODES) return result(closest, false);
             if (node.cost > best.get(node.pos)) continue;

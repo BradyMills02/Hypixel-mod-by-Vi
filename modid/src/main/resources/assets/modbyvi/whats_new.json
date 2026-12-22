@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-22-follow",
+    "title": "Route line is easier to follow",
+    "lines": [
+      "The line updates much faster when you leave it.",
+      "Only your next stop is shown. Turn on Also Show Later Stops to see the rest.",
+      "Bigger arrows, and it no longer jumps between two destinations."
+    ]
+  },
+  {
     "id": "2026-12-22-waypointer",
     "title": "Waypointer locations and a better line",
     "lines": [

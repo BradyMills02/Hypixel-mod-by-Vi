@@ -43,7 +43,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         STOPS.put("Khazad-dûm", "Topaz");
     }
     private static final double DRAW_RANGE = 32;
-    private static final int PATH_BUDGET = 1500, REPATH_TICKS = 100;
+    private static final long PATH_NANOS = 6_000_000; // search time allowed per tick
+    private static final int OFF_PATH_TICKS = 6, SHORT_PATH_TICKS = 30;
 
     private final CrystalHollowsState state;
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups, King Yolkar
@@ -71,6 +72,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider hintY = add(new Setting.Slider("hint_y", "Warp Hint Y (%)", 20, 0, 100, 1));
     public final Setting.Slider hintScale = add(new Setting.Slider("hint_scale", "Warp Hint Size", 1.2, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
+    public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
     public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
@@ -171,7 +173,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             return;
         }
         if (!inHollows) { dropPath(); return; }
-        if (ticks % 20 == 0) {
+        if (ticks % 10 == 0) {
             learn(mc);
             replan(mc);
         }
@@ -233,7 +235,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         Map<String, Vec3> found = state.crystalPositions();
         todo.keySet().removeIf(name -> found.containsKey(STOPS.get(name)) || (name.equals(KING) && kingDone));
         stops = todo;
-        plan = RoutePlanner.plan(mc.player.position(), NUCLEUS, todo, nucleus.get());
+        String current = plan.order().isEmpty() ? null : plan.order().get(0);
+        plan = keep(current, RoutePlanner.plan(mc.player.position(), NUCLEUS, todo, nucleus.get()),
+                mc.player.position());
         if (plan.order().isEmpty() && nucleus.get() && !found.isEmpty()) { // nothing left but to go back
             stops = new LinkedHashMap<>(Map.of("Crystal Nucleus", NUCLEUS));
             plan = new RoutePlanner.Plan(List.of("Crystal Nucleus"), 0,
@@ -247,18 +251,33 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         }
     }
 
+    /** Stops the line jumping between two similar destinations as you walk: switch only if clearly closer. */
+    private RoutePlanner.Plan keep(String current, RoutePlanner.Plan next, Vec3 from) {
+        if (current == null || !next.order().contains(current) || next.order().get(0).equals(current)) return next;
+        if (current.equals(RoutePlanner.QUEEN) && next.order().contains(KING)) return next;
+        if (from.distanceTo(stops.get(next.order().get(0))) < 0.7 * from.distanceTo(stops.get(current))) return next;
+        List<String> order = new ArrayList<>(next.order());
+        order.remove(current);
+        order.add(0, current);
+        return new RoutePlanner.Plan(order, next.length(), RoutePlanner.warpShorter(from, NUCLEUS, stops.get(current)));
+    }
+
     /** Keeps a walkable path to the target, searching a little each tick. */
     private void follow(Minecraft mc, String target, Vec3 goal) {
         Vec3 p = mc.player.position();
         boolean changed = !target.equals(pathTarget) || pathGoal == null || pathGoal.distanceTo(goal) > 4;
-        if (changed) { path = null; search = null; } // drop a search aimed at the old target
-        if (search == null && (changed || path == null || pathAge > REPATH_TICKS && strayed(p))) {
+        // a new destination clears the line; a destination that only shifted keeps it up while searching again
+        if (!target.equals(pathTarget)) path = null;
+        if (changed) search = null;
+        boolean stale = path == null || pathAge > OFF_PATH_TICKS && strayed(p)
+                || pathAge > SHORT_PATH_TICKS && !path.reachedGoal();
+        if (search == null && (changed || stale)) {
             pathTarget = target;
             pathGoal = goal;
             search = new PathFinder(mc.level, mc.player.blockPosition(), BlockPos.containing(goal));
         }
         if (search == null) return;
-        PathFinder.Result r = search.step(PATH_BUDGET);
+        PathFinder.Result r = search.step(PATH_NANOS);
         if (r == null) return;
         search = null;
         path = r;
@@ -267,11 +286,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
                 + (r.reachedGoal() ? ", reached" : ", stops short (walls or unloaded)"));
     }
 
-    /** True when the player has left the drawn path, or has reached the end of a path that stopped short. */
+    /** True when the player has left the drawn path. */
     private boolean strayed(Vec3 p) {
         if (path == null || path.points().isEmpty()) return true;
-        if (!path.reachedGoal() && p.distanceTo(path.points().get(path.points().size() - 1)) < 8) return true;
-        for (Vec3 point : path.points()) if (point.distanceToSqr(p) < 36) return false;
+        for (Vec3 point : path.points()) if (point.distanceToSqr(p) < 9) return false;
         return true;
     }
 
@@ -320,15 +338,19 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         }
         if (test) return;
 
-        List<Vec3> later = new ArrayList<>();
-        for (String name : plan.order()) later.add(stops.get(name));
-        if (!walkable.get() && !later.isEmpty()) later.add(0, f.cameraPos().add(0, -1.2, 0));
-        if (nucleus.get() && !later.isEmpty()) later.add(NUCLEUS);
-        for (int i = 0; i + 1 < later.size(); i++) drawLine(f, later.get(i), later.get(i + 1), LATER, Math.max(1, w - 2));
+        List<String> shown = later.get() || plan.order().isEmpty() ? plan.order() : plan.order().subList(0, 1);
+        List<Vec3> straight = new ArrayList<>();
+        for (String name : shown) straight.add(stops.get(name));
+        // with no walkable line (switched off, warping, or still searching) point straight at the next stop
+        if (!straight.isEmpty() && (!walkable.get() || path == null)) straight.add(0, f.cameraPos().add(0, -1.2, 0));
+        if (later.get() && nucleus.get() && !straight.isEmpty()) straight.add(NUCLEUS);
+        for (int i = 0; i + 1 < straight.size(); i++) {
+            drawLine(f, straight.get(i), straight.get(i + 1), LATER, Math.max(1, w - 2));
+        }
 
         if (!markers.get()) return;
         int order = 1;
-        for (String name : plan.order()) {
+        for (String name : shown) {
             Vec3 p = stops.get(name);
             String note = name.equals(RoutePlanner.QUEEN) && !kingDone ? " (King Yolkar first)" : "";
             label(f, order++ + ". " + name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note,
@@ -359,13 +381,13 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         for (int i = 1; i < pts.size(); i++) {
             Vec3 a = pts.get(i - 1), b = pts.get(i);
             walked += a.distanceTo(b);
-            if (walked < 4 || b.distanceTo(cam) > 48) continue;
+            if (walked < 3 || b.distanceTo(cam) > 48) continue;
             walked = 0;
             Vec3 dir = new Vec3(b.x - a.x, 0, b.z - a.z);
             if (dir.lengthSqr() < 1e-6) continue;
             dir = dir.normalize();
-            Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(0.4), back = b.subtract(dir.scale(0.5));
-            f.line(List.of(back.add(side), b, back.subtract(side)), ARROW, Math.max(2, width / 2));
+            Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(0.6), back = b.subtract(dir.scale(0.8));
+            f.line(List.of(back.add(side), b, back.subtract(side)), ARROW, Math.max(3, width * 0.75f));
         }
     }
 
