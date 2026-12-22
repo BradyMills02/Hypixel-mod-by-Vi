@@ -7,10 +7,10 @@ import vi.modid.core.Setting;
 
 import java.util.List;
 
-/** Hunting > Shard Planner: which attribute to max next, and the cheapest fusion route for any shard. */
+/** Hunting > Shard Planner: which attribute shards to get first, and the cheapest fusion route for any shard. */
 public class ShardPlannerFeature extends Feature {
-    public final Setting.Action open = add(new Setting.Action("open", "Shard Planner (Max Next / Fusion Only)", "Open",
-            () -> vi.modid.client.gui.ShardPlannerScreen.open(this)));
+    public final Setting.Action open = add(new Setting.Action("open", "Shard Planner", "Open",
+            () -> vi.modid.client.gui.ShardBrowserScreen.open(this)));
     public final Setting.Choice planBy = add(new Setting.Choice("plan_by", "Plan By",
             List.of("Coins", "Hunting Time"), "Coins"));
     public final Setting.Choice buyPrice = add(new Setting.Choice("buy_price", "Bazaar Price",
@@ -29,7 +29,7 @@ public class ShardPlannerFeature extends Feature {
 
     public ShardPlannerFeature() {
         super("shard_planner", "Shard Planner",
-                "Cheapest / fastest attribute to max next, and fusion routes for fusion-only shards.", Category.HUNTING);
+                "Which attribute shards to get first for each goal, plus fusion routes.", Category.HUNTING);
         settingsOnly();
     }
 

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import vi.modid.client.gui.Rounded;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,9 +41,9 @@ class WhatsNewScreen extends Screen {
 
         int pw = Math.min(width - 20, 380), ph = Math.min(height - 20, 270);
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        rounded(g, px - 1, py - 1, pw + 2, ph + 2, 17, DIVIDER); // thin edge
-        rounded(g, px, py, pw, ph, 16, BG);
-        rounded(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 12, HEADER_BG);
+        Rounded.fill(g, px - 1, py - 1, pw + 2, ph + 2, 17, DIVIDER); // thin edge
+        Rounded.fill(g, px, py, pw, ph, 16, BG);
+        Rounded.fill(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 12, HEADER_BG);
         String latest = "v" + entries.get(0).version();
         g.text(font, "What's New", px + 18, py + 13, ACCENT);
         g.text(font, latest, px + pw - 18 - font.width(latest), py + 13, ACCENT);
@@ -77,8 +78,8 @@ class WhatsNewScreen extends Screen {
             if (block.heading() != null) {
                 g.text(font, block.heading(), px + 16, y + 3, ACCENT);
             } else {
-                rounded(g, px + 10, y, pw - 26, block.height() - 3, 7, CARD);
-                rounded(g, px + 18, y + 3 + (rowH - 4) / 2, 3, 3, 2, ACCENT);
+                Rounded.fill(g, px + 10, y, pw - 26, block.height() - 3, 7, CARD);
+                Rounded.fill(g, px + 18, y + 3 + (rowH - 4) / 2, 3, 3, 2, ACCENT);
                 int ty = y + 3;
                 for (FormattedCharSequence row : block.rows()) {
                     g.pose().pushMatrix();
@@ -96,8 +97,8 @@ class WhatsNewScreen extends Screen {
         if (maxScroll > 0) { // scrollbar, only when there is more to read
             int track = bottom - top, thumb = Math.max(14, track * track / total);
             int ty = top + (track - thumb) * scroll / maxScroll;
-            rounded(g, px + pw - 11, top, 4, track, 2, DIVIDER);
-            rounded(g, px + pw - 11, ty, 4, thumb, 2, ACCENT);
+            Rounded.fill(g, px + pw - 11, top, 4, track, 2, DIVIDER);
+            Rounded.fill(g, px + pw - 11, ty, 4, thumb, 2, ACCENT);
         }
 
         btnW = Math.min(BTN_W, (pw - 30) / 2);
@@ -109,34 +110,8 @@ class WhatsNewScreen extends Screen {
 
     private void button(GuiGraphicsExtractor g, String text, int x, int mx, int my) {
         boolean hover = mx >= x && mx < x + btnW && my >= btnY && my < btnY + BTN_H;
-        rounded(g, x, btnY, btnW, BTN_H, BTN_H / 2, hover ? BTN_HOVER : BTN);
+        Rounded.fill(g, x, btnY, btnW, BTN_H, BTN_H / 2, hover ? BTN_HOVER : BTN);
         g.text(font, text, x + (btnW - font.width(text)) / 2, btnY + 7, WHITE);
-    }
-
-    /**
-     * A rounded rectangle drawn in real screen pixels, not the chunky GUI ones, with softened edge pixels so the
-     * curve has no visible steps.
-     */
-    private void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
-        int s = Math.max(1, (int) minecraft.getWindow().getGuiScale());
-        int left = x * s, top = y * s, pw = w * s, ph = h * s;
-        int r = Math.min(radius * s, Math.min(pw, ph) / 2);
-        g.pose().pushMatrix();
-        g.pose().scale(1f / s, 1f / s);
-        g.fill(left, top + r, left + pw, top + ph - r, color);
-        for (int row = 0; row < r; row++) {
-            double dy = r - row - 0.5, inset = r - Math.sqrt(r * r - dy * dy);
-            int whole = (int) Math.ceil(inset);
-            int edge = (int) Math.round((whole - inset) * (color >>> 24)) << 24 | color & 0xFFFFFF;
-            for (int line : new int[] {top + row, top + ph - 1 - row}) {
-                g.fill(left + whole, line, left + pw - whole, line + 1, color);
-                if (whole > 0) {
-                    g.fill(left + whole - 1, line, left + whole, line + 1, edge);
-                    g.fill(left + pw - whole, line, left + pw - whole + 1, line + 1, edge);
-                }
-            }
-        }
-        g.pose().popMatrix();
     }
 
     @Override
