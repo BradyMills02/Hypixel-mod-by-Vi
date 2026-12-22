@@ -163,25 +163,45 @@ final class Ranking {
         return rows;
     }
 
+    /** Short enough for one column: "+22.5% melee damage (4.5% dmg)", "+5 Strength, Foraging Islands". */
     private static String gainText(Scored s, Goal goal) {
         if (s.maxed()) return "Maxed";
         Item i = s.item();
         ShardEffect info = i.info();
-        boolean number = !EffectRules.numbers(info.text()).isEmpty();
-        String text = number ? EffectRules.scale(info.text(), s.levels() * i.ratio()) : info.text();
-        text = text.replaceFirst("^Grants (a )?", "").replaceFirst("\\.$", "");
-        if (text.isEmpty()) return "Unknown effect";
-
-        boolean damage = goal == Goal.DAMAGE || goal == null && info.goals().contains(Goal.DAMAGE);
-        double factor = 1;
+        if (info.echo() != null) {
+            return "Boosts your " + info.echo().family() + " shards" + (s.score() <= 0 ? " (none yet)" : "");
+        }
+        ShardEffect.Effect shown = null;
         for (ShardEffect.Effect e : info.effects()) {
-            if (goal == null || e.goals().contains(goal)) factor = Math.min(factor, e.factor());
+            if (goal == null || e.goals().contains(goal)) {
+                shown = e;
+                break;
+            }
         }
-        if (info.echo() != null && s.score() <= 0) return text + " (none of those levelled yet)";
-        if (damage) {
-            String about = s.score() < 0.01 ? "under 0.01" : "about " + String.format(Locale.ROOT, "%.2f", s.score());
-            return text + " (" + about + "% damage" + (factor < 1 ? ", not always active" : "") + ")";
+        boolean damage = goal == Goal.DAMAGE || goal == null && info.goals().contains(Goal.DAMAGE);
+        String text;
+        if (shown == null || shown.stat() == null || shown.stat().isEmpty() || shown.value() == 0) {
+            boolean number = !EffectRules.numbers(info.text()).isEmpty();
+            text = number ? EffectRules.scale(info.text(), s.levels() * i.ratio()) : info.text();
+            text = text.replaceFirst("^Grants (a )?", "").replaceFirst("\\.$", "");
+            return text.isEmpty() ? "Unknown effect" : text;
         }
-        return factor < 1 ? text + " (counted at " + Math.round(factor * 100) + "%)" : text;
+        String amount = "+" + plain(shown.value() * s.levels() * i.ratio()) + ("%".equals(shown.unit()) ? "%" : "");
+        String where = shown.condition() == null ? "" : shown.condition();
+        if (shown.stat().equals("Damage") && (where.equals("melee") || where.equals("ranged"))) {
+            text = amount + " " + where + " damage";
+        } else if (shown.stat().equals("Damage") && where.startsWith("vs ")) {
+            text = amount + " damage " + where.replaceFirst(" mobs$", "");
+        } else {
+            text = amount + " " + shown.stat() + (where.isEmpty() ? "" : ", " + where.replaceFirst("^(in|while on) ", ""));
+        }
+        if (damage && s.score() >= 0.01) text += " (" + plain(s.score()) + "% dmg)";
+        return text;
+    }
+
+    /** 22.5, 9, 1.47: no trailing zeros. */
+    private static String plain(double v) {
+        return new java.math.BigDecimal(String.format(Locale.ROOT, v < 10 ? "%.2f" : "%.1f", v))
+                .stripTrailingZeros().toPlainString();
     }
 }
