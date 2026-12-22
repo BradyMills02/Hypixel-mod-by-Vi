@@ -3,6 +3,7 @@ package vi.modid.crystalhollows;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import vi.modid.client.SkyHubClient;
 import vi.modid.core.Features;
+import vi.modid.skyblock.Text;
 
 import java.util.Locale;
 
@@ -14,19 +15,21 @@ public final class CrystalHollowsClient {
         CrystalHollowsState state = Features.CH_STATE;
         ClientTickEvents.END_CLIENT_TICK.register(state::tick);
 
-        // Debug aid: log the guardian's lines and anything crystal-related so the exact wording can be checked.
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay) return;
             boolean wantGuard = Features.JUNGLE_CHEESE.debug.get() || Features.MOD_SETTINGS.debug.get();
             boolean wantCrystal = Features.CRYSTAL_PATH.debug.get() || Features.MOD_SETTINGS.debug.get();
-            if (!wantGuard && !wantCrystal) return;
-            String s = message.getString();
-            String lower = s.toLowerCase(Locale.ROOT);
-            if (wantGuard && (lower.contains("kalhuiki") || lower.contains("jungle key"))) {
-                SkyHubClient.LOGGER.info("[guardian chat] {}", s);
-            }
-            if (wantCrystal && lower.contains("crystal")) {
-                SkyHubClient.LOGGER.info("[crystal chat] {}", s);
+            for (String raw : message.getString().split("\n")) {
+                String line = Text.strip(raw);
+                // Debug aid: log the guardian's lines and anything crystal-related so the wording can be checked.
+                String lower = line.toLowerCase(Locale.ROOT);
+                if (wantGuard && (lower.contains("kalhuiki") || lower.contains("jungle key"))) {
+                    SkyHubClient.LOGGER.info("[guardian chat] {}", line);
+                }
+                if (wantCrystal && lower.contains("crystal")) {
+                    SkyHubClient.LOGGER.info("[crystal chat] {}", line);
+                }
+                state.onChatLine(line);
             }
         });
     }

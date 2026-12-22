@@ -1,116 +1,224 @@
 package vi.modid.crystalhollows;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import vi.modid.client.Chat;
+import vi.modid.client.SkyHubClient;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.render.WorldRender;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * After the Jungle Key leaves your inventory (handed to the Kalhuiki door guardian), marks the
- * Jungle crystal "cheese" spot. The spot is the reference guardian's position plus an offset, and it
- * stays until you pick up the Amethyst crystal (or the lobby changes).
+ * After the Jungle Key is handed to a Kalhuiki door guardian, marks the three jungle "cheese" spots. Each spot is
+ * a block offset from the reference guardian's feet (by default the right-hand one, seen facing the door from
+ * outside). They stay until you pick up the Amethyst crystal, leave the Hollows or change lobby.
  */
 public class JungleCheeseFeature extends Feature implements CrystalHollowsState.Listener {
-    private static final int COLOR = 0xFF55FF55, REF_COLOR = 0xFFFFAA00;
+    /** Offset (x, y, z, world axes) of each waypoint from the guardian's feet block. From the old Lodestone mod. */
+    private static final int[][] OFFSETS = {
+            {4, 10, 65},
+            {29, -32, 65},
+            {29, -32, 48},
+    };
+
+    private static final String RIGHT_HAND = "Right-hand Guard";
+    private static final int[] COLORS = {0xFF55FF55, 0xFF55FFFF, 0xFFFF55FF};
+    private static final int REF_COLOR = 0xFFFFAA00;
 
     private final CrystalHollowsState state;
 
-    public final Setting.Choice reference = add(new Setting.Choice("reference", "Reference Guardian",
-            List.of("Lowest X", "Highest X", "Lowest Z", "Highest Z"), "Lowest X"));
-    public final Setting.Slider offX = add(new Setting.Slider("off_x", "Offset X", 61, -128, 128, 1));
-    public final Setting.Slider offY = add(new Setting.Slider("off_y", "Offset Y", -44, -128, 128, 1));
-    public final Setting.Slider offZ = add(new Setting.Slider("off_z", "Offset Z", 18, -128, 128, 1));
-    public final Setting.Bool beam = add(new Setting.Bool("beam", "Vertical Beam", true));
-    public final Setting.Bool showRef = add(new Setting.Bool("show_ref", "Mark Reference Guardian", true));
-    public final Setting.Action calibrate = add(new Setting.Action("calibrate", "Save My Position As Cheese Spot", "Calibrate", this::calibrate));
-    public final Setting.Action test = add(new Setting.Action("test", "Show Waypoint Now (test)", "Show", () -> place(true)));
-    public final Setting.Action clear = add(new Setting.Action("clear", "Waypoint", "Clear", this::clearWaypoint));
-    public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Guardian Chat (debug)", false));
+    // New id on purpose: configs saved with the old "Lowest X" default must pick up the new one.
+    public final Setting.Choice reference = add(new Setting.Choice("reference_guard", "Reference Guardian",
+            List.of(RIGHT_HAND, "Lowest X", "Highest X", "Lowest Z", "Highest Z"), RIGHT_HAND));
+    private final Setting.Bool[] on = new Setting.Bool[OFFSETS.length];
+    private final Setting.Slider[][] off = new Setting.Slider[OFFSETS.length][3];
+    public final Setting.Bool beam;
+    public final Setting.Bool showRef;
+    public final Setting.Bool debug;
 
-    private Vec3 target, ref;
+    private boolean active;
+    private Vec3 rightHand; // locked for the lobby once chosen
+    private int ticks;
 
     public JungleCheeseFeature(CrystalHollowsState state) {
         super("jungle_cheese", "Jungle Crystal Cheese",
-                "Waypoint to the jungle cheese spot after you give the Jungle Key to the guard.", Category.MINING);
+                "Three waypoints to the jungle cheese spots after you give the Jungle Key to the guard.", Category.MINING);
         this.state = state;
+        for (int i = 0; i < OFFSETS.length; i++) addSpot(i);
+        beam = add(new Setting.Bool("beam", "Vertical Beam", true));
+        showRef = add(new Setting.Bool("show_ref", "Mark Reference Guardian", true));
+        add(new Setting.Action("test", "Show Waypoints Now (test)", "Show", () -> place(true)));
+        add(new Setting.Action("clear", "Waypoints", "Clear", this::clearWaypoints));
+        debug = add(new Setting.Bool("debug", "Log Guardian Chat (debug)", false));
         state.addListener(this);
         setEnabled(true);
         WorldRender.register(this::render);
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
-    public Vec3 target() { return target; }
+    private static String label(int i) { return "Jungle " + (i + 1); }
+
+    private void addSpot(int i) {
+        int[] def = OFFSETS[i];
+        Setting.Group group = add(new Setting.Group("jungle" + (i + 1), label(i)));
+        // The ids include the built-in offset, so an edit to OFFSETS takes effect even though settings are saved.
+        String id = "jungle" + (i + 1) + "_" + def[0] + "_" + def[1] + "_" + def[2];
+        on[i] = inGroup(new Setting.Bool(id + "_on", "Show This Waypoint", true), group);
+        String[] axis = {"x", "y", "z"};
+        for (int a = 0; a < 3; a++) {
+            off[i][a] = inGroup(new Setting.Slider(id + "_" + axis[a], "Offset " + axis[a].toUpperCase(Locale.ROOT),
+                    def[a], -128, 128, 1), group);
+        }
+        inGroup(new Setting.Action(id + "_calibrate", "Save My Position As This Spot", "Calibrate",
+                () -> calibrate(i)), group);
+    }
+
+    private <S extends Setting<?>> S inGroup(S setting, Setting.Group group) {
+        setting.setGroup(group);
+        return add(setting);
+    }
+
+    private void tick(Minecraft mc) {
+        if (mc.player == null) { active = false; return; }
+        if (++ticks % 5 != 0) return;
+        if (!state.inCrystalHollows()) { // left the Hollows
+            active = false;
+            return;
+        }
+        if (rightHand != null || !isEnabled() || !state.lobbyReady()) return;
+        // Lock in the right-hand guard as soon as the player has a clear view of the door from outside.
+        Vec3 p = mc.player.position(), look = mc.player.getLookAngle();
+        Vec3[] pair = guardPair(p);
+        if (pair == null || Math.abs(p.y - pair[0].y) > 8) return;
+        if (RightHand.goodSample(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z, look.x, look.z)) lock(pair, p, look);
+    }
+
+    private void lock(Vec3[] pair, Vec3 p, Vec3 look) {
+        int i = RightHand.pick(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z, look.x, look.z);
+        if (i < 0) return;
+        rightHand = pair[i];
+        if (debug.get()) {
+            SkyHubClient.LOGGER.info("[jungle cheese] right-hand guard {} (other {}, player {})", pair[i], pair[1 - i], p);
+        }
+    }
+
+    /** The two guardians nearest the player that stand close enough to each other to flank one door. */
+    private Vec3[] guardPair(Vec3 player) {
+        List<Vec3> g = new ArrayList<>(state.guardians());
+        g.sort(Comparator.comparingDouble(player::distanceToSqr));
+        for (int i = 1; i < g.size(); i++) {
+            if (g.get(0).distanceTo(g.get(i)) <= 16) return new Vec3[] {g.get(0), g.get(i)};
+        }
+        return null;
+    }
 
     private Vec3 pickReference() {
-        List<Vec3> g = state.guardians();
-        if (g.isEmpty()) return null;
+        if (RIGHT_HAND.equals(reference.get())) {
+            Minecraft mc = Minecraft.getInstance();
+            // Not locked yet: only trust the current view when standing right by the guards.
+            if (rightHand == null && mc.player != null && state.nearGuardian(mc.player.position())) {
+                Vec3[] pair = guardPair(mc.player.position());
+                if (pair != null) lock(pair, mc.player.position(), mc.player.getLookAngle());
+            }
+            return rightHand;
+        }
         Comparator<Vec3> cmp = switch (reference.get()) {
             case "Highest X" -> Comparator.comparingDouble((Vec3 v) -> -v.x);
             case "Lowest Z" -> Comparator.comparingDouble((Vec3 v) -> v.z);
             case "Highest Z" -> Comparator.comparingDouble((Vec3 v) -> -v.z);
             default -> Comparator.comparingDouble((Vec3 v) -> v.x);
         };
-        return g.stream().min(cmp).orElse(null);
+        return state.guardians().stream().min(cmp).orElse(null);
+    }
+
+    private static String noReference() {
+        return "§cDoor guard not picked yet. Stand a few blocks outside the Jungle Temple door and face it.";
+    }
+
+    /** The guardian's feet block. */
+    private static int[] block(Vec3 v) {
+        return new int[] {(int) Math.floor(v.x), (int) Math.floor(v.y + 0.01), (int) Math.floor(v.z)};
+    }
+
+    private int[] spot(Vec3 ref, int i) {
+        int[] b = block(ref);
+        for (int a = 0; a < 3; a++) b[a] += off[i][a].get().intValue();
+        return b;
     }
 
     private void place(boolean manual) {
-        Vec3 r = pickReference();
-        if (r == null) {
-            Chat.say("§cNo Kalhuiki Door Guardian seen yet in this lobby - walk near the guards first.");
+        active = true; // if the guard is not picked yet, the waypoints appear once it is
+        Vec3 ref = pickReference();
+        if (ref == null) {
+            Chat.say(noReference());
             return;
         }
-        ref = r;
-        target = r.add(offX.get(), offY.get(), offZ.get());
-        Chat.say(String.format(Locale.ROOT, "Jungle cheese waypoint set at %d, %d, %d%s",
-                (int) Math.floor(target.x), (int) Math.floor(target.y), (int) Math.floor(target.z),
-                manual ? " (test)" : ""));
+        if (debug.get()) SkyHubClient.LOGGER.info("[jungle cheese] placing from guard {}", ref);
+        for (int i = 0; i < OFFSETS.length; i++) {
+            if (!on[i].get()) continue;
+            int[] t = spot(ref, i);
+            if (debug.get()) SkyHubClient.LOGGER.info("[jungle cheese] {} at {}, {}, {}", label(i), t[0], t[1], t[2]);
+            Chat.say(String.format(Locale.ROOT, "%s waypoint set at %d, %d, %d%s", label(i), t[0], t[1], t[2],
+                    manual ? " (test)" : ""));
+        }
     }
 
-    private void calibrate() {
+    private void calibrate(int i) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 r = pickReference();
         if (mc.player == null || r == null) {
-            Chat.say("§cCan't calibrate: no guardian seen in this lobby yet.");
+            Chat.say(noReference());
             return;
         }
-        Vec3 d = mc.player.position().subtract(r);
-        offX.set(Math.max(-128, Math.min(128, (double) Math.round(d.x - 0.5))));
-        offY.set(Math.max(-128, Math.min(128, (double) Math.round(d.y))));
-        offZ.set(Math.max(-128, Math.min(128, (double) Math.round(d.z - 0.5))));
-        Chat.say(String.format(Locale.ROOT, "Cheese offset saved: %.0f, %.0f, %.0f from the reference guardian.",
-                offX.get(), offY.get(), offZ.get()));
+        int[] guard = block(r), me = block(mc.player.position());
+        for (int a = 0; a < 3; a++) {
+            if (Math.abs(me[a] - guard[a]) > 128) {
+                Chat.say("§cToo far from the reference guard (more than 128 blocks). Nothing saved.");
+                return;
+            }
+        }
+        for (int a = 0; a < 3; a++) off[i][a].set((double) (me[a] - guard[a]));
+        on[i].set(true);
+        Chat.say(String.format(Locale.ROOT, "%s saved: offset %d, %d, %d from the reference guard.", label(i),
+                me[0] - guard[0], me[1] - guard[1], me[2] - guard[2]));
     }
 
-    private void clearWaypoint() { target = null; ref = null; }
+    private void clearWaypoints() { active = false; }
 
-    @Override public void onKeyHandedIn() { if (isEnabled()) place(false); }
+    @Override public void onKeyHandedIn() {
+        if (isEnabled() && !active) place(false); // chat line and inventory can both report the hand-in
+    }
 
     @Override public void onCrystalCollected(String crystal, Vec3 pos) {
-        if (target != null && "Amethyst".equals(crystal)) {
-            clearWaypoint();
-            Chat.say("Amethyst collected - jungle cheese waypoint cleared.");
+        if (active && "Amethyst".equals(crystal)) {
+            clearWaypoints();
+            Chat.say("Amethyst collected - jungle cheese waypoints cleared.");
         }
     }
 
-    @Override public void onLobbyChange() { clearWaypoint(); }
+    @Override public void onLobbyChange() { active = false; rightHand = null; }
 
     private void render(WorldRender.Frame f) {
-        if (!isEnabled() || target == null || !state.inCrystalHollows()) return;
-        int bx = (int) Math.floor(target.x), by = (int) Math.floor(target.y), bz = (int) Math.floor(target.z);
-        f.blockBox(bx, by, bz, COLOR, 3f);
-        if (beam.get()) f.beam(bx, by, bz, 40, COLOR, 2f);
+        if (!isEnabled() || !active || !state.inCrystalHollows() || !state.lobbyReady()) return;
+        Vec3 ref = RIGHT_HAND.equals(reference.get()) ? rightHand : pickReference();
+        if (ref == null) return;
         Vec3 cam = f.cameraPos();
-        double dist = cam.distanceTo(new Vec3(bx + 0.5, by + 0.5, bz + 0.5));
-        f.label(String.format(Locale.ROOT, "Jungle Cheese  %dm", Math.round(dist)),
-                new Vec3(bx + 0.5, by + 1.8, bz + 0.5), 1.2f, COLOR);
-        if (showRef.get() && ref != null) {
-            f.label("Reference guard", ref.add(0, 2.6, 0), 0.9f, REF_COLOR);
+        for (int i = 0; i < OFFSETS.length; i++) {
+            if (!on[i].get()) continue;
+            int[] t = spot(ref, i);
+            f.blockBox(t[0], t[1], t[2], COLORS[i], 3f);
+            if (beam.get()) f.beam(t[0], t[1], t[2], 40, COLORS[i], 2f);
+            double dist = cam.distanceTo(new Vec3(t[0] + 0.5, t[1] + 0.5, t[2] + 0.5));
+            f.label(String.format(Locale.ROOT, "%s  %dm", label(i), Math.round(dist)),
+                    new Vec3(t[0] + 0.5, t[1] + 1.8, t[2] + 0.5), 1.2f, COLORS[i]);
         }
+        if (showRef.get()) f.label("Reference guard", ref.add(0, 2.6, 0), 0.9f, REF_COLOR);
     }
 }
