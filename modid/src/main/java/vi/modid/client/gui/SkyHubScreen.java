@@ -48,6 +48,7 @@ public class SkyHubScreen extends Screen {
     private boolean searchFocused;
     private Hit searchHit;
     private Setting.Keybind listening; // a key button waiting for the next press
+    private boolean swallowChar; // the letter typed by the key just bound must not start a search
 
     private int scroll, contentHeight, areaTop, areaBottom;
     private final List<Hit> tabHits = new ArrayList<>();
@@ -316,6 +317,7 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        swallowChar = false;
         if (listening != null) { // side and middle buttons can be bound; a left click just cancels
             if (event.button() != 0) listening.bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
             listening = null;
@@ -362,6 +364,7 @@ public class SkyHubScreen extends Screen {
         int key = event.key();
         if (listening != null) {
             if (key != KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
+            swallowChar = key != KEY_ESCAPE;
             listening = null;
             return true;
         }
@@ -381,6 +384,7 @@ public class SkyHubScreen extends Screen {
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (listening != null) return true;
+        if (swallowChar) { swallowChar = false; return true; }
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
         // the menu has no other text fields, so typing anywhere starts a search
