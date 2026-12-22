@@ -56,11 +56,6 @@ public final class Planner {
         return SubFilters.names(goal);
     }
 
-    /** The narrower choices within a goal, empty when it has none. */
-    public static List<String> subFilters(Goal goal) {
-        return List.of();
-    }
-
     /** E.g. "210 of 326 attributes read from your Attribute Menu". */
     public static String coverage() {
         int read = AttributeShardProgress.all().size();

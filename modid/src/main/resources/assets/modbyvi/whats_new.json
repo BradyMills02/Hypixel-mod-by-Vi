@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.0",
+    "title": "New Shard Planner",
+    "lines": [
+      "A new full screen Shard Planner with a button for each kind of shard: Damage, Farming, Mining and more.",
+      "Shows what each upgrade gives, how many shards you have, and the insta-buy and buy order totals.",
+      "Rank to max or to the next level, and sort several ways.",
+      "Open your Attribute Menu once so it knows your levels."
+    ]
+  },
+  {
     "version": "0.2.3",
     "title": "Less teleporting, steadier line",
     "lines": [
