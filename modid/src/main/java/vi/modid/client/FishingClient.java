@@ -2,7 +2,6 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -43,7 +42,7 @@ public final class FishingClient {
     public static void register(FishingFeature f) {
         feature = f;
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             String plain = Text.strip(message.getString());
             FishingChat.Event e = FishingChat.parse(plain);

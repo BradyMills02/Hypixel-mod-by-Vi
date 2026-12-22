@@ -10,7 +10,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -55,7 +54,7 @@ public final class GlaciteTunnelsClient {
 	public static void register(GlaciteTunnelsFeature f) {
 		feature = f;
 
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
 			if (overlay || !feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
 				currentCorpseType = null;
 				return;

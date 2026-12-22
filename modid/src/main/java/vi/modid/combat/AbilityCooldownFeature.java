@@ -6,7 +6,7 @@ import vi.modid.core.Setting;
 
 /**
  * Ability Cooldowns: a timer for every item ability you use (cooldown read from the item's lore), a reminder when it is
- * ready again, and hints for good moments to use one (low health with a heal ready, your slayer boss just spawned).
+ * ready again, a countdown drawn on the hotbar slot of each item whose ability is cooling down, and hints for good moments to use one (low health with a heal ready, your slayer boss just spawned).
  * Display and sound only: it never uses an ability for you.
  */
 public class AbilityCooldownFeature extends Feature {
@@ -15,6 +15,8 @@ public class AbilityCooldownFeature extends Feature {
     public final Setting.Bool readyChat = add(new Setting.Bool("ready_chat", "Chat Line When Ready", false));
     public final Setting.Slider minCooldown = add(new Setting.Slider("min_cooldown", "Only Remind For Cooldowns Of At Least (s)", 3, 0, 60, 1));
     public final Setting.Bool panel = add(new Setting.Bool("panel", "Cooldown Panel", true));
+    public final Setting.Bool hotbar = add(new Setting.Bool("hotbar", "Countdown On Hotbar Slots", true));
+    public final Setting.Bool hotbarShade = add(new Setting.Bool("hotbar_shade", "Darken Hotbar Slot While On Cooldown", true));
     public final Setting.Bool classAbilities = add(new Setting.Bool("class_abilities", "Dungeon Class Ability Ready Alert", true));
 
     public final Setting.Group hints = add(new Setting.Group("hints", "Best Time To Use Hints"));

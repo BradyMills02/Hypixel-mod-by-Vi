@@ -1,7 +1,6 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +34,7 @@ public final class ChocolateShopClient {
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (feature.isEnabled()) onTooltip(stack, lines);
         });
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay && feature.isEnabled() && feature.countPurchases.get()) onChat(ShardMenuReader.strip(message.getString()));
         });
     }

@@ -10,7 +10,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -51,7 +50,7 @@ public final class InfernoMinionsClient {
 	public static void register(InfernoMinionsFeature f) {
 		feature = f;
 
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
 			if (overlay || !feature.isEnabled()) {
 				return;
 			}

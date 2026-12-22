@@ -36,6 +36,7 @@ import vi.modid.minions.MinionFuelFeature;
 import vi.modid.minions.MinionProfitFeature;
 import vi.modid.rift.UbikCubeFeature;
 import vi.modid.pets.PetDisplayFeature;
+import vi.modid.slayer.SlayerHighlightFeature;
 import vi.modid.slayer.SlayerTimerFeature;
 import vi.modid.slayer.SvenT5Feature;
 import vi.modid.routes.RoutesFeature;
@@ -59,6 +60,7 @@ public final class Features {
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
     public static SvenT5Feature SVEN_T5;
+    public static SlayerHighlightFeature SLAYER_HIGHLIGHT;
     public static FishingFeature FISHING;
     public static HookTimerFeature HOOK_TIMER;
     public static ForagingFeature FORAGING;
@@ -100,6 +102,13 @@ public final class Features {
     public static InfernoMinionsFeature INFERNO_MINIONS;
     public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
     public static AttributeShardProgressFeature ATTRIBUTE_SHARD_PROGRESS;
+    public static vi.modid.compat.OtherModsFeature OTHER_MODS;
+    public static vi.modid.slayer.SlayerLootFeature SLAYER_LOOT;
+    public static vi.modid.farming.VisitorsFeature VISITORS;
+    public static vi.modid.farming.CropFeverFeature CROP_FEVER;
+    public static vi.modid.mining.GlaciteFeature GLACITE;
+    public static vi.modid.items.SackLogFeature SACK_LOG;
+    public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
 
     private Features() {}
 
@@ -107,6 +116,8 @@ public final class Features {
         MOD_SETTINGS = FeatureRegistry.register(new ModSettingsFeature());
         MISC_SETTINGS = FeatureRegistry.register(new MiscSettingsFeature());
         ALERTS = FeatureRegistry.register(new AlertsFeature());
+        OTHER_MODS = FeatureRegistry.register(new vi.modid.compat.OtherModsFeature());
+        OTHER_MODS.settingsOnly();
 
         FeatureRegistry.register(new Feature("crop_milestone_hud", "Crop Milestone HUD",
                 "(placeholder) Shows progress to your next crop milestone.", Category.FARMING))
@@ -114,6 +125,8 @@ public final class Features {
 
         PEST_ALERT = FeatureRegistry.register(new PestAlertFeature());
         PEST_SWAP = FeatureRegistry.register(new PestSwapFeature());
+        VISITORS = FeatureRegistry.register(new vi.modid.farming.VisitorsFeature());
+        CROP_FEVER = FeatureRegistry.register(new vi.modid.farming.CropFeverFeature());
 
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
@@ -124,6 +137,7 @@ public final class Features {
 
         MINING_PROFIT = FeatureRegistry.register(new MiningProfitFeature());
         MINING_INFO = FeatureRegistry.register(new MiningInfoFeature());
+        GLACITE = FeatureRegistry.register(new vi.modid.mining.GlaciteFeature());
 
         CH_STATE = new CrystalHollowsState();
         JUNGLE_CHEESE = FeatureRegistry.register(new JungleCheeseFeature(CH_STATE));
@@ -141,12 +155,15 @@ public final class Features {
         HUNTING_TRACKER = FeatureRegistry.register(new HuntingTrackerFeature());
 
         ABILITY_COOLDOWNS = FeatureRegistry.register(new AbilityCooldownFeature());
+        QUIVER_WARNING = FeatureRegistry.register(new vi.modid.combat.QuiverWarningFeature());
 
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));
 
         SLAYER_TIMER = FeatureRegistry.register(new SlayerTimerFeature());
+        SLAYER_LOOT = FeatureRegistry.register(new vi.modid.slayer.SlayerLootFeature());
         SVEN_T5 = FeatureRegistry.register(new SvenT5Feature());
+        SLAYER_HIGHLIGHT = FeatureRegistry.register(new SlayerHighlightFeature());
 
         FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
                 "(placeholder) Shows Kuudra phase splits.", Category.COMBAT, "Kuudra"));
@@ -178,6 +195,7 @@ public final class Features {
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
+        SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
         INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());

@@ -243,7 +243,11 @@ minion shows "no fuel" when it has some, turn on "Log Minion Menu Fuel Slot (deb
 
 Every time you open a minion, whatever is new in its storage since your last look counts as made by that minion.
 The first time you open a minion it just remembers what's there; profit starts from the next visit.
-- Panel is grouped by skill: **Inferno** minions on their own, then Farming, Mining, Combat, Foraging, Fishing.
+- The main panel only shows while a minion's menu is open (drawn on top of the menu). Turn off
+  "Only Show While A Minion Menu Is Open" to keep it up all the time.
+- **Inferno** minions get their own "Minion Profit (Inferno)" panel that stays up all the time (move it in Edit HUD).
+  Turn off "Inferno Minions On Their Own Panel" to put them back in the main panel.
+- Main panel is grouped by skill: Farming, Mining, Combat, Foraging, Fishing.
   Each group has its own total, its minions and its own drops. Turn off "Group By Skill" for one list.
 - Panel: each minion's coins made so far and coins per day (or per hour), best first, total per day in the header,
   and a **Drops** list: every item made, how many, coins, and the drop rate per day (or hour). Turn on
@@ -288,13 +292,19 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   session average, kills and bosses/hour, failed quests, and a "boss spawned" alert. Reads "SLAYER QUEST STARTED!",
   "NICE! SLAYER BOSS SLAIN!" / "SLAYER QUEST COMPLETE!", "SLAYER QUEST FAILED!" and the sidebar's "Slayer Quest" /
   "Slay the boss!" lines. Debug: `[slayer timer]` logs both.
+- **Slayer Boss Highlight** (Combat > Slayers): outlines slayer bosses of every type. "Only Highlight My Bosses"
+  (on by default) only boxes bosses with your own "Spawned by: <you>" line under them; turn it off to also box other
+  players' bosses in grey. The Tier V Sven is left to the Sven T5 Helper when that is on. Debug: `[slayer highlight]`
+  logs each boss and the "Spawned by" lines next to it.
 - **Ability Cooldowns** (Combat): a timer for each item ability you use, with a panel (Edit HUD: "Ability Cooldowns"),
   an alert + ding when it is ready again (only for cooldowns of at least N seconds, default 3), and dungeon class
   abilities' "... is now available!" passed on as an alert. Cooldowns come from your hotbar items' lore
   ("Ability: X RIGHT CLICK" / "Cooldown: 10s"). A use is seen from the action bar ("-70 Mana (Instant Heal)") or a
   right-click; "This ability is on cooldown for 3s." corrects the timer. Hints (dropdown "Best Time To Use Hints"):
   low health with a heal ability ready, and abilities with a long cooldown (default 20s+) ready when your slayer boss
-  spawns. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
+  spawns. "Countdown On Hotbar Slots" (on by default) draws the seconds left right on the hotbar slot of each item
+  whose ability is cooling down, with the slot darkened by how much is left ("Darken Hotbar Slot While On Cooldown"),
+  so it follows your items when you swap and works on every island. Display only, it never uses an ability for you. Debug: `[ability cd]` logs hotbar abilities, action bar
   and chat lines.
 - **SkyBlock Calendar** (Events > Calendar): SkyBlock date/time and countdowns to Jacob's Contest (:15 every hour),
   Dark Auction (:55), Cult of the Fallen Star, Spooky Festival, Season of Jerry, New Year, Traveling Zoo, Hoppity's
@@ -309,8 +319,8 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
   plus the whole-stack value.
-  **Price Breakdown**: on upgraded items (and enchanted books) a "Build cost" line; hold Shift for the full list:
-  base item (lowest BIN / Bazaar), each enchant book with the XP levels it takes to apply, Hot / Fuming Potato Books,
+  **Price Breakdown**: hover an upgraded item (or enchanted book) in any inventory and a panel appears beside the
+  inventory (left by default, or right; it shrinks to fit). Not in the tooltip. It lists: base item (lowest BIN / Bazaar), each enchant book with the XP levels it takes to apply, Hot / Fuming Potato Books,
   Recombobulator, Art of War / Peace, Wood Singularity, Farming for Dummies, Jalapeno, Polarvoid, Mana Disintegrator,
   Transmission Tuners, Etherwarp Merger, ability scrolls, and the total. Then the total XP levels, the XP points that
   takes (cheapest way: gain each enchant's levels from 0, apply, repeat) and how many Grand / Titanic / Colossal
@@ -426,3 +436,27 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 
 **If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
+
+## Working alongside other SkyBlock mods
+
+Every Mod by Vi chat reader now listens through one early hook (`skyblock/ChatFeed`). It sees each chat and action-bar
+line before other mods' chat filters (and our own Chat Cleanup) can hide it, and it never hides anything itself. So a
+hidden `[Sacks]`, `RARE DROP!` or "on cooldown" line is still counted.
+
+**Other Mods Check** (Mod Settings): "Check now" lists the other SkyBlock mods you have loaded and the settings in each
+that change lines we read or show the same thing twice. It never edits their configs.
+
+## Features filled in from other mods
+
+All display and alerts only. Each has a debug toggle that logs the lines it reads (wording is from memory until
+confirmed in `logs/latest.log`).
+- **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
+  sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
+  `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
+- **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
+  and a full queue.
+- **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.
+- **Glacite Cold & Mineshafts** (Mining): Cold from the sidebar with a warning before -100, mineshaft found alert.
+- **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
+  Lets you hide the sack spam and still see pickups.
+- **Quiver Warning** (Combat): alert when the quiver is low or empty.
