@@ -1,113 +1,17 @@
 [
   {
-    "id": "2026-12-23-direct",
-    "title": "Direct mining route",
+    "version": "0.2.0",
+    "title": "Routes, alerts and a tidier menu",
     "lines": [
-      "The mining route is now a straight line. Mine where it is pink, walk where it is blue, red means go round.",
-      "Mines of Divan and Khazad-dûm spots now come with the mod.",
-      "These patch notes are back to dark colours, with smoother rounded corners."
-    ]
-  },
-  {
-    "id": "2026-12-23-bigscan",
-    "title": "Bigger scans",
-    "lines": [
-      "/lodestone scan now records 40 blocks across and 32 tall, so places are easier to tell apart.",
-      "These patch notes have a new design.",
-      "The route mines much more often, until you have that crystal.",
-      "The line is pink while there is still something to dig, and blue once it is clear.",
-      "The Goblin Queen's Den spot now comes with the mod."
-    ]
-  },
-  {
-    "id": "2026-12-23-style",
-    "title": "A new look and more mining",
-    "lines": [
-      "These patch notes have a new design.",
-      "The route mines much more often, until you have that crystal.",
-      "The line is pink while there is still something to dig, and blue once it is clear.",
-      "The Goblin Queen's Den spot now comes with the mod."
-    ]
-  },
-  {
-    "id": "2026-12-23-mining",
-    "title": "Mining route, scans and price reminders",
-    "lines": [
-      "Once per crystal, the route shows where to mine a shortcut. Dig the pink parts.",
-      "/lodestone scan records the blocks around you and finds that spot again in other lobbies.",
-      "Price alerts repeat (every minute unless you change it) until you press Dismiss in chat.",
-      "The Warp now key works anywhere in the Crystal Hollows.",
-      "The route line appears sooner and jumps around less, and names your next stop.",
-      "This popup now works with custom main menus. /lodestone whatsnew opens it."
-    ]
-  },
-  {
-    "id": "2026-12-22-npcs",
-    "title": "Route, icons and menu update",
-    "lines": [
-      "The route leads to Professor Robot, King Yolkar and between the jungle guards.",
-      "After King Yolkar's message it takes you to the Goblin Queen's Den.",
-      "Your crystals are read from the tab list, and it stays in your area until you have that one.",
-      "Paths follow stairs, and can climb and drop outside the Jungle Temple.",
-      "The hint says Warp now. Set its key in Crystal Path Lines.",
-      "Bazaar alert icons use your texture pack, search boxes show when you are typing, and the menu is tidier.",
-      "New command: /lodestone tab copies the tab list."
-    ]
-  },
-  {
-    "id": "2026-12-22-noarrows",
-    "title": "Arrows removed from the route line",
-    "lines": [
-      "The route line no longer has arrows on it."
-    ]
-  },
-  {
-    "id": "2026-12-22-follow",
-    "title": "Route line is easier to follow",
-    "lines": [
-      "The line updates much faster when you leave it.",
-      "Only your next stop is shown. Turn on Also Show Later Stops to see the rest.",
-      "Bigger arrows, and it no longer jumps between two destinations."
-    ]
-  },
-  {
-    "id": "2026-12-22-waypointer",
-    "title": "Waypointer locations and a better line",
-    "lines": [
-      "The route now uses Waypointer's Detected locations first, then your own visits, then Skyblocker.",
-      "The route line is thicker, with a dark edge and arrows showing the way.",
-      "Straighter on open ground, rounded corners, and it keeps off the walls."
-    ]
-  },
-  {
-    "id": "2026-12-22-line",
-    "title": "Better route line",
-    "lines": [
-      "The route line is thicker, with a dark edge and arrows showing the way.",
-      "Straighter on open ground, rounded corners, and it keeps off the walls.",
-      "The part you have already walked disappears."
-    ]
-  },
-  {
-    "id": "2026-12-22-route",
-    "title": "Crystal route rebuild",
-    "lines": [
-      "Locations now come from Skyblocker's waypoints, corrected by what you see yourself.",
-      "A walkable line leads to the next stop, with faint straight lines for the rest.",
-      "King Yolkar always comes before the Goblin Queen's Den.",
-      "When warping is shorter, the screen says so. Press N for /warp cn (change it in Controls).",
-      "The route writes to the log so problems can be fixed.",
-      "Also new: Bazaar Price Alerts, /lodestone jungle for testing, and this popup."
-    ]
-  },
-  {
-    "id": "2026-12-22",
-    "title": "December update",
-    "lines": [
-      "Bazaar Price Alerts: search any Bazaar item and set the price you want.",
-      "Crystal Path Lines are fixed.",
-      "Jungle Cheese now marks three spots, starting from the right-hand guard.",
-      "New: this What's New popup. Skip hides it until the next update."
+      "Bazaar price alerts: search any item, set a price, and get reminded until you press Dismiss.",
+      "Crystal Hollows route to each place and its NPC, with a walkable line.",
+      "Direct mining route: mine where pink, walk where blue, red means go round.",
+      "Warp now hint with a key you can set.",
+      "/lodestone scan records a spot and finds it again. Queen's Den, Mines of Divan and Khazad-dûm come with the mod.",
+      "/lodestone tab copies the tab list and /lodestone jungle tests the jungle waypoints.",
+      "Three jungle waypoints from the right-hand guard.",
+      "Tidier menu, clearer search boxes, and item icons from your texture pack.",
+      "These patch notes."
     ]
   }
 ]

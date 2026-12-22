@@ -26,17 +26,17 @@ import java.util.List;
 
 /**
  * The "What's New" popup. The changelog is assets/modbyvi/whats_new.json, newest first; the popup is
- * keyed on the newest entry's id (not the mod version), so add a new id to show it again.
+ * one entry per mod version. Release a change by raising mod_version and adding an entry on top.
  */
 public final class WhatsNew {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
     private static final String RESOURCE = "/assets/modbyvi/whats_new.json";
 
-    public record Entry(String id, String title, List<String> lines) {}
+    public record Entry(String version, String title, List<String> lines) {}
 
     private static Path file;
-    private static Entry newest; // null if the changelog could not be read
-    private static String skippedId = "";
+    private static List<Entry> entries = List.of(); // newest first
+    private static String seenVersion = ""; // the last version the player pressed Skip on
     private static boolean shownThisLaunch;
     private static Screen waiting;
     private static Class<?> firstMenu;
@@ -46,7 +46,7 @@ public final class WhatsNew {
 
     public static void register(Path configDir) {
         file = configDir.resolve("skyhub_whats_new.json");
-        newest = loadNewest();
+        entries = loadAll();
         loadSkipped();
 
         // Custom main menus (FancyMenu, used by SkyBlock Enhanced) may not be the vanilla title screen, so
@@ -74,8 +74,8 @@ public final class WhatsNew {
         }
         if (++waited < 20) return; // one second, so loading screens that flash past are skipped
         shownThisLaunch = true; // set first, so closing it cannot reopen it
-        LOGGER.info("Showing What's New {}", newest.id());
-        mc.setScreenAndShow(new WhatsNewScreen(newest, screen));
+        LOGGER.info("Showing What's New {}", entries.get(0).version());
+        mc.setScreenAndShow(new WhatsNewScreen(unseen(), screen));
     }
 
     /**
@@ -96,25 +96,48 @@ public final class WhatsNew {
     }
 
     private static boolean pending() {
-        return !shownThisLaunch && newest != null && !newest.id().equals(skippedId)
+        return !shownThisLaunch && !entries.isEmpty() && newer(entries.get(0).version(), seenVersion)
                 && Features.MISC_SETTINGS.showWhatsNew.get();
     }
 
-    /** Opens the popup on demand; closing it goes back to the screen that was open. */
-    public static void open() {
-        if (newest == null) return;
-        Minecraft mc = Minecraft.getInstance();
-        Screen parent = mc.gui.screen();
-        mc.setScreenAndShow(new WhatsNewScreen(newest, parent));
+    /** Everything released after the version the player last skipped, newest first. */
+    private static List<Entry> unseen() {
+        return entries.stream().filter(e -> newer(e.version(), seenVersion)).toList();
     }
 
-    /** Never show this update's popup on its own again. */
-    static void skip(String id) {
-        skippedId = id;
-        LOGGER.info("What's New skipped for {}", id);
+    /** True if version a is later than version b, comparing number by number ("0.10.0" is after "0.2.0"). */
+    private static boolean newer(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int n = number(x, i), m = number(y, i);
+            if (n != m) return n > m;
+        }
+        return false;
+    }
+
+    private static int number(String[] parts, int i) {
+        try {
+            return i < parts.length ? Integer.parseInt(parts[i].trim()) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Opens the full history on demand; closing it goes back to the screen that was open. */
+    public static void open() {
+        if (entries.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        Screen parent = mc.gui.screen();
+        mc.setScreenAndShow(new WhatsNewScreen(entries, parent));
+    }
+
+    /** Do not show anything up to this version again. */
+    static void skip(String version) {
+        seenVersion = version;
+        LOGGER.info("What's New skipped up to {}", version);
         if (file == null) return;
         JsonObject root = new JsonObject();
-        root.addProperty("skipped_id", id);
+        root.addProperty("seen_version", version);
         try (Writer w = Files.newBufferedWriter(file)) {
             w.write(root.toString());
         } catch (IOException e) {
@@ -125,24 +148,27 @@ public final class WhatsNew {
     private static void loadSkipped() {
         if (!Files.exists(file)) return;
         try (Reader r = Files.newBufferedReader(file)) {
-            JsonElement id = JsonParser.parseReader(r).getAsJsonObject().get("skipped_id");
-            if (id != null) skippedId = id.getAsString();
+            JsonElement id = JsonParser.parseReader(r).getAsJsonObject().get("seen_version");
+            if (id != null) seenVersion = id.getAsString();
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not read {}", file, e);
         }
     }
 
-    private static Entry loadNewest() {
+    private static List<Entry> loadAll() {
         try (InputStream in = WhatsNew.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) return null;
-            JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
-                    .getAsJsonArray().get(0).getAsJsonObject();
-            List<String> lines = new ArrayList<>();
-            for (JsonElement line : o.getAsJsonArray("lines")) lines.add(line.getAsString());
-            return new Entry(o.get("id").getAsString(), o.get("title").getAsString(), lines);
+            if (in == null) return List.of();
+            List<Entry> out = new ArrayList<>();
+            for (JsonElement el : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                JsonObject o = el.getAsJsonObject();
+                List<String> lines = new ArrayList<>();
+                for (JsonElement line : o.getAsJsonArray("lines")) lines.add(line.getAsString());
+                out.add(new Entry(o.get("version").getAsString(), o.get("title").getAsString(), lines));
+            }
+            return out;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not read the What's New list", e);
-            return null;
+            return List.of();
         }
     }
 }

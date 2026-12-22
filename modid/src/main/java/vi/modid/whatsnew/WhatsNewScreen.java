@@ -13,16 +13,19 @@ import java.util.List;
 class WhatsNewScreen extends Screen {
     private static final int BG = 0xF8101018, HEADER_BG = 0xFF181822, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
             LIGHT = 0xFFDDDDDD, DIVIDER = 0xFF33334A, CARD = 0xFF1E1E2A, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
-    private static final int LINE_H = 11, CARD_PAD = 7, CARD_GAP = 5, HEADER_H = 46, BTN_W = 130, BTN_H = 22;
+    private static final int HEADER_H = 46, BTN_W = 130, BTN_H = 22;
 
-    private final WhatsNew.Entry entry;
+    /** One thing in the scrolling list: a version heading, or one change. */
+    private record Block(String heading, List<FormattedCharSequence> rows, int height) {}
+
+    private final List<WhatsNew.Entry> entries; // newest first
     private final Screen parent;
     private int scroll, maxScroll;
     private int skipX, laterX, btnY, btnW;
 
-    WhatsNewScreen(WhatsNew.Entry entry, Screen parent) {
+    WhatsNewScreen(List<WhatsNew.Entry> entries, Screen parent) {
         super(Component.literal("What's New"));
-        this.entry = entry;
+        this.entries = entries;
         this.parent = parent;
     }
 
@@ -40,34 +43,53 @@ class WhatsNewScreen extends Screen {
         rounded(g, px - 1, py - 1, pw + 2, ph + 2, 17, DIVIDER); // thin edge
         rounded(g, px, py, pw, ph, 16, BG);
         rounded(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 12, HEADER_BG);
+        String latest = "v" + entries.get(0).version();
         g.text(font, "What's New", px + 18, py + 13, ACCENT);
-        g.text(font, entry.title(), px + 18, py + 27, WHITE);
+        g.text(font, latest, px + pw - 18 - font.width(latest), py + 13, ACCENT);
+        g.text(font, entries.get(0).title(), px + 18, py + 27, WHITE);
 
         btnY = py + ph - BTN_H - 9;
         int top = py + HEADER_H + 7, bottom = btnY - 8;
 
-        List<List<FormattedCharSequence>> wrapped = new ArrayList<>();
-        int total = -CARD_GAP;
-        for (String line : entry.lines()) {
-            List<FormattedCharSequence> rows = font.split(Component.literal(line), pw - 58);
-            wrapped.add(rows);
-            total += rows.size() * LINE_H + CARD_PAD * 2 - 2 + CARD_GAP;
+        // Smaller body text. One screen pixel less per font pixel keeps the letters crisp.
+        int gui = Math.max(1, (int) minecraft.getWindow().getGuiScale());
+        float small = gui >= 3 ? (gui - 1f) / gui : 1f;
+        int rowH = (int) Math.ceil(10 * small) + 1;
+
+        List<Block> blocks = new ArrayList<>();
+        int total = 0;
+        for (WhatsNew.Entry entry : entries) {
+            if (entries.size() > 1) {
+                blocks.add(new Block("Version " + entry.version(), List.of(), rowH + 4));
+            }
+            for (String line : entry.lines()) {
+                List<FormattedCharSequence> rows = font.split(Component.literal(line), (int) ((pw - 52) / small));
+                blocks.add(new Block(null, rows, rows.size() * rowH + 6));
+            }
         }
+        for (Block block : blocks) total += block.height();
         maxScroll = Math.max(0, total - (bottom - top));
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
         g.enableScissor(px, top, px + pw, bottom);
         int y = top - scroll;
-        for (List<FormattedCharSequence> rows : wrapped) {
-            int h = rows.size() * LINE_H + CARD_PAD * 2 - 2;
-            rounded(g, px + 10, y, pw - 26, h, 10, CARD);
-            rounded(g, px + 19, y + CARD_PAD + 1, 5, 5, 3, ACCENT);
-            int ty = y + CARD_PAD;
-            for (FormattedCharSequence row : rows) {
-                g.text(font, row, px + 31, ty, LIGHT);
-                ty += LINE_H;
+        for (Block block : blocks) {
+            if (block.heading() != null) {
+                g.text(font, block.heading(), px + 16, y + 3, ACCENT);
+            } else {
+                rounded(g, px + 10, y, pw - 26, block.height() - 3, 7, CARD);
+                rounded(g, px + 18, y + 3 + (rowH - 4) / 2, 3, 3, 2, ACCENT);
+                int ty = y + 3;
+                for (FormattedCharSequence row : block.rows()) {
+                    g.pose().pushMatrix();
+                    g.pose().translate(px + 27, ty);
+                    g.pose().scale(small, small);
+                    g.text(font, row, 0, 0, LIGHT);
+                    g.pose().popMatrix();
+                    ty += rowH;
+                }
             }
-            y += h + CARD_GAP;
+            y += block.height();
         }
         g.disableScissor();
 
@@ -121,7 +143,7 @@ class WhatsNewScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
         if (event.button() == 0 && my >= btnY && my < btnY + BTN_H) {
-            if (mx >= skipX && mx < skipX + btnW) { WhatsNew.skip(entry.id()); onClose(); return true; }
+            if (mx >= skipX && mx < skipX + btnW) { WhatsNew.skip(entries.get(0).version()); onClose(); return true; }
             if (mx >= laterX && mx < laterX + btnW) { onClose(); return true; }
         }
         return super.mouseClicked(event, doubleClick);
