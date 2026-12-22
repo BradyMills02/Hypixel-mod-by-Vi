@@ -43,7 +43,8 @@ public class ShardBrowserScreen extends Screen {
             LIGHT = 0xFFDDDDDD, GRAY = 0xFF8E8EA4, DIVIDER = 0xFF33334A, CARD = 0xFF1E1E2A, CARD_HOVER = 0xFF262636,
             TAB_SEL = 0xFF2A2A3C, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
     private static final int KEY_ESCAPE = 256, KEY_BACKSPACE = 259;
-    private static final int CHIP_H = 14, GAP = 3, PAD = 8, SEARCH_W = 110, ICON = 16;
+    private static final int CHIP_H = 14, GAP = 3, PAD = 8, SEARCH_W = 110, ICON = 16,
+            ROW_H = 18, ROW_GAP = 1;
 
     /** Turn on to look at the layout with made-up rows. Leave off. */
     private static final boolean SAMPLE_ROWS = false;
@@ -53,6 +54,7 @@ public class ShardBrowserScreen extends Screen {
     private static boolean toMax = true, hideMaxed = true;
     private static Options.Sort sort = Options.Sort.BEST_VALUE;
     private static String search = "";
+    private static String subFilter; // null = all of the goal
     private static boolean loaded;
 
     private final ShardPlannerFeature feature;
@@ -61,6 +63,11 @@ public class ShardBrowserScreen extends Screen {
     private Options asked;
     private long askedVersion;
     private List<Row> rows = List.of();
+    private List<String> subs = List.of();
+    private Row hovered;
+    private boolean sortOpen;
+    private Hit sortButton;
+    private final List<Hit> menuHits = new ArrayList<>();
     private String coverage = "", statsNote = "";
 
     private final List<Hit> hits = new ArrayList<>();
@@ -109,6 +116,8 @@ public class ShardBrowserScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
         hits.clear();
+        menuHits.clear();
+        hovered = null;
         refresh();
 
         // Smaller body text. One screen pixel less per font pixel keeps the letters crisp.
@@ -116,7 +125,7 @@ public class ShardBrowserScreen extends Screen {
         small = gui >= 3 ? (gui - 1f) / gui : 1f;
         lineH = (int) Math.ceil(10 * small) + 1;
 
-        int pw = Math.min(width - 12, 520), ph = Math.min(height - 12, 350);
+        int pw = Math.min(width - 12, 560), ph = Math.min(height - 12, 440);
         int px = (width - pw) / 2, py = (height - ph) / 2;
         Rounded.fill(g, px - 1, py - 1, pw + 2, ph + 2, 13, DIVIDER); // thin edge
         Rounded.fill(g, px, py, pw, ph, 12, BG);
@@ -133,9 +142,18 @@ public class ShardBrowserScreen extends Screen {
         List<Chip> tabs = new ArrayList<>();
         for (Goal gl : Goal.values()) {
             String label = gl.icon + " " + gl.label;
-            tabs.add(new Chip(label, chipWidth(label), gl == goal, () -> { goal = gl; changed(); }));
+            tabs.add(new Chip(label, chipWidth(label), gl == goal, () -> { goal = gl; subFilter = null; changed(); }));
         }
         int y = flow(g, mx, my, tabs, left, right, py + 23) + 2;
+
+        if (!subs.isEmpty()) {
+            List<Chip> narrow = new ArrayList<>();
+            narrow.add(new Chip("All", chipWidth("All"), asked.sub() == null, () -> { subFilter = null; changed(); }));
+            for (String s : subs) {
+                narrow.add(new Chip(s, chipWidth(s), s.equals(asked.sub()), () -> { subFilter = s; changed(); }));
+            }
+            y = flow(g, mx, my, narrow, left, right, y) + 2;
+        }
 
         g.fill(left, y, right, y + 1, DIVIDER);
         y += 4;
@@ -148,24 +166,68 @@ public class ShardBrowserScreen extends Screen {
             ConfigManager.save();
             scroll = 0;
         });
-        addControl(controls, "Sort: " + sort.label, () -> {
-            sort = Options.Sort.values()[(sort.ordinal() + 1) % Options.Sort.values().length];
-            changed();
-        });
+        String sortLabel = "Sort: " + sort.label + (sortOpen ? " \u25b2" : " \u25bc");
+        addControl(controls, sortLabel, () -> sortOpen = true);
         addControl(controls, hideMaxed ? "Maxed: hidden" : "Maxed: shown", () -> { hideMaxed = !hideMaxed; changed(); });
         y = flow(g, mx, my, controls, left, right, y) + 3;
 
-        // notes at the bottom
-        List<String> notes = new ArrayList<>();
-        if (neverRead() && !rows.isEmpty()) notes.add("Open your Attribute Menu once so your levels are right.");
-        else if (!coverage.isEmpty()) notes.add(coverage);
-        if (!statsNote.isEmpty()) notes.add(statsNote);
-        int bottom = py + ph - 6 - notes.size() * lineH;
-        for (int i = 0; i < notes.size(); i++) {
-            text(g, fit(notes.get(i), right - left - 4), left + 2, bottom + 3 + i * lineH, GRAY);
-        }
-
+        // the bottom: the row under the mouse (or coverage), then the stats note
+        int noteLines = statsNote.isEmpty() ? 1 : 2;
+        int bottom = py + ph - 5 - noteLines * lineH;
         list(g, mx, my, left, right, y, bottom);
+
+        String note = hovered != null ? describe(hovered)
+                : neverRead() && !rows.isEmpty() ? "Open your Attribute Menu once so your levels are right."
+                : coverage;
+        text(g, fit(note, right - left - 4), left + 2, bottom + 3, hovered != null ? LIGHT : GRAY);
+        if (!statsNote.isEmpty()) text(g, fit(statsNote, right - left - 4), left + 2, bottom + 3 + lineH, GRAY);
+
+        if (sortOpen && sortButton != null) sortMenu(g, mx, my);
+    }
+
+    /** What a shard does, plus where its shards come from, for the row under the mouse. */
+    private static String describe(Row r) {
+        String s = r.shardName() + ": " + (r.effect().isEmpty() ? r.gainText() : r.effect());
+        if (r.shards() > 0 && !r.source().isEmpty()) s = r.source() + ", " + r.shards() + " to buy. " + s;
+        if (r.estimated()) s += " (estimate)";
+        return s;
+    }
+
+    private void sortMenu(GuiGraphicsExtractor g, int mx, int my) {
+        Options.Sort[] all = Options.Sort.values();
+        int w = sortButton.w();
+        for (Options.Sort s : all) w = Math.max(w, chipWidth(s.label));
+        int itemH = lineH + 3, h = all.length * itemH + 6;
+        int x = Math.max(2, Math.min(sortButton.x(), width - w - 2));
+        int y = Math.max(2, Math.min(sortButton.y() + CHIP_H + 2, height - h - 2));
+        g.nextStratum(); // above the rows and their icons
+        Rounded.fill(g, x - 1, y - 1, w + 2, h + 2, 7, DIVIDER);
+        Rounded.fill(g, x, y, w, h, 6, BG | 0xFF000000);
+        int iy = y + 3;
+        for (Options.Sort s : all) {
+            Hit hit = new Hit(x + 2, iy, w - 4, itemH, () -> { sort = s; sortOpen = false; changed(); });
+            if (hit.contains(mx, my)) Rounded.fill(g, hit.x(), hit.y(), hit.w(), hit.h(), 4, BTN_HOVER);
+            text(g, s.label, x + 6, iy + 2, s == sort ? ACCENT : WHITE);
+            menuHits.add(hit);
+            iy += itemH;
+        }
+    }
+
+    /** Left edges of the name, gain and number columns, worked out once per frame from the list's width. */
+    private record Columns(int rank, int icon, int name, int nameW, int gain, int gainW,
+                           int shards, int shardsW, int insta, int order, int priceW) {}
+
+    private Columns columns(int x, int w) {
+        int gap = 6;
+        int rankW = Math.max(width("999"), width("#"));
+        int shardsW = Math.max(width("96 / 96"), width("Shards"));
+        int priceW = Math.max(width("999.99M"), Math.max(width("Insta to max"), width("Order next lvl")));
+        int rank = x + 4, icon = rank + rankW + 3, name = icon + ICON + 4;
+        int order = x + w - 5 - priceW, insta = order - gap - priceW, shards = insta - gap - shardsW;
+        int flex = Math.max(0, shards - gap - name);
+        int nameW = flex * 52 / 100;
+        return new Columns(rank, icon, name, nameW, name + nameW + gap, Math.max(0, flex - nameW - gap),
+                shards, shardsW, insta, order, priceW);
     }
 
     private void list(GuiGraphicsExtractor g, int mx, int my, int left, int right, int top, int bottom) {
@@ -187,18 +249,33 @@ public class ShardBrowserScreen extends Screen {
             return;
         }
 
-        int rowH = Math.max(ICON + 6, lineH * 3 + 6), step = rowH + GAP;
-        int view = bottom - top, total = rows.size() * step - GAP;
+        // column headings; the scrollbar's room is always kept so they do not move
+        int rowRight = right - 7;
+        Columns c = columns(left, rowRight - left);
+        boolean insta = feature.instantBuy();
+        String target = toMax ? " to max" : " next lvl";
+        text(g, "#", c.rank(), top, GRAY);
+        text(g, "Shard", c.name(), top, GRAY);
+        text(g, "You gain", c.gain(), top, GRAY);
+        textRight(g, "Shards", c.shards() + c.shardsW(), top, GRAY);
+        textRight(g, "Insta" + target, c.insta() + c.priceW(), top, insta ? ACCENT : GRAY);
+        textRight(g, "Order" + target, c.order() + c.priceW(), top, insta ? GRAY : ACCENT);
+        top += lineH + 1;
+
+        int step = ROW_H + ROW_GAP;
+        int view = bottom - top, total = rows.size() * step - ROW_GAP;
+        if (view <= 0) return;
         maxScroll = Math.max(0, total - view);
         scroll = Math.max(0, Math.min(maxScroll, scroll));
-        int rowRight = maxScroll > 0 ? right - 7 : right;
 
         g.enableScissor(left, top, right, bottom);
         for (int i = scroll / step; i < rows.size(); i++) { // only the rows in view
             int y = top - scroll + i * step;
             if (y >= bottom) break;
-            boolean hover = mx >= left && mx < rowRight && my >= Math.max(y, top) && my < Math.min(y + rowH, bottom);
-            row(g, rows.get(i), i + 1, left, y, rowRight - left, rowH, hover);
+            boolean hover = !sortOpen && mx >= left && mx < rowRight
+                    && my >= Math.max(y, top) && my < Math.min(y + ROW_H, bottom);
+            if (hover) hovered = rows.get(i);
+            row(g, c, rows.get(i), i + 1, left, y, rowRight - left, hover);
         }
         g.disableScissor();
 
@@ -210,87 +287,42 @@ public class ShardBrowserScreen extends Screen {
         }
     }
 
-    /** Icon, then name / what it does / the increase, with the two prices on the right. */
-    private void row(GuiGraphicsExtractor g, Row r, int rank, int x, int y, int w, int h, boolean hover) {
-        Rounded.fill(g, x, y, w, h, 7, hover ? CARD_HOVER : CARD);
-        g.item(icon(r.id()), x + 6, y + (h - ICON) / 2);
-        int y1 = y + 4, y2 = y1 + lineH, y3 = y2 + lineH;
-        int tx = x + 6 + ICON + 7, end = x + w - 7;
+    /** One line: rank, icon, name and level, the gain, shards had / needed, then both totals. */
+    private void row(GuiGraphicsExtractor g, Columns c, Row r, int rank, int x, int y, int w, boolean hover) {
+        Rounded.fill(g, x, y, w, ROW_H, 4, hover ? CARD_HOVER : CARD);
+        g.item(icon(r.id()), c.icon(), y + (ROW_H - ICON) / 2);
+        int ty = y + (ROW_H - (int) (8 * small)) / 2;
+        text(g, String.valueOf(rank), c.rank(), ty, rank <= 3 ? ACCENT : GRAY);
 
-        // right column: both prices, the chosen one bright, then where from
-        boolean maxed = r.level() >= r.maxLevel(), ready = "Ready".equals(r.source());
-        boolean insta = feature.instantBuy();
-        String top, middle, under = "";
-        int topColor, middleColor;
-        if (maxed || ready) {
-            top = maxed ? "Maxed" : "Ready";
-            middle = maxed ? "" : "syphon now";
-            topColor = maxed ? GRAY : ACCENT;
-            middleColor = GRAY;
-        } else {
-            top = "Insta " + price(r.instaCost());
-            middle = "Order " + price(r.orderCost());
-            topColor = insta ? WHITE : GRAY;
-            middleColor = insta ? GRAY : WHITE;
-            under = r.shards() + (r.shards() == 1 ? " shard" : " shards")
-                    + (r.source().isEmpty() ? "" : ", " + r.source());
-        }
-        int rightW = Math.max(width("Insta 999.99M"), Math.max(width(top), Math.max(width(middle), width(under))));
-        text(g, top, end - width(top), y1, topColor);
-        text(g, middle, end - width(middle), y2, middleColor);
-        text(g, under, end - width(under), y3, GRAY);
-        int stop = end - rightW - 8; // where the left side has to end
-
-        // line 1: rank, name, shard, New
-        String number = "#" + rank;
-        text(g, number, tx, y1, rank <= 3 ? ACCENT : GRAY);
-        int nameX = tx + width(number) + 5;
-        Rounded.fill(g, nameX, y1 + 2, 3, 3, 2, ShardRarity.parse(r.rarity()).color);
-        nameX += 6;
-        int tagW = r.isNew() ? width("New") + 9 : 0;
+        // name, level, New
+        Rounded.fill(g, c.name(), ty + 2, 3, 3, 2, ShardRarity.parse(r.rarity()).color);
+        String level = r.level() + "/" + r.maxLevel();
+        int tagW = r.isNew() ? width("New") + 5 : 0;
         String title = r.attributeName().isEmpty() ? r.shardName() : r.attributeName();
-        String name = fit(title, stop - nameX - tagW);
-        text(g, name, nameX, y1, WHITE);
-        int after = nameX + width(name) + 5;
-        if (r.isNew()) {
-            Rounded.fill(g, after - 1, y1 - 2, width("New") + 6, lineH, 4, BTN_HOVER);
-            text(g, "New", after + 2, y1, ACCENT);
-            after += tagW;
-        }
-        if (!r.shardName().equals(title)) text(g, fit(r.shardName(), stop - after), after, y1, GRAY);
+        String name = fit(title, c.nameW() - 6 - width(level) - 5 - tagW);
+        int nx = c.name() + 6;
+        text(g, name, nx, ty, WHITE);
+        nx += width(name) + 5;
+        text(g, level, nx, ty, GRAY);
+        if (r.isNew()) text(g, "New", nx + width(level) + 5, ty, ACCENT);
 
-        // line 2: what it does
-        String effect = r.effect().isEmpty() ? r.gainText() : r.effect();
-        text(g, fit(effect, stop - tx), tx, y2, LIGHT);
-
-        // line 3: the increase, level bar, then how this row compares with the best one and the one below
-        int cx = tx;
-        if (!r.gainText().isEmpty() && !r.gainText().equals(effect)) {
-            String gain = fit(r.gainText() + (r.estimated() ? " (est.)" : ""), (stop - tx) / 2);
-            text(g, gain, cx, y3, ACCENT);
-            cx += width(gain) + 8;
-        } else if (r.estimated()) {
-            text(g, "est.", cx, y3, GRAY);
-            cx += width("est.") + 8;
-        }
-        String level = "Lv " + r.level() + "/" + r.maxLevel();
-        if (cx + width(level) <= stop) text(g, level, cx, y3, GRAY);
-        cx += width(level) + 5;
-        int barY = y3 + Math.max(1, (lineH - 6) / 2);
-        int levelW = Math.min(40, Math.max(16, w / 12));
-        if (cx + levelW <= stop) {
-            bar(g, cx, barY, levelW, r.maxLevel() > 0 ? (double) r.level() / r.maxLevel() : 0, GRAY);
-        }
-        cx += levelW + 10;
-
+        // what you gain, and how much better than the row below
+        String gain = r.gainText().isEmpty() ? r.effect() : r.gainText();
+        if (r.estimated()) gain = "~" + gain;
+        gain = fit(gain, c.gainW());
+        text(g, gain, c.gain(), ty, LIGHT);
         String lead = Double.isNaN(r.lead()) ? "" : String.format(Locale.ROOT, "%.1fx the next", r.lead());
-        int leadX = stop - width(lead);
-        int strengthW = Math.min(90, leadX - 6 - cx);
-        if (strengthW >= 20) {
-            bar(g, cx, barY, strengthW, r.strength(), ACCENT);
-            cx += strengthW + 6;
-        }
-        if (cx + width(lead) <= stop) text(g, lead, cx, y3, LIGHT);
+        if (width(gain) + 5 + width(lead) <= c.gainW()) text(g, lead, c.gain() + width(gain) + 5, ty, GRAY);
+
+        boolean maxed = r.level() >= r.maxLevel(), ready = "Ready".equals(r.source());
+        textRight(g, r.have() + " / " + r.need(), c.shards() + c.shardsW(), ty, ready && !maxed ? ACCENT : LIGHT);
+
+        boolean insta = feature.instantBuy();
+        String instaText = maxed ? "Maxed" : ready ? "Ready" : price(r.instaCost());
+        String orderText = maxed ? "Maxed" : ready ? "Ready" : price(r.orderCost());
+        int bright = ready && !maxed ? ACCENT : maxed ? GRAY : WHITE;
+        textRight(g, instaText, c.insta() + c.priceW(), ty, insta ? bright : GRAY);
+        textRight(g, orderText, c.order() + c.priceW(), ty, insta ? GRAY : bright);
     }
 
     private static ItemStack icon(String shardId) {
@@ -301,11 +333,6 @@ public class ShardBrowserScreen extends Screen {
 
     private static String price(double coins) {
         return Double.isNaN(coins) || Double.isInfinite(coins) ? "no price" : Text.coins(coins);
-    }
-
-    private void bar(GuiGraphicsExtractor g, int x, int y, int w, double part, int color) {
-        Rounded.fill(g, x, y, w, 4, 2, DIVIDER);
-        if (part > 0) Rounded.fill(g, x, y, Math.max(4, (int) Math.round(w * Math.min(1, part))), 4, 2, color);
     }
 
     // ------------------------------------------------------------ tabs and buttons
@@ -342,6 +369,7 @@ public class ShardBrowserScreen extends Screen {
         if (selected) Rounded.fill(g, x + 5, y + CHIP_H - 2, w - 10, 2, 1, ACCENT);
         text(g, label, x + 5, y + (CHIP_H - (int) (8 * small)) / 2, selected ? ACCENT : WHITE);
         hits.add(hit);
+        if (label.startsWith("Sort: ")) sortButton = hit;
     }
 
     // ------------------------------------------------------------ text
@@ -352,6 +380,10 @@ public class ShardBrowserScreen extends Screen {
         g.pose().scale(small, small);
         g.text(font, s, 0, 0, color);
         g.pose().popMatrix();
+    }
+
+    private void textRight(GuiGraphicsExtractor g, String s, int right, int y, int color) {
+        text(g, s, right - width(s), y, color);
     }
 
     private int width(String s) { return (int) Math.ceil(font.width(s) * small); }
@@ -367,7 +399,9 @@ public class ShardBrowserScreen extends Screen {
 
     /** Asks the planner again only when a choice or its data has changed. */
     private void refresh() {
-        Options now = new Options(goal, toMax, feature.instantBuy(), sort, search.trim(), hideMaxed);
+        subs = Planner.subFilters(goal);
+        String narrow = subFilter != null && subs.contains(subFilter) ? subFilter : null;
+        Options now = new Options(goal, toMax, feature.instantBuy(), sort, search.trim(), hideMaxed, narrow);
         long version = Planner.version();
         if (now.equals(asked) && version == askedVersion) return;
         asked = now;
@@ -391,7 +425,7 @@ public class ShardBrowserScreen extends Screen {
             double cost = i % 7 == 0 ? Double.NaN : 1_234_567d * (i + 1);
             out.add(new Row("C" + (i + 1), "Sample Shard " + i, "A Rather Long Attribute Name " + i,
                     ShardRarity.values()[i % 5].name(), "Grants extra Strength while doing things", i % 11, 10,
-                    "+5 Strength", i % 3 == 0, i, cost, cost * 0.8,
+                    "+5 Strength", i % 3 == 0, i, i % 20, 32, cost, cost * 0.8,
                     i % 4 == 0 ? "Ready" : "Bazaar", 1.0 / (i + 1), i == 39 ? Double.NaN : 2.3, i % 6 == 0));
         }
         return out;
@@ -408,6 +442,7 @@ public class ShardBrowserScreen extends Screen {
         try (Reader r = Files.newBufferedReader(file())) {
             JsonObject o = new Gson().fromJson(r, JsonObject.class);
             if (o.has("goal")) goal = Goal.valueOf(o.get("goal").getAsString());
+            if (o.has("sub")) subFilter = o.get("sub").getAsString();
             if (o.has("sort")) sort = Options.Sort.valueOf(o.get("sort").getAsString());
             if (o.has("to_max")) toMax = o.get("to_max").getAsBoolean();
             if (o.has("hide_maxed")) hideMaxed = o.get("hide_maxed").getAsBoolean();
@@ -420,6 +455,7 @@ public class ShardBrowserScreen extends Screen {
         JsonObject o = new JsonObject();
         o.addProperty("goal", goal.name());
         o.addProperty("sort", sort.name());
+        if (subFilter != null) o.addProperty("sub", subFilter);
         o.addProperty("to_max", toMax);
         o.addProperty("hide_maxed", hideMaxed);
         try (Writer w = Files.newBufferedWriter(file())) {
@@ -433,6 +469,15 @@ public class ShardBrowserScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (sortOpen) { // the menu takes the next click, wherever it is
+            sortOpen = false;
+            if (event.button() == 0) {
+                for (Hit h : menuHits) {
+                    if (h.contains(event.x(), event.y())) { h.action().run(); break; }
+                }
+            }
+            return true;
+        }
         if (event.button() == 0) {
             typing = false;
             for (Hit h : hits) {
@@ -455,6 +500,10 @@ public class ShardBrowserScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == KEY_ESCAPE && sortOpen) {
+            sortOpen = false;
+            return true;
+        }
         if (event.key() == KEY_ESCAPE && !search.isEmpty()) {
             search = "";
             typing = false;
@@ -472,6 +521,7 @@ public class ShardBrowserScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        sortOpen = false;
         scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 20)));
         return true;
     }
