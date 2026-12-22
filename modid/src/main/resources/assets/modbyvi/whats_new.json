@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.1",
+    "title": "Finding places by blocks is on",
+    "lines": [
+      "Find Places By Their Blocks is now on while Crystal Path Lines is on.",
+      "It sees through walls, which Hypixel may not allow. Turn it off in Crystal Path Lines if you want to be safe."
+    ]
+  },
+  {
     "version": "0.5.0",
     "title": "New Fusion Planner",
     "lines": [
