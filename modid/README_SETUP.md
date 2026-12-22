@@ -2,7 +2,7 @@
 
 1. Install JDK 25 and IntelliJ IDEA Community Edition.
 2. This zip has no Gradle wrapper (I couldn't generate it offline). Easiest fix:
-   - Go to https://fabricmc.net/develop/template, pick Minecraft 26.2, mod id `modid`,
+   - Go to https://fabricmc.net/develop/template, pick Minecraft 26.3, mod id `modid`,
      package `vi.modid`, Mojang mappings, and download it.
    - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
    - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)

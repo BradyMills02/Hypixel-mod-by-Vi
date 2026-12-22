@@ -42,9 +42,6 @@ public class SkyHubScreen extends Screen {
     private static final Set<String> expanded = new HashSet<>();
     private static String query = "";
 
-    // GLFW key codes (26.2 still uses GLFW numbers in KeyEvent.key())
-    private static final int KEY_ESCAPE = 256, KEY_BACKSPACE = 259;
-
     private boolean searchFocused;
     private Hit searchHit;
     private Setting.Keybind listening; // a key button waiting for the next press
@@ -73,6 +70,7 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public void removed() {
+        minecraft.textInputManager().stopTextInput(this);
         ConfigManager.save();
     }
 
@@ -313,17 +311,24 @@ public class SkyHubScreen extends Screen {
 
     // ------------------------------------------------------------ input
 
+    /** Typing anywhere fills the search box, so ask for typed letters the whole time this screen is open. */
+    @Override
+    public void added() {
+        super.added();
+        minecraft.textInputManager().startTextInput(this);
+    }
+
     private boolean inContent(double my) { return my >= areaTop && my < areaBottom; }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         swallowChar = false;
         if (listening != null) { // side and middle buttons can be bound; a left click just cancels
-            if (event.button() != 0) listening.bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) listening.bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
             listening = null;
             return true;
         }
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
             if (searchHit != null && searchHit.contains(mx, my)) { searchFocused = true; return true; }
             searchFocused = false;
@@ -363,18 +368,18 @@ public class SkyHubScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         if (listening != null) {
-            if (key != KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
-            swallowChar = key != KEY_ESCAPE;
+            if (key != InputConstants.KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
+            swallowChar = key != InputConstants.KEY_ESCAPE;
             listening = null;
             return true;
         }
-        if (key == KEY_ESCAPE && (searchFocused || searching())) {
+        if (key == InputConstants.KEY_ESCAPE && (searchFocused || searching())) {
             query = "";
             searchFocused = false;
             scroll = 0;
             return true;
         }
-        if (key == KEY_BACKSPACE && searchFocused) {
+        if (key == InputConstants.KEY_BACKSPACE && searchFocused) {
             if (!query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; }
             return true;
         }

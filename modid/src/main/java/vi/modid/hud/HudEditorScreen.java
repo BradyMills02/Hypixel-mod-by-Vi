@@ -1,5 +1,6 @@
 package vi.modid.hud;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -223,7 +224,7 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 72) { barHidden = !barHidden; return true; } // H
+        if (event.key() == InputConstants.KEY_H) { barHidden = !barHidden; return true; }
         return super.keyPressed(event);
     }
 
@@ -239,7 +240,7 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             for (Hit h : hits) if (h.contains(event.x(), event.y())) { h.action().run(); return true; }
             HudWidget w = pick(event.x(), event.y());
             if (w != null) {

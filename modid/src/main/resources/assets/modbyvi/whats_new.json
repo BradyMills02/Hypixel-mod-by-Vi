@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.0",
+    "title": "Now for Minecraft 26.3",
+    "lines": [
+      "Lodestone now runs on Minecraft 26.3. It no longer works on 26.2.",
+      "Typing, clicks and key binds in the menus were updated for the new version."
+    ]
+  },
+  {
     "version": "0.3.3",
     "title": "Where to find your attributes",
     "lines": [

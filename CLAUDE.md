@@ -1,6 +1,6 @@
 # Mod by Vi
 
-Client-side Fabric mod for **Hypixel SkyBlock** on **Minecraft 26.2** (Java 25). Mod id `modbyvi`,
+Client-side Fabric mod for **Hypixel SkyBlock** on **Minecraft 26.3** (Java 25). Mod id `modbyvi`,
 package `vi.modid` (kept from the template on purpose), display name "Mod by Vi". Owner tests it in a Modrinth launcher profile
 ("Skyblock Enhanced") alongside IQ Addons, Devonian and Hypixel Mod API.
 
@@ -10,7 +10,7 @@ The Gradle project is in `modid/`, not the repo root. Run every Gradle command f
 
 ```
 modid/
-  build.gradle, gradle.properties   versions: MC 26.2, Loom 1.17-SNAPSHOT, loader 0.19.3, Fabric API 0.154.0+26.2
+  build.gradle, gradle.properties   versions: MC 26.3, Loom 1.17-SNAPSHOT, loader 0.19.5, Fabric API 0.170.0+26.3
   src/main/java/vi/modid/
     client/        entrypoint SkyHubClient (keybind Right Shift opens the menu), per-feature *Client and *Hud classes
     client/gui/    screens: SkyHubScreen (tabbed menu), FishingStatsScreen, ShardPlannerScreen, CrownSourcesScreen
@@ -52,8 +52,12 @@ So for every change that players will notice (new feature or bug fix), in the sa
 ## Minecraft 26.x notes
 
 - 26.x is unobfuscated: no mappings line in build.gradle, and dependencies use `implementation`, not `modImplementation`.
-- APIs changed a lot from 1.21.x (GUI rendering, keybinds, world rendering). Check against the 26.2 sources
+- APIs changed a lot from 1.21.x (GUI rendering, keybinds, world rendering). Check against the 26.3 sources
   Loom decompiles rather than older tutorials. The `minecraft-modding` skill covers these changes.
+- Since 26.3 input goes through SDL, so key and mouse numbers differ from GLFW (left click is 1, not 0). Never write the
+  numbers: use `InputConstants.KEY_*` and `InputConstants.MOUSE_BUTTON_*`. Wrong numbers compile but silently do nothing.
+- A screen that handles `charTyped` itself must call `minecraft.textInputManager().startTextInput(this)` in `added()` and
+  `stopTextInput(this)` in `removed()`, or no letters arrive.
 
 ## Rules for this mod
 

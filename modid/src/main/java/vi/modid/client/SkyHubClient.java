@@ -101,11 +101,11 @@ public class SkyHubClient implements ClientModInitializer {
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         CrystalHollowsClient.register(category);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
+                new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openMenuKey.consumeClick()) {
-                mc.setScreenAndShow(new SkyHubScreen()); // 26.2 name (was setScreen)
+                mc.setScreenAndShow(new SkyHubScreen());
             }
         });
 

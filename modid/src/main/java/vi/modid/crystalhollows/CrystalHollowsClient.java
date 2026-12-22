@@ -61,7 +61,7 @@ public final class CrystalHollowsClient {
 
         // Route: update each tick, offer /warp cn on a key, and show the hint on screen.
         KeyMapping warpKey = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.modbyvi.warp_cn", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
+                new KeyMapping("key.modbyvi.warp_cn", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, category));
         Features.CRYSTAL_PATH.warpKeybind.attach(warpKey);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Features.CRYSTAL_PATH.tick(mc);

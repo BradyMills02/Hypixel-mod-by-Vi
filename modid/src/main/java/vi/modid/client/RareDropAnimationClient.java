@@ -132,7 +132,7 @@ public final class RareDropAnimationClient {
     }
 
     private static void play(Minecraft mc, ItemStack stack) {
-        mc.gameRenderer.displayItemActivation(stack);
+        mc.player.displayItemActivation(stack);
         if (feature.sound.get()) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.TOTEM_USE, 1.0f, (float) (double) feature.volume.get()));
         }

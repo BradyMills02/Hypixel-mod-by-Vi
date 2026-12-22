@@ -1,8 +1,9 @@
 package vi.modid.render;
 
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -13,7 +14,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.feature.TextFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.locale.Language;
@@ -46,21 +46,21 @@ public final class WorldRender {
 
     public static void init() {
         linesEspPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                .withColorTargetState(ColorTargetState.DEFAULT)
                 .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
                 .withLocation("modbyvi/lines_esp")
                 .build());
         linesEsp = RenderType.create("modbyvi_lines_esp", RenderSetup.builder(linesEspPipeline)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
-                .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                 .createRenderSetup());
 
         // Same lines but depth-tested, so blocks hide them (used where see-through drawing isn't wanted).
         linesSolidPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                .withColorTargetState(ColorTargetState.DEFAULT)
                 .withLocation("modbyvi/lines_solid")
                 .build());
         linesSolid = RenderType.create("modbyvi_lines_solid", RenderSetup.builder(linesSolidPipeline)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
-                .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                 .createRenderSetup());
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
@@ -150,8 +150,9 @@ public final class WorldRender {
                     .rotate(camera.rotation())
                     .scale(s, -s, s);
             ctx.submitNodeCollector().submitCustom(SubmitRenderPhases.AFTER_TERRAIN,
-                    new TextFeatureRenderer.Submit((Matrix4fc) m, xOff, 0f, seq, true,
-                            seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 15728880, argb, 0, 0));
+                    new TextFeatureRenderer.Submit((Matrix4fc) m,
+                            seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 15728880,
+                            new TextFeatureRenderer.Content.Text(xOff, 0f, seq, true, argb, 0, 0)));
         }
 
         public Vec3 cameraPos() { return camera.position(); }
