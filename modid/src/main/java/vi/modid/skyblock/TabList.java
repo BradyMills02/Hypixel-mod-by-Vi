@@ -3,6 +3,7 @@ package vi.modid.skyblock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.PlayerTeam;
 
 import java.util.ArrayList;
@@ -30,6 +31,21 @@ public final class TabList {
         for (PlayerInfo info : infos) {
             if (info.getTabListDisplayName() == null) continue;
             out.add(COLOR.matcher(info.getTabListDisplayName().getString()).replaceAll("").replaceAll("\\s+$", ""));
+        }
+        return out;
+    }
+
+    /** Every entry, including those the server gave no display name (shown as the game shows them). */
+    public static List<String> all(Minecraft mc) {
+        List<String> out = new ArrayList<>();
+        ClientPacketListener conn = mc.getConnection();
+        if (conn == null) return out;
+        List<PlayerInfo> infos = new ArrayList<>(conn.getListedOnlinePlayers());
+        infos.sort(Comparator.comparing(TabList::teamName).thenComparing(i -> i.getProfile().name()));
+        for (PlayerInfo info : infos) {
+            Component shown = info.getTabListDisplayName() != null ? info.getTabListDisplayName()
+                    : PlayerTeam.formatNameForTeam(info.getTeam(), Component.literal(info.getProfile().name()));
+            out.add(COLOR.matcher(shown.getString()).replaceAll("").replaceAll("\\s+$", ""));
         }
         return out;
     }

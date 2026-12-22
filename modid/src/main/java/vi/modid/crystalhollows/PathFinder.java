@@ -1,9 +1,12 @@
 package vi.modid.crystalhollows;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -14,32 +17,44 @@ import java.util.List;
 import java.util.PriorityQueue;
 
 /**
- * A* over the blocks the client has loaded: walk, step or jump up one block, or drop down. It never mines, so
- * solid rock is a wall. Runs for a few milliseconds per tick on the game thread. When the goal is out of reach
- * (unloaded or walled off) the result is the way to the reachable spot closest to it.
+ * A* over the blocks the client has loaded. Every spot has a real floor height, so stairs and slabs are floors the
+ * line goes up and down. Walking and jumping one block are always allowed. With teleport on (AOTV / Etherwarp) the
+ * path may also go several blocks up through clear air and fall much further, at a cost. It never mines, so solid
+ * rock is a wall. Runs for a few milliseconds per tick on the game thread. When the goal is out of reach (unloaded
+ * or walled off) the result is the way to the reachable spot closest to it.
  */
 final class PathFinder {
-    private static final int MAX_NODES = 60_000, MAX_DROP = 12;
+    private static final int MAX_NODES = 60_000, WALK_DROP = 12, TELEPORT_DROP = 40, TELEPORT_UP = 8;
+    /** Highest rise without jumping, highest rise with a jump, and the player's height. */
+    private static final double STEP = 0.6, JUMP = 1.25, HEIGHT = 1.8;
 
-    private record Node(BlockPos pos, Node parent, double cost, double score) {}
+    /** A feet block and the height of the floor in it. */
+    private record Node(BlockPos pos, double h, boolean stair, Node parent, double cost, double score) {}
 
     record Result(List<Vec3> points, boolean reachedGoal, int searched) {}
 
     private final Level level;
     private final BlockPos goal;
+    private final boolean teleport;
+    private final double near; // this close to the goal counts as there
     private final PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.score, b.score));
     private final HashMap<BlockPos, Double> best = new HashMap<>();
     private Node closest;
     private double closestDist;
     private int searched;
 
-    PathFinder(Level level, BlockPos from, BlockPos goal) {
+    PathFinder(Level level, BlockPos from, double feetY, BlockPos goal, boolean teleport, double near) {
         this.level = level;
         this.goal = goal;
+        this.teleport = teleport;
+        this.near = near;
         BlockPos start = from;
-        for (int i = 0; i < MAX_DROP && !standable(start); i++) start = start.below(); // player may be mid-jump
-        if (!standable(start)) start = from;
-        closest = new Node(start, null, 0, distance(start));
+        BlockPos up = from.above();
+        if (Double.isNaN(floor(from)) && floor(up) <= feetY + STEP) start = up; // standing on a nearly full block
+        for (int i = 0; i < TELEPORT_DROP && Double.isNaN(floor(start)); i++) start = start.below(); // mid-air
+        double h = floor(start);
+        if (Double.isNaN(h)) { start = from; h = from.getY(); }
+        closest = new Node(start, h, isStair(start), null, 0, distance(start));
         closestDist = distance(start);
         open.add(closest);
         best.put(start, 0.0);
@@ -55,119 +70,211 @@ final class PathFinder {
             searched++;
             double d = distance(node.pos);
             if (d < closestDist) { closest = node; closestDist = d; }
-            if (d <= 3) return result(node, true);
+            if (d <= near) return result(node, true);
             expand(node);
         }
         return null;
     }
 
     private void expand(Node node) {
+        int x = node.pos.getX(), y = node.pos.getY(), z = node.pos.getZ();
+        double h = node.h;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                BlockPos flat = node.pos.offset(dx, 0, dz);
-                if (!level.getChunkSource().hasChunk(flat.getX() >> 4, flat.getZ() >> 4)) continue;
+                int nx = x + dx, nz = z + dz;
+                if (!level.getChunkSource().hasChunk(nx >> 4, nz >> 4)) continue;
                 boolean diagonal = dx != 0 && dz != 0;
-                // no cutting corners through walls
-                if (diagonal && (!clear(node.pos.offset(dx, 0, 0)) || !clear(node.pos.offset(0, 0, dz)))) continue;
                 double step = diagonal ? 1.414 : 1;
-                if (standable(flat)) {
-                    add(node, flat, step);
-                } else if (!diagonal && standable(flat.above()) && passable(node.pos.above(2))) {
-                    add(node, flat.above(), step + 0.6); // jump
-                } else if (clear(flat)) {
-                    BlockPos down = flat;
-                    for (int fall = 1; fall <= MAX_DROP; fall++) {
-                        down = down.below();
-                        if (standable(down)) { add(node, down, step + fall * 0.3); break; }
-                        if (!passable(down)) break;
+                boolean walked = false;
+                for (int cy : new int[]{y, y + 1, y - 1}) {
+                    BlockPos to = new BlockPos(nx, cy, nz);
+                    double h2 = floor(to), dh = h2 - h;
+                    if (Double.isNaN(h2) || Math.abs(dh) > JUMP) continue;
+                    walked = true;
+                    double top = Math.max(h, h2);
+                    // no cutting corners through walls
+                    if (diagonal && (!body(x + dx, z, top) || !body(x, z + dz, top))) break;
+                    boolean stair = isStair(to);
+                    double extra = 0;
+                    if (dh > STEP) {
+                        if (diagonal || !free(x, z, h + HEIGHT, h2 + HEIGHT)) break;
+                        extra = stair && node.stair ? 0.2 : 0.6; // jump, unless it is just the next stair
+                    } else if (dh < -STEP) {
+                        if (!free(nx, nz, h2 + HEIGHT, h + HEIGHT)) break;
+                        extra = 0.2;
                     }
+                    add(node, to, h2, stair, step + extra);
+                    break;
                 }
+                if (diagonal && (!body(x + dx, z, h) || !body(x, z + dz, h))) continue;
+                if (!walked && body(nx, nz, h)) drop(node, nx, nz, step);
+                if (teleport && !diagonal) climb(node, nx, nz, step);
             }
         }
     }
 
-    private void add(Node from, BlockPos pos, double step) {
-        double cost = from.cost + step + wallPenalty(pos);
+    /** Stepping off a ledge into the column next door. */
+    private void drop(Node node, int nx, int nz, double step) {
+        int y = node.pos.getY(), limit = teleport ? TELEPORT_DROP : WALK_DROP;
+        for (int cy = y - 1; cy >= y - limit; cy--) {
+            BlockPos to = new BlockPos(nx, cy, nz);
+            double h2 = floor(to);
+            if (!Double.isNaN(h2)) {
+                double fall = node.h - h2;
+                add(node, to, h2, isStair(to), step + (teleport ? 0.5 + fall * 0.2 : fall * 0.3));
+                return;
+            }
+            if (!free(nx, nz, cy, cy + 1)) return;
+        }
+    }
+
+    /** Teleporting up onto a ledge: needs clear air above us and room to stand up there. */
+    private void climb(Node node, int nx, int nz, double step) {
+        int x = node.pos.getX(), y = node.pos.getY(), z = node.pos.getZ();
+        for (int k = 1; k <= TELEPORT_UP; k++) {
+            if (!free(x, z, node.h + HEIGHT, y + k + 0.8)) return;
+            BlockPos to = new BlockPos(nx, y + k, nz);
+            double h2 = floor(to), rise = h2 - node.h;
+            if (Double.isNaN(h2) || rise <= JUMP || rise > TELEPORT_UP) continue;
+            if (free(x, z, node.h + HEIGHT, h2 + HEIGHT)) add(node, to, h2, isStair(to), step + 1 + rise * 0.5);
+            return;
+        }
+    }
+
+    private void add(Node from, BlockPos pos, double h, boolean stair, double step) {
+        double cost = from.cost + step + wallPenalty(pos, h);
         Double known = best.get(pos);
         if (known != null && known <= cost) return;
         best.put(pos, cost);
-        open.add(new Node(pos, from, cost, cost + distance(pos) * 1.2));
+        open.add(new Node(pos, h, stair, from, cost, cost + distance(pos) * 1.2));
     }
 
     private double distance(BlockPos p) {
         return Math.sqrt(p.distSqr(goal));
     }
 
-    private boolean clear(BlockPos feet) {
-        return passable(feet) && passable(feet.above());
-    }
-
-    private boolean standable(BlockPos feet) {
-        if (!clear(feet)) return false;
-        BlockState at = level.getBlockState(feet), below = level.getBlockState(feet.below());
-        if (at.getFluidState().is(FluidTags.WATER) || below.getFluidState().is(FluidTags.WATER)) return true;
-        if (!at.getCollisionShape(level, feet).isEmpty()) return true; // on a slab or carpet
-        return !below.getCollisionShape(level, feet.below()).isEmpty();
-    }
-
-    /** Room for the player's body: air, plants, water, or something no taller than a slab. */
-    private boolean passable(BlockPos p) {
+    private boolean isStair(BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (s.getFluidState().is(FluidTags.LAVA)) return false;
-        VoxelShape shape = s.getCollisionShape(level, p);
-        return shape.isEmpty() || shape.bounds().maxY <= 0.5;
+        return s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == Half.BOTTOM;
+    }
+
+    /**
+     * Height the feet are at when standing in this block, or NaN if you cannot stand in it. A stair counts as half
+     * way up (the middle of its slope), a bottom slab or carpet as its own top, anything else as the block below.
+     */
+    private double floor(BlockPos feet) {
+        BlockState at = level.getBlockState(feet), below = level.getBlockState(feet.below());
+        if (at.getFluidState().is(FluidTags.LAVA) || below.getFluidState().is(FluidTags.LAVA)) return Double.NaN;
+        int y = feet.getY();
+        double h;
+        VoxelShape shape = at.getCollisionShape(level, feet);
+        if (isStair(feet)) {
+            h = y + 0.5;
+        } else if (!shape.isEmpty()) {
+            if (shape.max(Direction.Axis.Y) > 0.5) return Double.NaN; // solid: you stand above it, not in it
+            h = y + shape.max(Direction.Axis.Y);
+        } else if (at.getFluidState().is(FluidTags.WATER) || below.getFluidState().is(FluidTags.WATER)) {
+            h = y;
+        } else {
+            VoxelShape under = below.getCollisionShape(level, feet.below());
+            if (under.isEmpty() || isStair(feet.below())) return Double.NaN;
+            double top = under.max(Direction.Axis.Y);
+            if (top <= 0.5 || top > 1) return Double.NaN; // slab (stand in that block) or fence (cannot)
+            h = y - 1 + top;
+        }
+        return free(feet.getX(), feet.getZ(), Math.max(h + STEP, y + 1), h + HEIGHT) ? h : Double.NaN;
+    }
+
+    /** Room for the body above a floor at this height (anything low enough to step onto is fine). */
+    private boolean body(int x, int z, double h) {
+        return free(x, z, h + STEP, h + HEIGHT);
+    }
+
+    /** Nothing solid and no lava in this column between these two heights. */
+    private boolean free(int x, int z, double from, double to) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = (int) Math.floor(from); y < to - 1e-6; y++) {
+            BlockState s = level.getBlockState(p.set(x, y, z));
+            if (s.getFluidState().is(FluidTags.LAVA)) return false;
+            VoxelShape shape = s.getCollisionShape(level, p);
+            if (shape.isEmpty()) continue;
+            if (y + shape.min(Direction.Axis.Y) < to - 1e-6 && y + shape.max(Direction.Axis.Y) > from + 1e-6) return false;
+        }
+        return true;
     }
 
     private Result result(Node end, boolean reached) {
-        List<BlockPos> blocks = new ArrayList<>();
-        for (Node n = end; n != null; n = n.parent) blocks.add(n.pos);
-        Collections.reverse(blocks);
-        return new Result(resample(roundCorners(shortcut(blocks))), reached, searched);
+        List<Node> nodes = new ArrayList<>();
+        for (Node n = end; n != null; n = n.parent) nodes.add(n);
+        Collections.reverse(nodes);
+        return new Result(resample(roundCorners(shortcut(nodes))), reached, searched);
     }
 
-    private static Vec3 point(BlockPos p) {
-        return Vec3.atBottomCenterOf(p).add(0, 0.25, 0);
+    private static Vec3 point(Node n) {
+        return new Vec3(n.pos.getX() + 0.5, n.h + 0.25, n.pos.getZ() + 0.5);
     }
 
-    /** "String pulling": skips the grid's staircase steps wherever you can walk straight on flat ground. */
-    private List<Vec3> shortcut(List<BlockPos> blocks) {
+    /**
+     * "String pulling": skips the grid's zigzags wherever you can walk straight on flat ground. Changes of height are
+     * kept step by step, so the line follows stairs and never cuts through a ledge.
+     */
+    private List<Vec3> shortcut(List<Node> nodes) {
         List<Vec3> out = new ArrayList<>();
         int i = 0;
-        out.add(point(blocks.get(0)));
-        while (i < blocks.size() - 1) {
+        out.add(point(nodes.get(0)));
+        while (i < nodes.size() - 1) {
             int next = i + 1;
-            for (int j = i + 2; j < blocks.size() && j <= i + 40; j++) {
-                if (blocks.get(j).getY() != blocks.get(i).getY() || blocks.get(j - 1).getY() != blocks.get(i).getY()) break;
-                if (straight(point(blocks.get(i)), point(blocks.get(j)), blocks.get(i).getY())) next = j;
+            Node a = nodes.get(i);
+            for (int j = i + 1; j < nodes.size() && j <= i + 40; j++) {
+                if (Math.abs(nodes.get(j).h - a.h) > 1e-3) break;
+                if (j > i + 1 && straight(point(a), point(nodes.get(j)), a.pos.getY(), a.h)) next = j;
             }
-            out.add(point(blocks.get(next)));
+            Node b = nodes.get(next);
+            edge(out, a, b);
+            out.add(point(b));
             i = next;
         }
         return out;
     }
 
-    /** True if a player-wide strip from a to b is all walkable. */
-    private boolean straight(Vec3 a, Vec3 b, int y) {
+    /** The extra bend where one height meets another: up first then across, across first then down. */
+    private static void edge(List<Vec3> out, Node a, Node b) {
+        double dh = b.h - a.h;
+        if (Math.abs(dh) <= STEP || a.stair && b.stair && Math.abs(dh) <= JUMP) return;
+        Vec3 from = point(a), to = point(b);
+        double y = Math.max(from.y, to.y);
+        if (Math.abs(dh) <= JUMP) out.add(new Vec3((from.x + to.x) / 2, y, (from.z + to.z) / 2));
+        else if (dh > 0) out.add(new Vec3(from.x, y, from.z));
+        else out.add(new Vec3(to.x, y, to.z));
+    }
+
+    /** True if a player-wide strip from a to b is all floor at the same height. */
+    private boolean straight(Vec3 a, Vec3 b, int y, double h) {
         double dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
         if (len < 1e-3) return true;
         double sx = -dz / len * 0.35, sz = dx / len * 0.35;
         for (double d = 0; d <= len; d += 0.25) {
             double x = a.x + dx * d / len, z = a.z + dz * d / len;
             for (int side = -1; side <= 1; side++) {
-                if (!standable(BlockPos.containing(x + sx * side, y, z + sz * side))) return false;
+                double there = floor(BlockPos.containing(x + sx * side, y, z + sz * side));
+                if (!(Math.abs(there - h) < 1e-3)) return false;
             }
         }
         return true;
     }
 
-    /** Replaces each sharp corner with a short curve. */
+    /** Replaces each sharp corner on flat ground with a short curve. */
     private static List<Vec3> roundCorners(List<Vec3> in) {
         if (in.size() < 3) return in;
         List<Vec3> out = new ArrayList<>();
         out.add(in.get(0));
         for (int i = 1; i + 1 < in.size(); i++) {
             Vec3 corner = in.get(i);
+            if (Math.abs(in.get(i - 1).y - corner.y) > 1e-3 || Math.abs(in.get(i + 1).y - corner.y) > 1e-3) {
+                out.add(corner);
+                continue;
+            }
             Vec3 from = towards(corner, in.get(i - 1)), to = towards(corner, in.get(i + 1));
             for (int k = 0; k <= 6; k++) {
                 double t = k / 6.0;
@@ -197,12 +304,12 @@ final class PathFinder {
     }
 
     /** Extra cost for squeezing along walls, so the line prefers the middle of a tunnel. */
-    private double wallPenalty(BlockPos p) {
+    private double wallPenalty(BlockPos p, double h) {
         double cost = 0;
-        if (!passable(p.north())) cost += 0.2;
-        if (!passable(p.south())) cost += 0.2;
-        if (!passable(p.east())) cost += 0.2;
-        if (!passable(p.west())) cost += 0.2;
+        if (!body(p.getX() + 1, p.getZ(), h)) cost += 0.2;
+        if (!body(p.getX() - 1, p.getZ(), h)) cost += 0.2;
+        if (!body(p.getX(), p.getZ() + 1, h)) cost += 0.2;
+        if (!body(p.getX(), p.getZ() - 1, h)) cost += 0.2;
         return cost;
     }
 }

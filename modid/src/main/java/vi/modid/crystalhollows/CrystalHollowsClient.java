@@ -11,8 +11,10 @@ import vi.modid.hud.HudWidget;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import vi.modid.client.Chat;
 import vi.modid.client.SkyHubClient;
 import vi.modid.core.Features;
+import vi.modid.skyblock.TabList;
 import vi.modid.skyblock.Text;
 
 import java.util.Locale;
@@ -29,6 +31,9 @@ public final class CrystalHollowsClient {
                 ClientCommands.literal("lodestone").then(ClientCommands.literal("jungle").executes(ctx -> {
                     Features.JUNGLE_CHEESE.toggleRequireKey();
                     return 1;
+                })).then(ClientCommands.literal("tab").executes(ctx -> {
+                    copyTab(Minecraft.getInstance());
+                    return 1;
                 }))));
         ClientTickEvents.END_CLIENT_TICK.register(state::tick);
 
@@ -41,9 +46,8 @@ public final class CrystalHollowsClient {
         });
         CrystalPathFeature route = Features.CRYSTAL_PATH;
         HudManager.register(new HudWidget("Warp Hint", route.hintX, route.hintY, route.hintScale,
-                () -> route.warpText("") != null, preview -> {
-                    String text = preview ? "Shorter by warp: press N for /warp cn"
-                            : route.warpText(warpKey.getTranslatedKeyMessage().getString());
+                () -> route.warpText() != null, preview -> {
+                    String text = preview ? "Warp now" : route.warpText();
                     if (text == null) return null;
                     Font font = Minecraft.getInstance().font;
                     int w = font.width(text) + 6;
@@ -72,5 +76,17 @@ public final class CrystalHollowsClient {
                 Features.CRYSTAL_PATH.onChatLine(line);
             }
         });
+    }
+
+    /** /lodestone tab: the whole tab list to the clipboard and the log, so it can be pasted for checking. */
+    private static void copyTab(Minecraft mc) {
+        java.util.List<String> lines = TabList.all(mc);
+        if (lines.isEmpty()) {
+            Chat.say("The tab list is empty.");
+            return;
+        }
+        for (String line : lines) SkyHubClient.LOGGER.info("[tab dump] {}", line);
+        mc.keyboardHandler.setClipboard(String.join("\n", lines));
+        Chat.say("Tab list copied, paste it into the chat");
     }
 }
