@@ -80,6 +80,7 @@ public class SkyHubClient implements ClientModInitializer {
         PriceTooltipClient.register(Features.PRICE_TOOLTIP);
         MiningInfoClient.register(Features.MINING_INFO);
         PetDisplayClient.register(Features.PET_DISPLAY);
+        BazaarAlertClient.register(Features.BAZAAR_ALERTS, configDir);
         PestAlertClient.register(Features.PEST_ALERT);
         PestSwapClient.register(Features.PEST_SWAP);
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);

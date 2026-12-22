@@ -110,6 +110,8 @@ public final class Features {
     public static vi.modid.items.SackLogFeature SACK_LOG;
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
 
+    public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
+
     private Features() {}
 
     public static void registerAll() {
@@ -195,6 +197,7 @@ public final class Features {
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
+        BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());

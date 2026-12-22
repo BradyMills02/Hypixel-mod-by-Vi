@@ -1,0 +1,135 @@
+package vi.modid.bazaar;
+
+import com.google.common.collect.LinkedHashMultimap;
+import com.google.common.collect.Multimap;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ResolvableProfile;
+import vi.modid.diana.SkyBlockItems;
+import vi.modid.hunting.ShardData;
+import vi.modid.skyblock.ItemPricer;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/** Display names and icons for Bazaar product ids, from Hypixel's item list with fallbacks. Game thread only. */
+public final class BazaarItems {
+    /** Hypixel reports old (1.8) material names; these are the ones that do not map by name alone. */
+    private static final Map<String, String> LEGACY = Map.ofEntries(
+            Map.entry("SKULL_ITEM", "player_head"), Map.entry("LOG", "oak_log"), Map.entry("LOG_2", "acacia_log"),
+            Map.entry("SAPLING", "oak_sapling"), Map.entry("WOOL", "white_wool"), Map.entry("WOOD", "oak_planks"),
+            Map.entry("STAINED_CLAY", "terracotta"), Map.entry("HARD_CLAY", "terracotta"), Map.entry("EXP_BOTTLE", "experience_bottle"),
+            Map.entry("FIREWORK_CHARGE", "firework_star"), Map.entry("FIREWORK", "firework_rocket"), Map.entry("FIREBALL", "fire_charge"),
+            Map.entry("SULPHUR", "gunpowder"), Map.entry("NETHER_STALK", "nether_wart"), Map.entry("WATCH", "clock"),
+            Map.entry("RED_ROSE", "poppy"), Map.entry("YELLOW_FLOWER", "dandelion"), Map.entry("DOUBLE_PLANT", "sunflower"),
+            Map.entry("LONG_GRASS", "short_grass"), Map.entry("LEAVES", "oak_leaves"), Map.entry("WATER_LILY", "lily_pad"),
+            Map.entry("RAW_CHICKEN", "chicken"), Map.entry("RAW_BEEF", "beef"), Map.entry("PORK", "porkchop"),
+            Map.entry("GRILLED_PORK", "cooked_porkchop"), Map.entry("COOKED_FISH", "cooked_cod"),
+            Map.entry("MUSHROOM_SOUP", "mushroom_stew"), Map.entry("SNOW_BALL", "snowball"),
+            Map.entry("SPECKLED_MELON", "glistering_melon_slice"), Map.entry("MELON", "melon_slice"),
+            Map.entry("CARROT_ITEM", "carrot"), Map.entry("CARROT_STICK", "carrot_on_a_stick"), Map.entry("POTATO_ITEM", "potato"),
+            Map.entry("SEEDS", "wheat_seeds"), Map.entry("NETHER_BRICK_ITEM", "nether_brick"), Map.entry("CLAY_BRICK", "brick"),
+            Map.entry("BRICK", "bricks"), Map.entry("SMOOTH_BRICK", "stone_bricks"), Map.entry("STEP", "smooth_stone_slab"),
+            Map.entry("ENDER_STONE", "end_stone"), Map.entry("MYCEL", "mycelium"), Map.entry("WORKBENCH", "crafting_table"),
+            Map.entry("ENCHANTMENT_TABLE", "enchanting_table"), Map.entry("BREWING_STAND_ITEM", "brewing_stand"),
+            Map.entry("CAULDRON_ITEM", "cauldron"), Map.entry("FLOWER_POT_ITEM", "flower_pot"), Map.entry("THIN_GLASS", "glass_pane"),
+            Map.entry("IRON_FENCE", "iron_bars"), Map.entry("NETHER_FENCE", "nether_brick_fence"), Map.entry("WEB", "cobweb"),
+            Map.entry("STAINED_GLASS", "white_stained_glass"), Map.entry("STAINED_GLASS_PANE", "white_stained_glass_pane"),
+            Map.entry("DIODE", "repeater"), Map.entry("REDSTONE_COMPARATOR", "comparator"), Map.entry("PISTON_BASE", "piston"),
+            Map.entry("EYE_OF_ENDER", "ender_eye"), Map.entry("BOAT", "oak_boat"), Map.entry("EMPTY_MAP", "map"),
+            Map.entry("MONSTER_EGG", "pig_spawn_egg"), Map.entry("LEASH", "lead"), Map.entry("BOOK_AND_QUILL", "writable_book"));
+
+    /** Old materials where the damage value picks the item. */
+    private static final Map<String, String[]> VARIANTS = Map.of(
+            "INK_SACK", new String[]{"ink_sac", "red_dye", "green_dye", "cocoa_beans", "lapis_lazuli", "purple_dye",
+                    "cyan_dye", "light_gray_dye", "gray_dye", "pink_dye", "lime_dye", "yellow_dye", "light_blue_dye",
+                    "magenta_dye", "orange_dye", "bone_meal"},
+            "RAW_FISH", new String[]{"cod", "salmon", "tropical_fish", "pufferfish"},
+            "LOG", new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log"},
+            "LOG_2", new String[]{"acacia_log", "dark_oak_log"},
+            "SAND", new String[]{"sand", "red_sand"},
+            "SKULL_ITEM", new String[]{"skeleton_skull", "wither_skeleton_skull", "zombie_head", "player_head", "creeper_head"});
+
+    private static final Map<String, ItemStack> STACKS = new HashMap<>();
+    private static boolean stacksHaveItemList;
+
+    private BazaarItems() {}
+
+    public static String name(String id) {
+        SkyBlockItems.Info info = ItemPricer.items().byId(id);
+        if (info != null && !info.name().isEmpty() && !id.startsWith("ENCHANTMENT_")) {
+            return info.name().replaceAll("%%\\w+%%", "").trim();
+        }
+        ShardData.Shard shard = id.startsWith("SHARD_") ? ShardData.get().byBazaarId(id) : null;
+        return shard != null ? shard.fullName() : AlertLogic.prettyName(id);
+    }
+
+    /** Built on first use and kept. Never throws. */
+    public static ItemStack icon(String id) {
+        boolean loaded = ItemPricer.items().loaded();
+        if (loaded != stacksHaveItemList) {
+            stacksHaveItemList = loaded;
+            STACKS.clear(); // rebuild the stand-ins now that materials and skins are known
+        }
+        ItemStack cached = STACKS.get(id);
+        if (cached != null) return cached;
+        try {
+            ItemStack stack = build(id);
+            STACKS.put(id, stack);
+            return stack;
+        } catch (RuntimeException e) {
+            return ItemStack.EMPTY; // not cached, so it is tried again
+        }
+    }
+
+    private static ItemStack build(String id) {
+        if (id.startsWith("ENCHANTMENT_")) return new ItemStack(Items.ENCHANTED_BOOK);
+        SkyBlockItems.Info info = ItemPricer.items().byId(id);
+        if (info == null) return new ItemStack(fallback(id));
+        ItemStack stack = new ItemStack(item(info.material(), info.durability()));
+        if (stack.getItem() == Items.PLAYER_HEAD && info.skin() != null) {
+            Multimap<String, Property> props = LinkedHashMultimap.create();
+            props.put("textures", new Property("textures", info.skin()));
+            UUID uuid = UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
+            stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(uuid, "", new PropertyMap(props))));
+        }
+        if (id.startsWith("ENCHANTED_")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return stack;
+    }
+
+    private static Item fallback(String id) {
+        if (id.startsWith("SHARD_")) return Items.PRISMARINE_SHARD;
+        if (id.startsWith("ESSENCE_")) return Items.NETHER_STAR;
+        int colon = id.indexOf(':');
+        String material = colon < 0 ? id : id.substring(0, colon);
+        int data = 0;
+        if (colon >= 0) {
+            try { data = Integer.parseInt(id.substring(colon + 1)); } catch (NumberFormatException ignored) {}
+        }
+        return item(material, data);
+    }
+
+    private static Item item(String material, int durability) {
+        if (material == null || material.isEmpty()) return Items.PAPER;
+        String m = material.toUpperCase(Locale.ROOT);
+        String[] variants = VARIANTS.get(m);
+        String path = variants != null && durability >= 0 && durability < variants.length ? variants[durability]
+                : LEGACY.getOrDefault(m, m.toLowerCase(Locale.ROOT)
+                        .replaceFirst("^gold_(?!ingot|nugget|ore|block)", "golden_").replaceFirst("^wood_", "wooden_")
+                        .replaceFirst("_spade$", "_shovel"));
+        Identifier key = Identifier.tryParse("minecraft:" + path);
+        if (key == null) return Items.PAPER;
+        Item it = BuiltInRegistries.ITEM.getValue(key);
+        return it == null || it == Items.AIR ? Items.PAPER : it;
+    }
+}

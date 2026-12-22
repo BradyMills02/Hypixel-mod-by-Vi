@@ -37,6 +37,7 @@ public final class SkyBlockItems {
     private volatile Map<String, Info> byId = Map.of();
     private volatile boolean inFlight, loaded;
     private volatile long nextAttempt;
+    private volatile String error = "";
 
     public void tick() {
         long now = System.currentTimeMillis();
@@ -51,6 +52,8 @@ public final class SkyBlockItems {
                 .whenComplete((v, err) -> {
                     inFlight = false;
                     if (err != null) {
+                        Throwable t = err.getCause() != null ? err.getCause() : err;
+                        error = String.valueOf(t.getMessage());
                         LOGGER.warn("SkyBlock item list fetch failed", err);
                         nextAttempt = System.currentTimeMillis() + RETRY_MS;
                     }
@@ -88,6 +91,8 @@ public final class SkyBlockItems {
     }
 
     public boolean loaded() { return loaded; }
+    /** Why the last fetch failed, or "" if it has not. */
+    public String error() { return error; }
 
     /** Info for an item by its display name, or null if unknown / not loaded yet. */
     public Info find(String name) { return byName.get(DianaChat.norm(name)); }
