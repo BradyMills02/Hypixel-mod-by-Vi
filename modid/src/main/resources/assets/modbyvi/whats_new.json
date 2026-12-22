@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.2",
+    "title": "Minion Profit shows the minion you opened",
+    "lines": [
+      "With a minion's menu open, the Minion Profit panel now shows only that minion: its coins, rate and drops.",
+      "Turn off \"In A Minion Menu, Show Only That Minion\" in the tracker's settings to see every minion again."
+    ]
+  },
+  {
     "version": "0.4.1",
     "title": "Cooldown panel shows only your items",
     "lines": [

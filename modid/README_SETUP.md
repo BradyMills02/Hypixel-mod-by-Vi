@@ -254,6 +254,8 @@ Every time you open a minion, whatever is new in its storage since your last loo
 The first time you open a minion it just remembers what's there; profit starts from the next visit.
 - The main panel only shows while a minion's menu is open (drawn on top of the menu). Turn off
   "Only Show While A Minion Menu Is Open" to keep it up all the time.
+- In a minion's menu the panel lists only that minion (coins, rate, every drop). Turn off
+  "In A Minion Menu, Show Only That Minion" to list every minion there instead.
 - **Inferno** minions get their own "Minion Profit (Inferno)" panel that stays up all the time (move it in Edit HUD).
   Turn off "Inferno Minions On Their Own Panel" to put them back in the main panel.
 - Main panel is grouped by skill: Farming, Mining, Combat, Foraging, Fishing.
