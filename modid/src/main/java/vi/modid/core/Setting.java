@@ -2,6 +2,9 @@ package vi.modid.core;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 
 import java.util.List;
 
@@ -91,6 +94,28 @@ public abstract class Setting<T> {
     public static final class Group extends Setting<Boolean> {
         public Group(String id, String name) { super(id, name, false); }
         public void toggle() { value = !value; }
+        @Override public boolean persistent() { return false; }
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) {}
+    }
+
+    /** Rebinds a Minecraft key from our own menu. Minecraft stores the key, so nothing is saved here. */
+    public static final class Keybind extends Setting<String> {
+        private KeyMapping mapping;
+
+        public Keybind(String id, String name) { super(id, name, ""); }
+
+        public void attach(KeyMapping m) { mapping = m; }
+
+        public String keyName() { return mapping == null ? "?" : mapping.getTranslatedKeyMessage().getString(); }
+
+        public void bind(InputConstants.Key key) {
+            if (mapping == null) return;
+            mapping.setKey(key);
+            KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
+        }
+
         @Override public boolean persistent() { return false; }
         @Override public JsonElement toJson() { return new JsonPrimitive(value); }
         @Override public void fromJson(JsonElement e) {}

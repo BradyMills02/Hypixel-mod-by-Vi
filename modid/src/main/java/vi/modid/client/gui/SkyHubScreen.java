@@ -9,6 +9,7 @@ import vi.modid.hud.HudEditorScreen;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.ModSettingsFeature;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -46,6 +47,7 @@ public class SkyHubScreen extends Screen {
 
     private boolean searchFocused;
     private Hit searchHit;
+    private Setting.Keybind listening; // a key button waiting for the next press
 
     private int scroll, contentHeight, areaTop, areaBottom;
     private final List<Hit> tabHits = new ArrayList<>();
@@ -268,6 +270,12 @@ public class SkyHubScreen extends Screen {
             String v = c.get();
             text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
             hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, c::cycle));
+        } else if (s instanceof Setting.Keybind k) {
+            int w = 90, bx0 = x1 - 10 - w;
+            g.fill(bx0, y + 3, bx0 + w, y + 17, listening == k ? ACCENT : BTN);
+            String v = listening == k ? "Press a key" : fit(k.keyName(), w - 6);
+            text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
+            hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, () -> listening = k));
         } else if (s instanceof Setting.Action a) {
             int w = 90, bx0 = x1 - 10 - w;
             g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
@@ -308,6 +316,11 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (listening != null) { // side and middle buttons can be bound; a left click just cancels
+            if (event.button() != 0) listening.bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+            listening = null;
+            return true;
+        }
         if (event.button() == 0) {
             double mx = event.x(), my = event.y();
             if (searchHit != null && searchHit.contains(mx, my)) { searchFocused = true; return true; }
@@ -347,6 +360,11 @@ public class SkyHubScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (listening != null) {
+            if (key != KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
+            listening = null;
+            return true;
+        }
         if (key == KEY_ESCAPE && (searchFocused || searching())) {
             query = "";
             searchFocused = false;
@@ -362,6 +380,7 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (listening != null) return true;
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
         // the menu has no other text fields, so typing anywhere starts a search

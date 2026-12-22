@@ -86,6 +86,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Bool walkable = add(new Setting.Bool("walkable", "Walkable Line To Next Stop", true));
     public final Setting.Bool nucleus = add(new Setting.Bool("nucleus", "Route Ends At Nucleus", true));
     public final Setting.Bool warpHint = add(new Setting.Bool("warp_hint", "Tell Me When /warp cn Is Shorter", true));
+    public final Setting.Keybind warpKeybind = add(new Setting.Keybind("warp_key", "Warp Now Key"));
     public final Setting.Slider hintX = add(new Setting.Slider("hint_x", "Warp Hint X (%)", 50, 0, 100, 1));
     public final Setting.Slider hintY = add(new Setting.Slider("hint_y", "Warp Hint Y (%)", 20, 0, 100, 1));
     public final Setting.Slider hintScale = add(new Setting.Slider("hint_scale", "Warp Hint Size", 1.2, 0.5, 3.0, 0.1));

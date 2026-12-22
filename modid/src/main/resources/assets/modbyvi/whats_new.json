@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-22-npcs",
+    "title": "Route, icons and menu update",
+    "lines": [
+      "The route leads to Professor Robot, King Yolkar and between the jungle guards.",
+      "After King Yolkar's message it takes you to the Goblin Queen's Den.",
+      "Your crystals are read from the tab list, and it stays in your area until you have that one.",
+      "Paths follow stairs, and can climb and drop outside the Jungle Temple.",
+      "The hint says Warp now. Set its key in Crystal Path Lines.",
+      "Bazaar alert icons use your texture pack, search boxes show when you are typing, and the menu is tidier.",
+      "New command: /lodestone tab copies the tab list."
+    ]
+  },
+  {
     "id": "2026-12-22-noarrows",
     "title": "Arrows removed from the route line",
     "lines": [
