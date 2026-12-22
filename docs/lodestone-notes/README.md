@@ -20,12 +20,13 @@ trackers were explicitly excluded -- not an oversight.
 - `lodestone/PeriodTracker.java` -- one generic Session/Daily/Total tracker (idle
   auto-pause, daily rollover, JSON persistence) used by all three features instead of
   three separate per-area classes.
-- `lodestone/HypixelLocation.java` -- a second, `/locraw`-based location source, used
+- `lodestone/HypixelLocation.java` -- a second location source, used
   only by these three features. This repo's existing `skyblock/SkyBlockLocation.java`
   (tab-list/sidebar reading) was deliberately **not** reused -- Lodestone's own project
   history confirmed via a real debug capture that this exact kind of tab-list reading
-  carries zero location info on at least one real Hypixel setup, so `/locraw` is used
-  instead for anything these three features need to know about location. Doesn't touch
+  carries zero location info on at least one real Hypixel setup, so these
+  features get their location from Hypixel itself: the Hypixel Mod API's location packet when
+  that mod is installed, otherwise one `/locraw` per server switch (never on a timer). Doesn't touch
   or regress any existing feature that already relies on `SkyBlockLocation`.
 - `lodestone/sacks/SackMessages.java` + `PendingCraftOffsets.java` -- cross-message sack
   corrections (gemstone tier cascade, Supercraft offsetting) that this repo's own

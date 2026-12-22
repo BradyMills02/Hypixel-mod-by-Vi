@@ -88,7 +88,7 @@ public final class InfernoMinionsClient {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
 
 		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
-		// through the locraw-based HypixelLocation check, respecting the existing
+		// through the HypixelLocation check, respecting the existing
 		// onlyPrivateIsland toggle rather than hardcoding it.
 		HudManager.register(new HudWidget("Inferno Minion Profit", f.hudX, f.hudY, f.hudScale,
 				() -> f.isEnabled() && (!f.onlyPrivateIsland.get() || HypixelLocation.isOnPrivateIsland()),

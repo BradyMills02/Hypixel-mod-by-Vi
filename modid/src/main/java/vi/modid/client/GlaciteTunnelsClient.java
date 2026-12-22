@@ -76,7 +76,7 @@ public final class GlaciteTunnelsClient {
 
 		// Where.ANYWHERE on purpose: the generic Where filter checks SkyBlockLocation's
 		// tab-list reading, confirmed unreliable on real Hypixel setups (see HypixelLocation's
-		// class doc) -- so real location gating here goes through the locraw-based check
+		// class doc) -- so real location gating here goes through the check
 		// below instead, same as the chat parsing already does.
 		HudManager.register(new HudWidget("Glacite Tunnels Profit", f.hudX, f.hudY, f.hudScale,
 				() -> f.isEnabled() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content)

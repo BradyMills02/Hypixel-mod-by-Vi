@@ -98,7 +98,7 @@ public final class DungeonsRngMeterClient {
 		});
 
 		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
-		// through the locraw-based HypixelLocation check, matching Lodestone's own
+		// through the HypixelLocation check, matching Lodestone's own
 		// DungeonsRngMeterOverlay (shows in the Dungeon Hub or an active Catacombs run).
 		HudManager.register(new HudWidget("Dungeons RNG Meter", f.hudX, f.hudY, f.hudScale,
 				() -> f.isEnabled() && (HypixelLocation.isInDungeonHub() || HypixelLocation.isInDungeon()),
