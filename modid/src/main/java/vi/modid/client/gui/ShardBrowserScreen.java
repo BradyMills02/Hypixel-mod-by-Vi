@@ -36,7 +36,7 @@ import java.util.List;
 
 /**
  * Hunting > Shard Planner: goal tabs along the top, and a ranked list of the shards worth getting for that goal.
- * All the rows come from {@link Planner}. The fusion trees live on {@link ShardPlannerScreen}.
+ * All the rows come from {@link Planner}. The same screen, opened as the Fusion Planner, lists fusions instead.
  */
 public class ShardBrowserScreen extends Screen {
     private static final int BG = 0xF8101018, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
@@ -55,6 +55,14 @@ public class ShardBrowserScreen extends Screen {
     private static String search = "";
     private static String subFilter; // null = all of the goal
     private static boolean loaded;
+    private static Options.Show fusionShow = Options.Show.FUSION_ONLY;
+    private static final int LINE_ROW = 13;
+
+    private final boolean fusion; // the Fusion Planner: same screen, fusion lists and fusion steps
+    private String openId; // the row whose fusion steps are showing
+
+    /** One line of the fusion steps under a row. {@code buy} is the shard to search when clicked, or null. */
+    private record Step(String text, int indent, String cost, int color, String buy) {}
 
     private final ShardPlannerFeature feature;
     private final Screen parent;
@@ -82,8 +90,9 @@ public class ShardBrowserScreen extends Screen {
     /** A tab or button waiting to be placed. A null label is the search box. */
     private record Chip(String label, int width, boolean selected, Runnable action) {}
 
-    private ShardBrowserScreen(ShardPlannerFeature feature, Screen parent) {
-        super(Component.literal("Shard Planner"));
+    private ShardBrowserScreen(ShardPlannerFeature feature, Screen parent, boolean fusion) {
+        super(Component.literal(fusion ? "Fusion Planner" : "Shard Planner"));
+        this.fusion = fusion;
         this.feature = feature;
         this.parent = parent;
     }
@@ -91,7 +100,7 @@ public class ShardBrowserScreen extends Screen {
     public static void open(ShardPlannerFeature feature) {
         load();
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreenAndShow(new ShardBrowserScreen(feature, mc.gui.screen()));
+        mc.setScreenAndShow(new ShardBrowserScreen(feature, mc.gui.screen(), false));
     }
 
     @Override
@@ -131,12 +140,14 @@ public class ShardBrowserScreen extends Screen {
         int left = px + PAD, right = px + pw - PAD;
 
         // title, with the way to the fusion trees and back
-        g.text(font, "Shard Planner", left + 2, py + 9, ACCENT);
+        g.text(font, fusion ? "Fusion Planner" : "Shard Planner", left + 2, py + 9, ACCENT);
         int bx = right - chipWidth("Back");
         chip(g, mx, my, bx, py + 5, chipWidth("Back"), "Back", false, this::onClose);
-        bx -= GAP + chipWidth("Fusion planner");
-        chip(g, mx, my, bx, py + 5, chipWidth("Fusion planner"), "Fusion planner", false,
-                () -> ShardPlannerScreen.open(feature));
+        if (!fusion) {
+            bx -= GAP + chipWidth("Fusion planner");
+            chip(g, mx, my, bx, py + 5, chipWidth("Fusion planner"), "Fusion planner", false,
+                    () -> Minecraft.getInstance().setScreenAndShow(new ShardBrowserScreen(feature, this, true)));
+        }
 
         List<Chip> tabs = new ArrayList<>();
         for (Goal gl : Goal.values()) {
@@ -159,6 +170,15 @@ public class ShardBrowserScreen extends Screen {
 
         List<Chip> controls = new ArrayList<>();
         controls.add(new Chip(null, SEARCH_W, false, () -> typing = true));
+        if (fusion) {
+            addControl(controls, fusionShow == Options.Show.FUSION_ONLY ? "Show: Fusion only" : "Show: Cheaper to fuse",
+                    () -> {
+                        fusionShow = fusionShow == Options.Show.FUSION_ONLY
+                                ? Options.Show.CHEAPER_TO_FUSE : Options.Show.FUSION_ONLY;
+                        openId = null;
+                        changed();
+                    });
+        }
         addControl(controls, toMax ? "Cost to max" : "Next level", () -> { toMax = !toMax; changed(); });
         addControl(controls, feature.instantBuy() ? "Insta-buy" : "Buy order", () -> {
             feature.buyPrice.cycle();
@@ -299,23 +319,30 @@ public class ShardBrowserScreen extends Screen {
         top += lineH + 1;
 
         int step = ROW_H + ROW_GAP;
-        int view = bottom - top, total = rows.size() * step - ROW_GAP;
+        int open = -1;
+        for (int i = 0; fusion && openId != null && i < rows.size(); i++) if (rows.get(i).id().equals(openId)) open = i;
+        List<Step> steps = open < 0 ? List.of() : steps(rows.get(open));
+        int extra = steps.size() * LINE_ROW;
+        int view = bottom - top, total = rows.size() * step - ROW_GAP + extra;
         if (view <= 0) return;
         maxScroll = Math.max(0, total - view);
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
         g.enableScissor(left, top, right, bottom);
-        for (int i = scroll / step; i < rows.size(); i++) { // only the rows in view
-            int y = top - scroll + i * step;
+        for (int i = 0; i < rows.size(); i++) { // only the rows in view are drawn
+            int y = top - scroll + i * step + (open >= 0 && i > open ? extra : 0);
             if (y >= bottom) break;
+            if (i == open) steps(g, mx, my, steps, left + 24, y + step, rowRight, top, bottom);
+            if (y + ROW_H <= top) continue;
             boolean hover = !sortOpen && mx >= left && mx < rowRight
                     && my >= Math.max(y, top) && my < Math.min(y + ROW_H, bottom);
             if (hover) hovered = rows.get(i);
             row(g, c, rows.get(i), i + 1, left, y, rowRight - left, hover);
-            // clicking the visible part of a row searches that shard in the Bazaar
+            // Shard Planner: a click searches the Bazaar. Fusion Planner: a click shows how to fuse it.
             int clickTop = Math.max(y, top), clickHeight = Math.min(y + ROW_H, bottom) - clickTop;
-            String shard = rows.get(i).shardName();
-            if (clickHeight > 0) hits.add(new Hit(left, clickTop, rowRight - left, clickHeight, () -> searchBazaar(shard)));
+            String shard = rows.get(i).shardName(), id = rows.get(i).id();
+            if (clickHeight > 0) hits.add(new Hit(left, clickTop, rowRight - left, clickHeight,
+                    fusion ? () -> openId = id.equals(openId) ? null : id : () -> searchBazaar(shard)));
         }
         g.disableScissor();
 
@@ -324,6 +351,56 @@ public class ShardBrowserScreen extends Screen {
             int ty = top + (view - thumb) * scroll / maxScroll;
             Rounded.fill(g, right - 4, top, 4, view, 2, DIVIDER);
             Rounded.fill(g, right - 4, ty, 4, thumb, 2, ACCENT);
+        }
+    }
+
+    private List<Step> steps(Row r) {
+        List<Step> out = new ArrayList<>();
+        if (r.level() >= r.maxLevel()) out.add(new Step("Already maxed.", 0, "", GRAY, null));
+        else if (r.shards() == 0) out.add(new Step("You already have enough in your Hunting Box.", 0, "", ACCENT, null));
+        else {
+            var plan = Planner.plan(r.id(), r.shards(), feature.instantBuy());
+            if (plan == null) out.add(new Step("No route: something in it has no Bazaar price.", 0, "", GRAY, null));
+            else {
+                node(out, plan, 0);
+                var leaves = new java.util.LinkedHashMap<ShardData.Shard, Integer>();
+                vi.modid.hunting.FusionSolver.leaves(plan, leaves);
+                out.add(new Step("Shopping list (click one to search it)", 0, Text.coins(plan.totalCost()), ACCENT, null));
+                leaves.forEach((shard, amount) ->
+                        out.add(new Step(amount + "x " + shard.name, 1, "", WHITE, shard.name)));
+            }
+        }
+        return out;
+    }
+
+    private void node(List<Step> out, vi.modid.hunting.FusionSolver.Node n, int depth) {
+        if (depth > 12) return;
+        String name = n.amount() + "x " + n.shard().name;
+        if (n.recipe() == null) {
+            out.add(new Step(name + ": buy", depth, price(n.totalCost()), LIGHT, n.shard().name));
+            return;
+        }
+        out.add(new Step(name + ": fuse " + n.fusions() + " times (makes " + n.recipe().quantity() + " each)", depth,
+                price(n.totalCost()), WHITE, null));
+        for (var k : n.inputs()) node(out, k, depth + 1);
+    }
+
+    private void steps(GuiGraphicsExtractor g, int mx, int my, List<Step> steps, int x, int y, int right, int top,
+                       int bottom) {
+        for (Step s : steps) {
+            int h = LINE_ROW - 1, clickTop = Math.max(y, top), clickHeight = Math.min(y + h, bottom) - clickTop;
+            if (clickHeight > 0) {
+                boolean over = s.buy() != null && mx >= x && mx < right && my >= clickTop && my < clickTop + clickHeight;
+                Rounded.fill(g, x, y, right - x, h, 3, over ? CARD_HOVER : TAB_SEL);
+                int ty = y + (h - (int) (8 * small)) / 2;
+                whole(g, s.text(), x + 6 + s.indent() * 12, ty, right - x - s.indent() * 12 - 90, s.color());
+                textRight(g, s.cost(), right - 6, ty, GRAY);
+                if (s.buy() != null) {
+                    String shard = s.buy();
+                    hits.add(new Hit(x, clickTop, right - x, clickHeight, () -> searchBazaar(shard)));
+                }
+            }
+            y += LINE_ROW;
         }
     }
 
@@ -443,7 +520,8 @@ public class ShardBrowserScreen extends Screen {
     private void refresh() {
         subs = Planner.subFilters(goal);
         String narrow = subFilter != null && subs.contains(subFilter) ? subFilter : null;
-        Options now = new Options(goal, toMax, feature.instantBuy(), sort, search.trim(), hideMaxed, narrow);
+        Options now = new Options(goal, toMax, feature.instantBuy(), sort, search.trim(), hideMaxed, narrow,
+                fusion ? fusionShow : Options.Show.ALL);
         long version = Planner.version();
         if (now.equals(asked) && version == askedVersion) return;
         asked = now;

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.0",
+    "title": "New Fusion Planner",
+    "lines": [
+      "Fusion planner now looks like the Shard Planner.",
+      "Switch between shards you can only get by fusing, and shards that are cheaper to fuse than buy.",
+      "Click a shard to see the fusion steps and a shopping list. Click a line in the list to search it in the Bazaar."
+    ]
+  },
+  {
     "version": "0.4.2",
     "title": "Minion Profit shows the minion you opened",
     "lines": [

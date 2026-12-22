@@ -73,6 +73,15 @@ public final class Planner {
         return version;
     }
 
+    /** The cheapest way to get this many of a shard (fusions and what to buy), or null without prices. */
+    public static FusionSolver.Node plan(String shardId, int amount, boolean instant) {
+        ShardData data = ShardData.get();
+        ShardData.Shard shard = data.byId(shardId);
+        if (shard == null || amount <= 0 || !ItemPricer.bazaar().isLoaded()) return null;
+        FusionSolver solver = solver(data, instant);
+        return solver.obtainable(shard) ? solver.plan(shard, amount) : null;
+    }
+
     /** Keeps prices fresh, and drops the cached rows when anything they were built from has changed. */
     private static void check() {
         ItemPricer.tickShared();
@@ -149,7 +158,7 @@ public final class Planner {
         double ratio = live.isEmpty() || isNew ? 1 : EffectRules.liveRatio(info.text(), live, p.level);
         return new Ranking.Item(info, shard != null ? shard.name : info.shard(), rarity.name(), view.level(),
                 view.needNext(), view.needMax(), owned == null ? 0 : owned.inBox, ratio,
-                live.isEmpty() ? info.text() : live, isNew);
+                live.isEmpty() ? info.text() : live, isNew, shard != null && shard.fusionOnly());
     }
 
     /** Cheapest of buying on the Bazaar and fusing from Bazaar shards. */
