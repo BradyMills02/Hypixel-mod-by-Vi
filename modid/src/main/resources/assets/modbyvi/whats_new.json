@@ -5,7 +5,7 @@
     "lines": [
       "Once per crystal, the route shows where to mine a shortcut. Dig the pink parts.",
       "/lodestone scan records the blocks around you and finds that spot again in other lobbies.",
-      "Price alerts repeat every minute until you press Dismiss in chat.",
+      "Price alerts repeat (every minute unless you change it) until you press Dismiss in chat.",
       "The Warp now key works anywhere in the Crystal Hollows.",
       "The route line appears sooner and jumps around less, and names your next stop.",
       "This popup now works with custom main menus. /lodestone whatsnew opens it."

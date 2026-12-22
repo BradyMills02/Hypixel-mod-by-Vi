@@ -89,7 +89,7 @@ final class PathFinder {
 
     /** The way to the closest spot found so far, while the search is still going. */
     Result partial() {
-        return result(closest, false);
+        return result(closest, false, false);
     }
 
     private void expand(Node node) {
@@ -268,6 +268,11 @@ final class PathFinder {
     }
 
     private Result result(Node end, boolean reached) {
+        return result(end, reached, true);
+    }
+
+    /** Partial lines skip the straightening: it is slow and they are replaced within moments. */
+    private Result result(Node end, boolean reached, boolean straighten) {
         List<Node> nodes = new ArrayList<>();
         for (Node n = end; n != null; n = n.parent) nodes.add(n);
         Collections.reverse(nodes);
@@ -277,8 +282,8 @@ final class PathFinder {
             dig.add(n.pos);
             dig.add(n.pos.above()); // the line bends one block up where a tunnel steps
         }
-        List<Vec3> line = shortcut(nodes);
-        if (dig.isEmpty()) line = roundCorners(line); // rounding a tunnel corner would cut into the rock beside it
+        List<Vec3> line = straighten ? shortcut(nodes) : new ArrayList<>(nodes.stream().map(PathFinder::point).toList());
+        if (straighten && dig.isEmpty()) line = roundCorners(line); // rounding a tunnel corner would cut into the rock beside it
         return new Result(resample(line), reached, searched, dig);
     }
 

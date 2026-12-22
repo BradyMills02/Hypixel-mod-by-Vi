@@ -95,6 +95,9 @@ final class BlockScan {
 
     int solidBlocks() { return solid; }
 
+    /** Blocks that are not everywhere. Too few and the scan would match any patch of rock. */
+    int tellingBlocks() { return distinct; }
+
     /** Offset (x, z) turned by this many quarter turns around the standing block. */
     static int turnX(int x, int z, int turns) {
         return switch (turns) { case 1 -> -z; case 2 -> -x; case 3 -> z; default -> x; };
@@ -112,7 +115,8 @@ final class BlockScan {
         int[] count = new int[palette.size()];
         for (Cell c : cells) count[c.block()]++;
         List<Integer> types = new ArrayList<>();
-        for (int b = 1; b < palette.size(); b++) if (count[b] > 0) types.add(b);
+        // never anchor on everyday rock: checking every such block would stall the game
+        for (int b = 1; b < palette.size(); b++) if (count[b] > 0 && !COMMON.contains(palette.get(b))) types.add(b);
         types.sort(Comparator.<Integer>comparingInt(b -> COMMON.contains(palette.get(b)) ? 1 : 0)
                 .thenComparingInt(b -> count[b] < 3 ? 1 : 0) // a lone block may well be something a player placed
                 .thenComparingInt(b -> count[b]));

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vi.modid.core.Features;
@@ -38,6 +39,7 @@ public final class WhatsNew {
     private static String skippedId = "";
     private static boolean shownThisLaunch;
     private static Screen waiting;
+    private static Class<?> firstMenu;
     private static int waited;
 
     private WhatsNew() {}
@@ -61,7 +63,7 @@ public final class WhatsNew {
         if (!pending()) return;
         Screen screen = mc.gui.screen();
         if (mc.level != null || mc.getConnection() != null || mc.gui.overlay() != null || screen == null
-                || busy(screen)) {
+                || busy(screen) || !isMainMenu(screen)) {
             waited = 0;
             return;
         }
@@ -74,6 +76,16 @@ public final class WhatsNew {
         shownThisLaunch = true; // set first, so closing it cannot reopen it
         LOGGER.info("Showing What's New {}", newest.id());
         mc.setScreenAndShow(new WhatsNewScreen(newest, screen));
+    }
+
+    /**
+     * The title screen, or whatever menu the game first settled on (a custom main menu). Options, server lists and
+     * other screens opened from there are left alone.
+     */
+    private static boolean isMainMenu(Screen screen) {
+        if (screen instanceof TitleScreen) return true;
+        if (firstMenu == null) firstMenu = screen.getClass();
+        return screen.getClass() == firstMenu;
     }
 
     /** Screens that are on the way somewhere, which the popup must not cover. */

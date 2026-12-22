@@ -139,6 +139,10 @@ public final class BlockScans implements CrystalHollowsState.Listener {
             Chat.say("Nothing to scan here.");
             return;
         }
+        if (scan.tellingBlocks() < 30) {
+            Chat.say("§cThat spot is too plain to find again. Stand next to something built, like the structure itself.");
+            return;
+        }
         saved.put(key(name), scan);
         boolean written = save();
         mc.keyboardHandler.setClipboard(json(List.of(scan)));

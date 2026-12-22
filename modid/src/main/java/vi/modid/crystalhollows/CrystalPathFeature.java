@@ -466,7 +466,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     /** The line that says the route on screen is a mining route, or null. */
     public String miningText() {
-        if (!isEnabled() || !walkable.get() || !pathMines || path == null || testing() || !state.inCrystalHollows()) return null;
+        if (!isEnabled() || !walkable.get() || !pathMines || path == null || path.dig().isEmpty() || testing() || !state.inCrystalHollows()) return null;
         return "Mining route to " + pathTarget + ", dig the pink parts";
     }
 
