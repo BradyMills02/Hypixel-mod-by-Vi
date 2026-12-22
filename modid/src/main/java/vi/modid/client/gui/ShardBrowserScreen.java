@@ -124,7 +124,7 @@ public class ShardBrowserScreen extends Screen {
         small = gui >= 3 ? (gui - 1f) / gui : 1f;
         lineH = (int) Math.ceil(10 * small) + 1;
 
-        int pw = Math.min(width - 12, 600), ph = Math.min(height - 12, 440);
+        int pw = Math.min(width - 12, 720), ph = Math.min(height - 12, 440);
         int px = (width - pw) / 2, py = (height - ph) / 2;
         Rounded.fill(g, px - 1, py - 1, pw + 2, ph + 2, 13, DIVIDER); // thin edge
         Rounded.fill(g, px, py, pw, ph, 12, BG);
@@ -215,6 +215,39 @@ public class ShardBrowserScreen extends Screen {
     private record Columns(int rank, int icon, int name, int nameW, int gain, int gainW,
                            int shards, int shardsW, int insta, int order, int priceW) {}
 
+    private List<Row> measured; // the rows the longest name below was worked out for
+    private float measuredSmall;
+    private int longestName;
+
+    /** Width of the widest "dot, name, level, New" in the list. */
+    private int longestName() {
+        if (measured == rows && measuredSmall == small) return longestName;
+        measured = rows;
+        measuredSmall = small;
+        longestName = width("Shard");
+        for (Row r : rows) {
+            int w = 6 + width(title(r)) + 5 + width("Lv " + r.level() + "/" + r.maxLevel())
+                    + (r.isNew() ? width("New") + 5 : 0);
+            longestName = Math.max(longestName, w);
+        }
+        return longestName;
+    }
+
+    private static String title(Row r) {
+        return r.attributeName().isEmpty() ? r.shardName() : r.attributeName();
+    }
+
+    /** Draws the whole text, squeezing it smaller when the room is short, so nothing is ever cut off. */
+    private void whole(GuiGraphicsExtractor g, String s, int x, int y, int maxW, int color) {
+        int w = width(s);
+        float scale = w <= maxW || w == 0 ? small : small * Math.max(1, maxW) / w;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y + (small - scale) * 4);
+        g.pose().scale(scale, scale);
+        g.text(font, s, 0, 0, color);
+        g.pose().popMatrix();
+    }
+
     private Columns columns(int x, int w) {
         int gap = 6;
         int rankW = Math.max(width("999"), width("#"));
@@ -223,7 +256,8 @@ public class ShardBrowserScreen extends Screen {
         int rank = x + 4, icon = rank + rankW + 3, name = icon + ICON + 4;
         int order = x + w - 5 - priceW, insta = order - gap - priceW, shards = insta - gap - shardsW;
         int flex = Math.max(0, shards - gap - name);
-        int nameW = flex * 63 / 100; // names get most of the room so they are not cut off
+        // the gain starts just past the longest name in the list, and always keeps a fair share of the room
+        int nameW = Math.min(longestName() + 12, flex * 55 / 100);
         return new Columns(rank, icon, name, nameW, name + nameW + gap, Math.max(0, flex - nameW - gap),
                 shards, shardsW, insta, order, priceW);
     }
@@ -296,18 +330,18 @@ public class ShardBrowserScreen extends Screen {
         Rounded.fill(g, c.name(), ty + 2, 3, 3, 2, ShardRarity.parse(r.rarity()).color);
         String level = "Lv " + r.level() + "/" + r.maxLevel();
         int tagW = r.isNew() ? width("New") + 5 : 0;
-        String title = r.attributeName().isEmpty() ? r.shardName() : r.attributeName();
-        String name = fit(title, c.nameW() - 6 - width(level) - 5 - tagW);
+        String name = title(r);
+        int room = Math.max(1, c.nameW() - 6 - width(level) - 5 - tagW);
         int nx = c.name() + 6;
-        text(g, name, nx, ty, WHITE);
-        nx += width(name) + 5;
+        whole(g, name, nx, ty, room, WHITE);
+        nx += Math.min(width(name), room) + 5;
         text(g, level, nx, ty, GRAY);
         if (r.isNew()) text(g, "New", nx + width(level) + 5, ty, ACCENT);
 
         // what you gain
         String gain = r.gainText().isEmpty() ? r.effect() : r.gainText();
         if (r.estimated()) gain = "~" + gain;
-        text(g, fit(gain, c.gainW()), c.gain(), ty, LIGHT);
+        whole(g, gain, c.gain(), ty, c.gainW(), LIGHT);
 
         boolean maxed = r.level() >= r.maxLevel(), ready = "Ready".equals(r.source());
         textRight(g, r.have() + " / " + r.need(), c.shards() + c.shardsW(), ty, ready && !maxed ? ACCENT : LIGHT);

@@ -163,7 +163,7 @@ final class Ranking {
         return rows;
     }
 
-    /** Short enough for one column: "+22.5% melee damage (4.5% dmg)", "+5 Strength, Foraging Islands". */
+    /** Plain wording: "+22.5% melee damage", "+5 Strength while on Foraging Islands". */
     private static String gainText(Scored s, Goal goal) {
         if (s.maxed()) return "Maxed";
         Item i = s.item();
@@ -178,7 +178,6 @@ final class Ranking {
                 break;
             }
         }
-        boolean damage = goal == Goal.DAMAGE || goal == null && info.goals().contains(Goal.DAMAGE);
         String text;
         if (shown == null || shown.stat() == null || shown.stat().isEmpty() || shown.value() == 0) {
             boolean number = !EffectRules.numbers(info.text()).isEmpty();
@@ -189,14 +188,11 @@ final class Ranking {
         String amount = "+" + plain(shown.value() * s.levels() * i.ratio()) + ("%".equals(shown.unit()) ? "%" : "");
         String where = shown.condition() == null ? "" : shown.condition();
         if (shown.stat().equals("Damage") && (where.equals("melee") || where.equals("ranged"))) {
-            text = amount + " " + where + " damage";
-        } else if (shown.stat().equals("Damage") && where.startsWith("vs ")) {
-            text = amount + " damage " + where.replaceFirst(" mobs$", "");
-        } else {
-            text = amount + " " + shown.stat() + (where.isEmpty() ? "" : ", " + where.replaceFirst("^(in|while on) ", ""));
+            return amount + " " + where + " damage";
         }
-        if (damage && s.score() >= 0.01) text += " (" + plain(s.score()) + "% dmg)";
-        return text;
+        if (where.startsWith("vs ")) return amount + " " + shown.stat().toLowerCase(Locale.ROOT) + " to " + where.substring(3);
+        if (where.startsWith("in ")) return amount + " " + shown.stat() + " while on " + where.substring(3);
+        return amount + " " + shown.stat() + (where.isEmpty() ? "" : " " + where);
     }
 
     /** 22.5, 9, 1.47: no trailing zeros. */
