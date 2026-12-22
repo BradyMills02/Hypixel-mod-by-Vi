@@ -79,6 +79,8 @@ public final class Planner {
         ShardData.Shard shard = data.byId(shardId);
         if (shard == null || amount <= 0 || !ItemPricer.bazaar().isLoaded()) return null;
         FusionSolver solver = solver(data, instant);
+        FusionSolver.Node fused = solver.planByFusing(shard, amount);
+        if (fused != null) return fused;
         return solver.obtainable(shard) ? solver.plan(shard, amount) : null;
     }
 

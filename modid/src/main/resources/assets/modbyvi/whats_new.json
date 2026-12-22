@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.5.2",
+    "title": "Fusion steps always shown",
+    "lines": [
+      "The Fusion Planner shows how to fuse a shard even when buying it is cheaper, and tells you when it is."
+    ]
+  },
+  {
     "version": "0.5.1",
     "title": "Finding places by blocks is on",
     "lines": [

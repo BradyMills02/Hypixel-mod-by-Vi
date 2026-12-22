@@ -362,6 +362,11 @@ public class ShardBrowserScreen extends Screen {
             var plan = Planner.plan(r.id(), r.shards(), feature.instantBuy());
             if (plan == null) out.add(new Step("No route: something in it has no Bazaar price.", 0, "", GRAY, null));
             else {
+                double listed = feature.instantBuy() ? r.instaCost() : r.orderCost(); // the cheaper of the two ways
+                if (plan.recipe() != null && listed < plan.totalCost() * 0.999) {
+                    out.add(new Step("Buying it is cheaper than fusing (click to search it)", 0, price(listed), ACCENT,
+                            r.shardName()));
+                }
                 node(out, plan, 0);
                 var leaves = new java.util.LinkedHashMap<ShardData.Shard, Integer>();
                 vi.modid.hunting.FusionSolver.leaves(plan, leaves);
