@@ -3,10 +3,11 @@ package vi.modid.whatsnew;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vi.modid.core.Features;
@@ -36,6 +37,8 @@ public final class WhatsNew {
     private static Entry newest; // null if the changelog could not be read
     private static String skippedId = "";
     private static boolean shownThisLaunch;
+    private static Screen waiting;
+    private static int waited;
 
     private WhatsNew() {}
 
@@ -44,20 +47,40 @@ public final class WhatsNew {
         newest = loadNewest();
         loadSkipped();
 
-        // Wait for a tick of the title screen rather than opening from inside its init: the loading
-        // overlay is gone by then, and setting a screen during init would recurse.
-        ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
-            if (!(screen instanceof TitleScreen) || !pending()) return;
-            ScreenEvents.afterTick(screen).register(ticked -> {
-                if (!pending() || mc.gui.overlay() != null) return;
-                shownThisLaunch = true; // set first, so returning to the title screen cannot reopen it
-                LOGGER.info("Showing What's New {}", newest.id());
-                mc.schedule(() -> {
-                    if (mc.gui.screen() == ticked) mc.setScreenAndShow(new WhatsNewScreen(newest, ticked));
-                    else shownThisLaunch = false; // player already moved on; try again next time
-                });
-            });
-        });
+        // Custom main menus (FancyMenu, used by SkyBlock Enhanced) may not be the vanilla title screen, so
+        // watch for any menu that has stayed up for a moment while no world is open.
+        ClientTickEvents.END_CLIENT_TICK.register(WhatsNew::tick);
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommands.literal("lodestone").then(ClientCommands.literal("whatsnew").executes(ctx -> {
+                    Minecraft.getInstance().schedule(WhatsNew::open);
+                    return 1;
+                }))));
+    }
+
+    private static void tick(Minecraft mc) {
+        if (!pending()) return;
+        Screen screen = mc.gui.screen();
+        if (mc.level != null || mc.getConnection() != null || mc.gui.overlay() != null || screen == null
+                || busy(screen)) {
+            waited = 0;
+            return;
+        }
+        if (screen != waiting) {
+            waiting = screen;
+            waited = 0;
+            LOGGER.info("What's New is waiting on menu {}", screen.getClass().getName());
+        }
+        if (++waited < 20) return; // one second, so loading screens that flash past are skipped
+        shownThisLaunch = true; // set first, so closing it cannot reopen it
+        LOGGER.info("Showing What's New {}", newest.id());
+        mc.setScreenAndShow(new WhatsNewScreen(newest, screen));
+    }
+
+    /** Screens that are on the way somewhere, which the popup must not cover. */
+    private static boolean busy(Screen screen) {
+        String name = screen.getClass().getSimpleName();
+        return name.contains("Connect") || name.contains("Loading") || name.contains("Progress")
+                || name.contains("Disconnected") || name.contains("Onboarding");
     }
 
     private static boolean pending() {
