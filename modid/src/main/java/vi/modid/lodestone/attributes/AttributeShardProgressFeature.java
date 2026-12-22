@@ -5,8 +5,11 @@ import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
+import vi.modid.hunting.planner.PlayerStats;
 
 /**
  * Auto-discovers Attribute siphon progress from the real Attribute Menu and shows it as
@@ -26,5 +29,7 @@ public class AttributeShardProgressFeature extends Feature {
 
 	public void init(Path configDir) {
 		AttributeShardProgress.load(configDir, LOGGER);
+		// remembers Strength and Crit Damage for the Shard Planner while you play
+		ClientTickEvents.END_CLIENT_TICK.register(PlayerStats::tick);
 	}
 }
