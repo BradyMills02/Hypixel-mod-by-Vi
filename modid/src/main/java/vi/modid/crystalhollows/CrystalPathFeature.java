@@ -16,6 +16,7 @@ import vi.modid.skyblock.TabList;
 import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,12 +30,14 @@ import java.util.regex.Pattern;
  * Crystal Hollows route. Locations come from Skyblocker's waypoints and are corrected by what you see yourself
  * (crystal pickups, areas you walk through), by Waypointer, and finally by the NPCs you have seen. Which crystals
  * you have comes from the tab list. While you are in a stop's area without its crystal the route stays there.
- * It draws a walkable line to the next stop, optional straight lines for the rest, and tells you when /warp cn is
- * shorter. It never warps or moves you by itself.
+ * It draws a walkable line to the next stop, optional straight lines for the rest, and tells you when to warp. The
+ * first time it leads towards each crystal in a lobby the line may dig through rock where that saves a lot. It never
+ * warps, mines or moves you by itself: /warp cn is only sent when you press its key.
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
     private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00,
             OUTLINE = 0xCC06222E;
+    static final int DIG = 0xFFFF55DD; // the parts of a mining route that have to be dug
     private static final Vec3 NUCLEUS = new Vec3(513.5, 110, 513.5);
     private static final String KING = RoutePlanner.KING;
     /** Stop name to the crystal you get there; a stop is finished once you hold that crystal. */
@@ -57,6 +60,11 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private static final double DRAW_RANGE = 32;
     private static final long PATH_NANOS = 6_000_000; // search time allowed per tick
     private static final int OFF_PATH_TICKS = 6, SHORT_PATH_TICKS = 30;
+    private static final long PARTIAL_NANOS = 250_000_000; // a long search shows what it has this often
+    private static final long WARP_COOLDOWN_MS = 2_000;
+    /** How many route updates in a row (two a second) must say you left an area before the route moves on. */
+    private static final int LEAVE_AREA_UPDATES = 3;
+    private static final double ARRIVED = 8;
 
     private final CrystalHollowsState state;
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups
@@ -67,6 +75,14 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private boolean queenNext, templeOpen, replanNow, walkOnly, queenUnknownSaid;
     private String stayArea = "";
     private final Map<String, double[]> walked = new LinkedHashMap<>(); // x, y, z sums and count inside an area
+    private final Map<String, Vec3> walkedSpot = new LinkedHashMap<>(); // that average, moved only in big steps
+    private final Set<String> mineDone = new HashSet<>(); // crystals whose mining route has been used in this lobby
+    private boolean pathMines; // whether the current line and search may dig
+    private int outOfArea;
+    private String nextName;
+    private Vec3 nextPos;
+    private long lastWarp, partialAt;
+    final BlockScans scans;
     private Map<String, Vec3> stops = new LinkedHashMap<>();
     private record Detected(Vec3 pos, ClientLevel level) {}
     private final Map<String, Detected> detected = new LinkedHashMap<>(); // Waypointer's finds
@@ -85,11 +101,21 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     public final Setting.Bool walkable = add(new Setting.Bool("walkable", "Walkable Line To Next Stop", true));
     public final Setting.Bool nucleus = add(new Setting.Bool("nucleus", "Route Ends At Nucleus", true));
-    public final Setting.Bool warpHint = add(new Setting.Bool("warp_hint", "Tell Me When /warp cn Is Shorter", true));
+    public final Setting.Bool warpHint = add(new Setting.Bool("warp_hint", "Show Warp Now Hint", true));
     public final Setting.Keybind warpKeybind = add(new Setting.Keybind("warp_key", "Warp Now Key"));
     public final Setting.Slider hintX = add(new Setting.Slider("hint_x", "Warp Hint X (%)", 50, 0, 100, 1));
     public final Setting.Slider hintY = add(new Setting.Slider("hint_y", "Warp Hint Y (%)", 20, 0, 100, 1));
     public final Setting.Slider hintScale = add(new Setting.Slider("hint_scale", "Warp Hint Size", 1.2, 0.5, 3.0, 0.1));
+    public final Setting.Bool nextHint = add(new Setting.Bool("next_hint", "Show What Comes Next In An Area", true));
+    public final Setting.Slider nextX = add(new Setting.Slider("next_x", "Next Stop X (%)", 50, 0, 100, 1));
+    public final Setting.Slider nextY = add(new Setting.Slider("next_y", "Next Stop Y (%)", 26, 0, 100, 1));
+    public final Setting.Slider nextScale = add(new Setting.Slider("next_scale", "Next Stop Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Bool mining = add(new Setting.Bool("mining_route", "Mining Route The First Time", true));
+    public final Setting.Action rearm = add(new Setting.Action("mining_again", "Show Mining Routes Again", "Reset",
+            this::rearmMining));
+    public final Setting.Slider miningX = add(new Setting.Slider("mining_x", "Mining Line X (%)", 50, 0, 100, 1));
+    public final Setting.Slider miningY = add(new Setting.Slider("mining_y", "Mining Line Y (%)", 32, 0, 100, 1));
+    public final Setting.Slider miningScale = add(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
     public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
@@ -99,9 +125,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     public CrystalPathFeature(CrystalHollowsState state) {
         super("crystal_path", "Crystal Path Lines",
-                "Walkable route between the Crystal Hollows locations, with a /warp cn hint.", Category.MINING);
+                "Walkable route between the Crystal Hollows locations, with a warp hint and key.", Category.MINING);
         this.state = state;
         state.addListener(this);
+        this.scans = new BlockScans(state);
         setEnabled(true);
         WorldRender.register(this::render);
     }
@@ -125,6 +152,11 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         queenUnknownSaid = false;
         stayArea = "";
         walked.clear();
+        walkedSpot.clear();
+        mineDone.clear();
+        outOfArea = 0;
+        nextName = null;
+        nextPos = null;
         stops = new LinkedHashMap<>();
         plan = new RoutePlanner.Plan(List.of(), 0, false);
         kingDone = false;
@@ -297,20 +329,28 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         return null;
     }
 
-    /** Best first: NPC, Waypointer, a spot you saw, Skyblocker, and only then the middle of where you walked. */
+    /** Best first: NPC, your block scan, Waypointer, a spot you saw, Skyblocker, then the middle of where you walked. */
     private Map<String, Vec3> locations() {
         Map<String, Vec3> out = new LinkedHashMap<>();
         Map<String, Vec3> shared = SkyblockerBridge.read();
         Map<String, String> source = new LinkedHashMap<>();
+        Map<String, Vec3> scanned = scans.stopPositions();
         for (String name : STOPS.keySet()) {
             Vec3 pos = shared.get(name);
             if (pos != null) source.put(name, "skyblocker");
             double[] w = walked.get(name);
-            if (w != null && pos == null) { pos = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]); source.put(name, "walked"); }
+            if (w != null && pos == null) {
+                // the average creeps with every step you take; following it would make the line wobble
+                Vec3 average = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]);
+                pos = walkedSpot.merge(name, average, (old, now) -> old.distanceTo(now) > 12 ? now : old);
+                source.put(name, "walked");
+            }
             Vec3 exact = seen.get(name);
             if (exact != null) { pos = exact; source.put(name, "seen"); }
             Detected wp = detected.get(name);
             if (wp != null) { pos = wp.pos(); source.put(name, "waypointer"); }
+            Vec3 scan = scanned.get(name);
+            if (scan != null) { pos = scan; source.put(name, "scan"); }
             Vec3 npc = npc(name);
             if (npc != null) { pos = npc; source.put(name, "npc"); }
             if (pos != null) out.put(name, pos);
@@ -339,6 +379,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         Vec3 at = mc.player.position();
         String current = plan.order().isEmpty() ? null : plan.order().get(0);
         String here = areaStop(sidebar);
+        if (here != null) outOfArea = 0;
+        else if (!stayArea.isEmpty() && !held.contains(STOPS.get(stayArea)) && !(stayArea.equals(KING) && kingDone)
+                && ++outOfArea < LEAVE_AREA_UPDATES) here = stayArea; // walking along an edge must not flip the route
+        boolean warping = plan.warpFirst();
         String area = here == null ? "" : here;
         if (!area.equals(stayArea)) {
             stayArea = area;
@@ -375,12 +419,67 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
                         RoutePlanner.warpShorter(at, NUCLEUS, NUCLEUS));
             }
         }
+        String first = plan.order().isEmpty() ? null : plan.order().get(0);
+        if (here == null && warping && !plan.warpFirst() && first != null && first.equals(current)
+                && RoutePlanner.warpStillShorter(at, NUCLEUS, stops.get(first))) {
+            plan = new RoutePlanner.Plan(plan.order(), plan.length(), true);
+        }
+        // arriving, at the stop or in its area, is the end of that crystal's mining route
+        if (first != null && STOPS.containsKey(first) && (first.equals(here) || at.distanceTo(stops.get(first)) < ARRIVED)
+                && mineDone.add(STOPS.get(first))) {
+            log("arrived for " + STOPS.get(first) + ", walking routes only from here");
+        }
+        comingNext(here, todo, at);
         String text = String.join(" -> ", plan.order()) + (plan.warpFirst() ? " (warp first)" : "");
         if (!text.equals(lastPlanLog)) {
             lastPlanLog = text;
             log("route from " + mc.player.blockPosition().toShortString() + ": " + text
                     + ", about " + Math.round(plan.length()) + " blocks, have " + held);
         }
+    }
+
+    /** While the route stays in an area: what it will lead to once you have that area's crystal. */
+    private void comingNext(String here, Map<String, Vec3> todo, Vec3 at) {
+        nextName = null;
+        nextPos = null;
+        if (here == null) return;
+        Map<String, Vec3> rest = new LinkedHashMap<>(todo);
+        Vec3 from = rest.getOrDefault(here, at);
+        // King and Queen share a crystal: after the King comes the Queen, after the Queen neither is left
+        rest.keySet().removeIf(name -> name.equals(here) || !here.equals(KING) && STOPS.get(name).equals(STOPS.get(here)));
+        if ((here.equals(KING) || queenNext) && rest.containsKey(RoutePlanner.QUEEN)) {
+            nextName = RoutePlanner.QUEEN;
+        } else {
+            List<String> order = RoutePlanner.plan(from, NUCLEUS, rest, nucleus.get()).order();
+            if (!order.isEmpty()) nextName = order.get(0);
+            else if (rest.isEmpty() && nucleus.get()) nextName = "Crystal Nucleus";
+        }
+        if (nextName != null) nextPos = rest.getOrDefault(nextName, NUCLEUS);
+    }
+
+    /** The line about the stop after this one, or null. */
+    public String nextText() {
+        var player = Minecraft.getInstance().player;
+        if (!isEnabled() || !nextHint.get() || nextName == null || player == null || !state.inCrystalHollows()) return null;
+        return "Next: " + nextName + " (" + Math.round(player.position().distanceTo(nextPos)) + "m)";
+    }
+
+    /** The line that says the route on screen is a mining route, or null. */
+    public String miningText() {
+        if (!isEnabled() || !walkable.get() || !pathMines || path == null || testing() || !state.inCrystalHollows()) return null;
+        return "Mining route to " + pathTarget + ", dig the pink parts";
+    }
+
+    private void rearmMining() {
+        mineDone.clear();
+        dropPath();
+        Chat.say("Mining routes will be shown again.");
+    }
+
+    /** The first trip towards each crystal in a lobby may dig. Never inside the Jungle Temple. */
+    private boolean wantsMining(String target) {
+        String crystal = STOPS.get(target);
+        return mining.get() && !walkOnly && crystal != null && !held.contains(crystal) && !mineDone.contains(crystal);
     }
 
     /** Stops the line jumping between two similar destinations as you walk: switch only if clearly closer. */
@@ -398,6 +497,11 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private void follow(Minecraft mc, String target, Vec3 goal) {
         Vec3 p = mc.player.position();
         boolean middle = target.equals(TEMPLE) && npc(TEMPLE) != null; // end right between the guardians
+        boolean digging = wantsMining(target);
+        if (digging != pathMines) { // a mined line and a walked one are not to be compared with each other
+            dropPath();
+            pathMines = digging;
+        }
         boolean changed = !target.equals(pathTarget) || pathGoal == null || pathGoal.distanceTo(goal) > (middle ? 1 : 4);
         // a new destination clears the line; a destination that only shifted keeps it up while searching again
         if (!target.equals(pathTarget)) path = null;
@@ -407,17 +511,43 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if (search == null && (changed || stale)) {
             pathTarget = target;
             pathGoal = goal;
+            // with no line yet the first slice of the search is shown at once, else after a quarter of a second
+            partialAt = System.nanoTime() + (path == null ? 0 : PARTIAL_NANOS);
+            Vec3 temple = stops.get(TEMPLE);
             search = new PathFinder(mc.level, mc.player.blockPosition(), p.y, BlockPos.containing(goal), !walkOnly,
-                    middle ? 1.5 : 3);
+                    middle ? 1.5 : 3, digging, temple == null ? null : BlockPos.containing(temple));
         }
         if (search == null) return;
         PathFinder.Result r = search.step(PATH_NANOS);
-        if (r == null) return;
+        if (r == null) {
+            if (System.nanoTime() - partialAt < 0) return;
+            partialAt = System.nanoTime() + PARTIAL_NANOS;
+            PathFinder.Result soFar = search.partial();
+            if (soFar.points().size() > 1 && (path == null || strayed(p) || closer(soFar, path))) {
+                path = soFar;
+                pathAge = 0;
+            }
+            return;
+        }
         search = null;
-        path = r;
         pathAge = 0;
-        log("path to " + pathTarget + ": " + r.points().size() + " steps, searched " + r.searched()
-                + (r.reachedGoal() ? ", reached" : ", stops short (walls or unloaded)"));
+        log((digging ? "mining path to " : "path to ") + pathTarget + ": " + r.points().size() + " steps, searched "
+                + r.searched() + (r.reachedGoal() ? ", reached" : ", stops short (walls or unloaded)"));
+        if (path == null || r.reachedGoal() || strayed(p) || closer(r, path)) {
+            path = r;
+        } else if (path.reachedGoal() && end(path).distanceTo(pathGoal) > 4) {
+            // the line we keep was for where the goal used to be, so it no longer counts as arriving
+            path = new PathFinder.Result(path.points(), false, path.searched(), path.dig());
+        }
+    }
+
+    private static Vec3 end(PathFinder.Result r) {
+        return r.points().get(r.points().size() - 1);
+    }
+
+    /** Is the new path meaningfully better? Without this, near equal answers take turns and the line flickers. */
+    private boolean closer(PathFinder.Result now, PathFinder.Result old) {
+        return end(now).distanceTo(pathGoal) < end(old).distanceTo(pathGoal) - 3;
     }
 
     /** True when the player has left the drawn path. */
@@ -434,10 +564,20 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         return "Warp now";
     }
 
-    /** The warp key was pressed: one command for one press, only while the hint says warping is shorter. */
+    /** The warp key was pressed: one command for one press, anywhere in the Crystal Hollows. */
     public void warpKey(Minecraft mc) {
-        if (!isEnabled() || mc.player == null || !state.inCrystalHollows() || !plan.warpFirst()) return;
-        log("warp key pressed, sending /warp cn");
+        String why = null;
+        long now = System.currentTimeMillis();
+        if (mc.player == null) why = "no player";
+        else if (!isEnabled()) why = "Crystal Path Lines is off";
+        else if (!state.inCrystalHollows()) why = "not in the Crystal Hollows";
+        else if (now - lastWarp < WARP_COOLDOWN_MS) why = "pressed again within two seconds";
+        if (why != null) {
+            SkyHubClient.LOGGER.info("[crystal route] warp key pressed, ignored: {}", why);
+            return;
+        }
+        lastWarp = now;
+        SkyHubClient.LOGGER.info("[crystal route] warp key pressed, sending /warp cn");
         mc.player.connection.sendCommand("warp cn");
     }
 
@@ -470,7 +610,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if ((test || walkable.get()) && path != null && path.points().size() > 1) {
             List<Vec3> ahead = ahead(path.points());
             drawNear(f, ahead, OUTLINE, w + 4); // dark edge first so the line stands out on any background
-            drawNear(f, ahead, LINE, w);
+            drawRoute(f, ahead, path.dig(), w);
             if (!path.reachedGoal()) { // the rest of the way cannot be walked from here (yet)
                 drawLine(f, path.points().get(path.points().size() - 1), pathGoal, STRAIGHT, Math.max(1, w - 2));
             }
@@ -511,6 +651,21 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         out.add(feet);
         out.addAll(pts.subList(Math.min(pts.size() - 1, nearest + 1), pts.size()));
         return out;
+    }
+
+    /** The line itself, in the mining colour wherever there is rock to get through. */
+    private static void drawRoute(WorldRender.Frame f, List<Vec3> pts, Set<BlockPos> dig, float width) {
+        if (dig.isEmpty()) {
+            drawNear(f, pts, LINE, width);
+            return;
+        }
+        int from = 0;
+        for (int i = 2; i <= pts.size(); i++) {
+            boolean digging = dig.contains(BlockPos.containing(pts.get(from + 1)));
+            if (i < pts.size() && dig.contains(BlockPos.containing(pts.get(i))) == digging) continue;
+            drawNear(f, pts.subList(from, i), digging ? DIG : LINE, width);
+            from = i - 1;
+        }
     }
 
     /** The part of the walkable path close enough to see properly. */

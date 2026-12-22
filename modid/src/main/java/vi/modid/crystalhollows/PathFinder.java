@@ -13,29 +13,37 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
+import java.util.Set;
 
 /**
  * A* over the blocks the client has loaded. Every spot has a real floor height, so stairs and slabs are floors the
  * line goes up and down. Walking and jumping one block are always allowed. With teleport on (AOTV / Etherwarp) the
- * path may also go several blocks up through clear air and fall much further, at a cost. It never mines, so solid
- * rock is a wall. Runs for a few milliseconds per tick on the game thread. When the goal is out of reach (unloaded
+ * path may also go several blocks up through clear air and fall much further, at a cost. Solid rock is a wall, except
+ * on a mining route, where a two high tunnel may be dug at a high cost per block. Runs for a few milliseconds per tick on the game thread. When the goal is out of reach (unloaded
  * or walled off) the result is the way to the reachable spot closest to it.
  */
 final class PathFinder {
-    private static final int MAX_NODES = 60_000, WALK_DROP = 12, TELEPORT_DROP = 40, TELEPORT_UP = 8;
+    private static final int MAX_NODES = 60_000, MAX_MINING_NODES = 150_000, WALK_DROP = 12, TELEPORT_DROP = 40, TELEPORT_UP = 8;
     /** Highest rise without jumping, highest rise with a jump, and the player's height. */
     private static final double STEP = 0.6, JUMP = 1.25, HEIGHT = 1.8;
+    /** What breaking one block costs, in blocks of walking: a tunnel must save a lot before it is worth digging. */
+    private static final double DIG_COST = 5;
+    /** No mining this close (sideways) to the spot given as out of bounds, which keeps the tunnel out of the temple. */
+    private static final double KEEP_OUT = 48;
 
     /** A feet block and the height of the floor in it. */
-    private record Node(BlockPos pos, double h, boolean stair, Node parent, double cost, double score) {}
+    private record Node(BlockPos pos, double h, boolean stair, boolean dug, Node parent, double cost, double score) {}
 
-    record Result(List<Vec3> points, boolean reachedGoal, int searched) {}
+    /** {@code dig} holds the blocks along the way where something has to be mined first. */
+    record Result(List<Vec3> points, boolean reachedGoal, int searched, Set<BlockPos> dig) {}
 
     private final Level level;
     private final BlockPos goal;
-    private final boolean teleport;
+    private final boolean teleport, mine;
+    private final BlockPos keepOut; // no mining around here, or null
     private final double near; // this close to the goal counts as there
     private final PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.score, b.score));
     private final HashMap<BlockPos, Double> best = new HashMap<>();
@@ -43,7 +51,10 @@ final class PathFinder {
     private double closestDist;
     private int searched;
 
-    PathFinder(Level level, BlockPos from, double feetY, BlockPos goal, boolean teleport, double near) {
+    PathFinder(Level level, BlockPos from, double feetY, BlockPos goal, boolean teleport, double near, boolean mine,
+               BlockPos keepOut) {
+        this.mine = mine;
+        this.keepOut = keepOut;
         this.level = level;
         this.goal = goal;
         this.teleport = teleport;
@@ -54,7 +65,7 @@ final class PathFinder {
         for (int i = 0; i < TELEPORT_DROP && Double.isNaN(floor(start)); i++) start = start.below(); // mid-air
         double h = floor(start);
         if (Double.isNaN(h)) { start = from; h = from.getY(); }
-        closest = new Node(start, h, isStair(start), null, 0, distance(start));
+        closest = new Node(start, h, isStair(start), false, null, 0, distance(start));
         closestDist = distance(start);
         open.add(closest);
         best.put(start, 0.0);
@@ -65,7 +76,7 @@ final class PathFinder {
         long stop = System.nanoTime() + nanos;
         for (int n = 0; n == 0 || n % 64 != 0 || System.nanoTime() < stop; n++) {
             Node node = open.poll();
-            if (node == null || searched >= MAX_NODES) return result(closest, false);
+            if (node == null || searched >= (mine ? MAX_MINING_NODES : MAX_NODES)) return result(closest, false);
             if (node.cost > best.get(node.pos)) continue;
             searched++;
             double d = distance(node.pos);
@@ -74,6 +85,11 @@ final class PathFinder {
             expand(node);
         }
         return null;
+    }
+
+    /** The way to the closest spot found so far, while the search is still going. */
+    Result partial() {
+        return result(closest, false);
     }
 
     private void expand(Node node) {
@@ -104,12 +120,13 @@ final class PathFinder {
                         if (!free(nx, nz, h2 + HEIGHT, h + HEIGHT)) break;
                         extra = 0.2;
                     }
-                    add(node, to, h2, stair, step + extra);
+                    add(node, to, h2, stair, false, step + extra);
                     break;
                 }
                 if (diagonal && (!body(x + dx, z, h) || !body(x, z + dz, h))) continue;
                 if (!walked && body(nx, nz, h)) drop(node, nx, nz, step);
                 if (teleport && !diagonal) climb(node, nx, nz, step);
+                if (mine && !diagonal) for (int dy = -1; dy <= 1; dy++) dig(node, nx, y + dy, nz);
             }
         }
     }
@@ -122,7 +139,7 @@ final class PathFinder {
             double h2 = floor(to);
             if (!Double.isNaN(h2)) {
                 double fall = node.h - h2;
-                add(node, to, h2, isStair(to), step + (teleport ? 0.5 + fall * 0.2 : fall * 0.3));
+                add(node, to, h2, isStair(to), false, step + (teleport ? 0.5 + fall * 0.2 : fall * 0.3));
                 return;
             }
             if (!free(nx, nz, cy, cy + 1)) return;
@@ -137,17 +154,52 @@ final class PathFinder {
             BlockPos to = new BlockPos(nx, y + k, nz);
             double h2 = floor(to), rise = h2 - node.h;
             if (Double.isNaN(h2) || rise <= JUMP || rise > TELEPORT_UP) continue;
-            if (free(x, z, node.h + HEIGHT, h2 + HEIGHT)) add(node, to, h2, isStair(to), step + 1 + rise * 0.5);
+            if (free(x, z, node.h + HEIGHT, h2 + HEIGHT)) add(node, to, h2, isStair(to), false, step + 1 + rise * 0.5);
             return;
         }
     }
 
-    private void add(Node from, BlockPos pos, double h, boolean stair, double step) {
+    /**
+     * One step of a two high tunnel: level, or a stair up or down. Needs solid ground to stand on, and only counts
+     * when something really has to be broken.
+     */
+    private void dig(Node from, int nx, int ny, int nz) {
+        if (Math.abs(ny - from.h) > JUMP) return;
+        if (keepOut != null && Math.hypot(nx - keepOut.getX(), nz - keepOut.getZ()) < KEEP_OUT) return;
+        BlockPos to = new BlockPos(nx, ny, nz), below = to.below();
+        BlockState ground = level.getBlockState(below);
+        VoxelShape under = ground.getCollisionShape(level, below);
+        if (under.isEmpty() || under.max(Direction.Axis.Y) != 1 || ground.getFluidState().is(FluidTags.LAVA)) return;
+        int x = from.pos.getX(), y = from.pos.getY(), z = from.pos.getZ();
+        int blocks = sum(toBreak(nx, ny, nz), toBreak(nx, ny + 1, nz));
+        if (ny > from.h + STEP) blocks = sum(blocks, toBreak(x, y + 2, z)); // room to jump
+        if (ny < from.h - STEP) blocks = sum(blocks, toBreak(nx, ny + 2, nz)); // head room stepping down
+        if (blocks > 0) add(from, to, ny, false, true, 1 + blocks * DIG_COST);
+    }
+
+    private static int sum(int a, int b) {
+        return a < 0 || b < 0 ? -1 : a + b;
+    }
+
+    /** 0 if the block is already out of the way, 1 if it can be mined, -1 if it must be left alone. */
+    private int toBreak(int x, int y, int z) {
+        BlockPos p = new BlockPos(x, y, z);
+        BlockState s = level.getBlockState(p);
+        if (s.getFluidState().is(FluidTags.LAVA)) return -1;
+        if (s.getCollisionShape(level, p).isEmpty()) return 0;
+        if (s.getDestroySpeed(level, p) < 0) return -1; // bedrock and other unbreakable blocks
+        for (Direction d : Direction.values()) { // breaking this would let lava in
+            if (level.getBlockState(p.relative(d)).getFluidState().is(FluidTags.LAVA)) return -1;
+        }
+        return 1;
+    }
+
+    private void add(Node from, BlockPos pos, double h, boolean stair, boolean dug, double step) {
         double cost = from.cost + step + wallPenalty(pos, h);
         Double known = best.get(pos);
         if (known != null && known <= cost) return;
         best.put(pos, cost);
-        open.add(new Node(pos, h, stair, from, cost, cost + distance(pos) * 1.2));
+        open.add(new Node(pos, h, stair, dug, from, cost, cost + distance(pos) * 1.2));
     }
 
     private double distance(BlockPos p) {
@@ -219,7 +271,15 @@ final class PathFinder {
         List<Node> nodes = new ArrayList<>();
         for (Node n = end; n != null; n = n.parent) nodes.add(n);
         Collections.reverse(nodes);
-        return new Result(resample(roundCorners(shortcut(nodes))), reached, searched);
+        Set<BlockPos> dig = new HashSet<>();
+        for (Node n : nodes) {
+            if (!n.dug) continue;
+            dig.add(n.pos);
+            dig.add(n.pos.above()); // the line bends one block up where a tunnel steps
+        }
+        List<Vec3> line = shortcut(nodes);
+        if (dig.isEmpty()) line = roundCorners(line); // rounding a tunnel corner would cut into the rock beside it
+        return new Result(resample(line), reached, searched, dig);
     }
 
     private static Vec3 point(Node n) {

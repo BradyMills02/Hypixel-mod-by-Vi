@@ -32,6 +32,11 @@ final class RoutePlanner {
         return WARP_COST + nucleus.distanceTo(to) < from.distanceTo(to);
     }
 
+    /** Once the hint says warp, it stays until walking is clearly better, so it does not blink as you move. */
+    static boolean warpStillShorter(Vec3 from, Vec3 nucleus, Vec3 to) {
+        return WARP_COST + nucleus.distanceTo(to) < from.distanceTo(to) + 10;
+    }
+
     private static final class Search {
         private final Vec3 nucleus;
         private final Map<String, Vec3> stops;

@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-22-scan",
+    "title": "Mining route, warp key and block scans",
+    "lines": [
+      "First trip to each crystal: the line may dig where that saves a lot. Dig the pink parts.",
+      "The warp key now works anywhere in the Crystal Hollows.",
+      "New: /lodestone scan <name> saves the blocks around you and finds that spot again in any lobby.",
+      "The route line shows up sooner and wobbles less.",
+      "While you stay in an area, a small line says what comes next."
+    ]
+  },
+  {
     "id": "2026-12-22-npcs",
     "title": "Route, icons and menu update",
     "lines": [
