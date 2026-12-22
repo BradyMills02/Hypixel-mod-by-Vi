@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.5.4",
+    "title": "Better damage ranking",
+    "lines": [
+      "Shards that only boost damage to one kind of mob now rank lower than general damage shards."
+    ]
+  },
+  {
     "version": "0.5.3",
     "title": "Simpler Fusion Planner",
     "lines": [

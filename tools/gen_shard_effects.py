@@ -93,8 +93,8 @@ def condition(text):
     checks = [
         (r"(?:against|on) ((?:Animal|Aquatic|Arthropod|Undead|Ender|Infernal|Woodland|Mythological|Frozen|"
          r"Skeletal|Subterranean|Arcane|Airborne|Critter|Magmatic|Construct|Cubic|Elusive|Humanoid|Pest) mobs)",
-         0.3, "vs %s"),
-        (r"damage to (Skeletal mobs)", 0.3, "vs %s"),
+         0.1, "vs %s"),
+        (r"damage to (Skeletal mobs)", 0.1, "vs %s"),
         (r"against (bosses and mini-bosses)", 0.5, "vs %s"),
         (r"towards (COMMON|UNCOMMON|RARE|EPIC) Attributes", 0.4, "%s attributes only"),
         (r"Tracking (?:towards|on) ([A-Z][\w ]+?)\.", 0.3, "%s only"),
