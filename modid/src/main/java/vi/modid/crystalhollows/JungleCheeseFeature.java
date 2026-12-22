@@ -97,11 +97,11 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
         Vec3 p = mc.player.position(), look = mc.player.getLookAngle();
         Vec3[] pair = guardPair(p);
         if (pair == null || Math.abs(p.y - pair[0].y) > 8) return;
-        if (RightHand.goodSample(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z, look.x, look.z)) lock(pair, p, look);
+        if (RightHand.goodSample(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z, look.x, look.z)) lock(pair, p);
     }
 
-    private void lock(Vec3[] pair, Vec3 p, Vec3 look) {
-        int i = RightHand.pick(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z, look.x, look.z);
+    private void lock(Vec3[] pair, Vec3 p) {
+        int i = RightHand.pick(pair[0].x, pair[0].z, pair[1].x, pair[1].z, p.x, p.z);
         if (i < 0) return;
         rightHand = pair[i];
         if (debug.get()) {
@@ -125,8 +125,10 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
             // Not locked yet: only trust the current view when standing right by the guards.
             if (rightHand == null && mc.player != null && state.nearGuardian(mc.player.position())) {
                 Vec3[] pair = guardPair(mc.player.position());
-                if (pair != null) lock(pair, mc.player.position(), mc.player.getLookAngle());
+                if (pair != null) lock(pair, mc.player.position());
             }
+            // The guard's NPC body can load after its name tag, so take the newest height for the locked guard.
+            if (rightHand != null) rightHand = latest(rightHand);
             return rightHand;
         }
         Comparator<Vec3> cmp = switch (reference.get()) {
@@ -136,6 +138,13 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
             default -> Comparator.comparingDouble((Vec3 v) -> v.x);
         };
         return state.guardians().stream().min(cmp).orElse(null);
+    }
+
+    private Vec3 latest(Vec3 locked) {
+        for (Vec3 g : state.guardians()) {
+            if (Math.hypot(g.x - locked.x, g.z - locked.z) < 1.5) return g;
+        }
+        return locked;
     }
 
     private static String noReference() {
@@ -207,7 +216,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
 
     private void render(WorldRender.Frame f) {
         if (!isEnabled() || !active || !state.inCrystalHollows() || !state.lobbyReady()) return;
-        Vec3 ref = RIGHT_HAND.equals(reference.get()) ? rightHand : pickReference();
+        Vec3 ref = pickReference();
         if (ref == null) return;
         Vec3 cam = f.cameraPos();
         for (int i = 0; i < OFFSETS.length; i++) {

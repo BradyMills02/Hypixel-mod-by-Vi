@@ -50,6 +50,7 @@ public class BazaarPickerScreen extends Screen {
     private String price = "";
     private boolean watchInstantBuy = true;
     private Boolean above; // null = follow the typed price
+    private boolean shownAbove; // what the screen last showed, so Save stores exactly that
     private String error = "";
 
     public BazaarPickerScreen(Screen parent) {
@@ -191,6 +192,7 @@ public class BazaarPickerScreen extends Screen {
         row(g, mx, my, px, py + 82, pw, "Watch", watchInstantBuy ? "Instant-buy" : "Instant-sell",
                 () -> watchInstantBuy = !watchInstantBuy);
         boolean up = isAbove();
+        shownAbove = up;
         row(g, mx, my, px, py + 100, pw, "Alert when price is", up ? "At or above" : "At or below",
                 () -> above = !isAbove());
 
@@ -251,7 +253,7 @@ public class BazaarPickerScreen extends Screen {
             error = "Type a price above zero, like 1500, 1.5k, 2m or 1b.";
             return;
         }
-        AlertStore.add(new PriceAlert(picked.id(), watchInstantBuy, isAbove(), target));
+        AlertStore.add(new PriceAlert(picked.id(), watchInstantBuy, above != null ? above : shownAbove, target));
         // an alert does nothing while the feature is off, so saving one turns it on
         BazaarAlertClient.feature().setEnabled(true);
         ConfigManager.save();

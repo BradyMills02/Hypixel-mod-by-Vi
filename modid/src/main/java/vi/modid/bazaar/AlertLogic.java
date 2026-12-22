@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Pure logic for Bazaar price alerts: typed prices, readable names, search and arm / re-arm. No game classes. */
 public final class AlertLogic {
     private static final Pattern PRICE = Pattern.compile("^(\\d+(?:\\.\\d*)?|\\.\\d+)\\s*([kmb])?$");
-    private static final Pattern ENCHANT = Pattern.compile("^ENCHANTMENT_(.+)_(\\d+)$");
+    private static final Pattern ENCHANT = Pattern.compile("^ENCHANTMENT_(.+)_(\\d{1,3})$");
 
     /** Legacy ids whose words say nothing about the item. */
     private static final Map<String, String> LEGACY_NAMES = Map.ofEntries(

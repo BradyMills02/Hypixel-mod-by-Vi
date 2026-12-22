@@ -217,17 +217,16 @@ public final class CrystalHollowsState {
             }
             return;
         }
-        if (!lobbyReady) return;
 
         // Only next to a guardian: dropping the key or storing it elsewhere must not count.
-        if (keyHeld && !key && nearGuardian(p)) {
+        if (lobbyReady && keyHeld && !key && mc.gui.screen() == null && nearGuardian(p)) {
             if (debugGuards()) SkyHubClient.LOGGER.info("[crystal hollows] Jungle Key left the inventory next to a guardian");
             for (Listener l : listeners) l.onKeyHandedIn();
         }
         keyHeld = key;
 
         for (int c = 0; c < CRYSTALS.length; c++) { // fallback in case the chat banner is missed
-            if (counts[c] > crystalCounts[c]) collect(CRYSTALS[c], p);
+            if (lobbyReady && counts[c] > crystalCounts[c]) collect(CRYSTALS[c], p);
             crystalCounts[c] = counts[c];
         }
     }

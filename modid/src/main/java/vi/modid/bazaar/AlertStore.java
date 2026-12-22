@@ -51,13 +51,20 @@ public final class AlertStore {
                     ALERTS.add(a);
                 } catch (RuntimeException e) {
                     LOGGER.warn("Skipping a bad price alert: {}", el, e);
+                    backUp(); // the next save would drop it
                 }
             }
         } catch (Exception e) {
             LOGGER.warn("Could not read {}, keeping a copy as .bad", file, e);
-            try {
-                Files.copy(file, file.resolveSibling(file.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
-            } catch (Exception ignored) {}
+            backUp();
+        }
+    }
+
+    private static void backUp() {
+        try {
+            Files.copy(file, file.resolveSibling(file.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            LOGGER.warn("Could not back up {}", file, e);
         }
     }
 
@@ -86,8 +93,11 @@ public final class AlertStore {
         }
         JsonObject root = new JsonObject();
         root.add("alerts", arr);
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(root, w);
+        // write beside the file, then swap, so a crash mid-write cannot leave it half written
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.writeString(tmp, GSON.toJson(root));
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file, e);
         }

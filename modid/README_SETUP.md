@@ -47,6 +47,13 @@ If nothing shows up when you mine
 
 ---
 
+## New on this branch
+
+- **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
+- **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
+- **Crystal Path Lines**: crystals are read from the "CRYSTAL FOUND" chat banner. There is a "Draw Sample Lines" test button.
+- **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button.
+
 ## What's new in this version
 
 - **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays

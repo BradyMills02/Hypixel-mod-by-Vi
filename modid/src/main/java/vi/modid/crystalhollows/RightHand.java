@@ -9,17 +9,16 @@ final class RightHand {
     private RightHand() {}
 
     /**
-     * @param lookX look direction, only used when the player stands level with the guards
-     * @return 0 if guard A is the right-hand one, 1 if guard B is, -1 if it cannot be told
+     * @return 0 if guard A is the right-hand one, 1 if guard B is, -1 if it cannot be told (standing level with the guards)
      */
-    static int pick(double ax, double az, double bx, double bz, double px, double pz, double lookX, double lookZ) {
+    static int pick(double ax, double az, double bx, double bz, double px, double pz) {
         double ux = bx - ax, uz = bz - az;
         double len = Math.hypot(ux, uz);
         if (len < 1e-3) return -1;
         double nx = -uz / len, nz = ux / len; // one of the two door normals
         double side = (px - (ax + bx) / 2) * nx + (pz - (az + bz) / 2) * nz;
-        double sign = Math.abs(side) >= 0.5 ? -Math.signum(side) : Math.signum(lookX * nx + lookZ * nz);
-        if (sign == 0) return -1;
+        if (Math.abs(side) < 0.5) return -1; // guessing from the look direction could lock the wrong guard
+        double sign = -Math.signum(side);
         double rx = -nz * sign, rz = nx * sign;
         return ux * rx + uz * rz > 0 ? 1 : 0;
     }
