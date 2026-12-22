@@ -56,7 +56,6 @@ public class SkyHubClient implements ClientModInitializer {
         DianaClient.register(Features.DIANA);
         HuntingClient.register(Features.SHARD_PLANNER, Features.HUNTING_TRACKER, Features.CHOCOLATE_SHOP);
         ChocolateShopClient.register(Features.CHOCOLATE_SHOP);
-        CrystalHollowsClient.register();
         SvenT5Client.register(Features.SVEN_T5);
         SlayerHighlightClient.register(Features.SLAYER_HIGHLIGHT);
         registerSkyBlockData();
@@ -99,6 +98,7 @@ public class SkyHubClient implements ClientModInitializer {
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        CrystalHollowsClient.register(category);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
 

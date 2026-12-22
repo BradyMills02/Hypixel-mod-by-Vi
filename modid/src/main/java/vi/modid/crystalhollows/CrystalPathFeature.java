@@ -1,12 +1,16 @@
 package vi.modid.crystalhollows;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import vi.modid.client.Chat;
+import vi.modid.client.SkyHubClient;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.render.WorldRender;
+import vi.modid.skyblock.Sidebar;
+import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,35 +19,58 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Remembers where you picked up each crystal in this lobby. From the second one on, draws lines between
- * the known spots (the shortest route by default) so later runs in the same lobby can follow a faster path.
+ * Crystal Hollows route. Locations come from Skyblocker's waypoints and are corrected by what you see yourself
+ * (crystal pickups, King Yolkar, areas you walk through). It draws a walkable line to the next stop, faint
+ * straight lines for the rest, and tells you when /warp cn is shorter. It never warps or moves you by itself.
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
-    private static final int LINE = 0xFF4FC3F7;
+    private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00;
     private static final Vec3 NUCLEUS = new Vec3(513.5, 110, 513.5);
+    private static final String KING = RoutePlanner.KING;
+    /** Stop name to the crystal you get there; a stop is finished once you hold that crystal. */
+    private static final Map<String, String> STOPS = new LinkedHashMap<>();
+    static {
+        STOPS.put(KING, "Amber");
+        STOPS.put(RoutePlanner.QUEEN, "Amber");
+        STOPS.put("Jungle Temple", "Amethyst");
+        STOPS.put("Mines of Divan", "Jade");
+        STOPS.put("Lost Precursor City", "Sapphire");
+        STOPS.put("Khazad-dûm", "Topaz");
+    }
+    private static final double DRAW_RANGE = 32;
+    private static final int PATH_BUDGET = 1500, REPATH_TICKS = 100;
 
     private final CrystalHollowsState state;
-    /** Lines are drawn no further than this from the camera (same place on screen, see drawLine). */
-    private static final double DRAW_RANGE = 32;
-    private static final long TEST_MILLIS = 30_000;
+    private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups, King Yolkar
+    private final Map<String, double[]> walked = new LinkedHashMap<>(); // x, y, z sums and count inside an area
+    private Map<String, Vec3> stops = new LinkedHashMap<>();
+    private RoutePlanner.Plan plan = new RoutePlanner.Plan(List.of(), 0, false);
+    private boolean kingDone;
 
-    private List<String> route; // cached best order of crystal names
-    private String routeKey = "";
-    private Map<String, Vec3> testSpots;
+    private PathFinder search;
+    private PathFinder.Result path;
+    private String pathTarget = "";
+    private Vec3 pathGoal;
+    private int ticks, pathAge;
     private long testUntil;
+    private Vec3 testGoal;
+    private String lastPlanLog = "", lastLocationLog = "";
 
-    public final Setting.Choice mode = add(new Setting.Choice("mode", "Line Mode",
-            List.of("Best Route", "All Pairs"), "Best Route"));
-    public final Setting.Bool nucleus = add(new Setting.Bool("nucleus", "Route Starts/Ends At Nucleus", true));
-    public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Crystals Found So Far", true));
-    public final Setting.Slider width = add(new Setting.Slider("width", "Line Width", 3, 1, 8, 1));
-    public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Crystals", "Forget", this::forget));
-    public final Setting.Action test = add(new Setting.Action("test", "Draw Sample Lines For 30 Seconds", "Test", this::startTest));
-    public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Crystal Chat (debug)", false));
+    public final Setting.Bool walkable = add(new Setting.Bool("walkable", "Walkable Line To Next Stop", true));
+    public final Setting.Bool nucleus = add(new Setting.Bool("nucleus", "Route Ends At Nucleus", true));
+    public final Setting.Bool warpHint = add(new Setting.Bool("warp_hint", "Tell Me When /warp cn Is Shorter", true));
+    public final Setting.Slider hintX = add(new Setting.Slider("hint_x", "Warp Hint X (%)", 50, 0, 100, 1));
+    public final Setting.Slider hintY = add(new Setting.Slider("hint_y", "Warp Hint Y (%)", 20, 0, 100, 1));
+    public final Setting.Slider hintScale = add(new Setting.Slider("hint_scale", "Warp Hint Size", 1.2, 0.5, 3.0, 0.1));
+    public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
+    public final Setting.Slider width = add(new Setting.Slider("width", "Line Width", 4, 1, 8, 1));
+    public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
+    public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
+    public final Setting.Bool debug = add(new Setting.Bool("route_log", "Log Route (debug)", true));
 
     public CrystalPathFeature(CrystalHollowsState state) {
         super("crystal_path", "Crystal Path Lines",
-                "Draws lines between the crystals you've found in this lobby to plan faster runs.", Category.MINING);
+                "Walkable route between the Crystal Hollows locations, with a /warp cn hint.", Category.MINING);
         this.state = state;
         state.addListener(this);
         setEnabled(true);
@@ -52,125 +79,229 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     private void forget() {
         state.forgetCrystals();
-        testSpots = null;
-        Chat.say("Crystal positions forgotten for this lobby.");
+        clear();
+        Chat.say("Crystal route forgotten for this lobby.");
     }
 
-    /** Fake crystal spots around the player, some close, some far and some behind, to check the drawing. */
+    private void clear() {
+        seen.clear();
+        walked.clear();
+        stops = new LinkedHashMap<>();
+        plan = new RoutePlanner.Plan(List.of(), 0, false);
+        kingDone = false;
+        dropPath();
+    }
+
+    private void dropPath() {
+        search = null;
+        path = null;
+        pathTarget = "";
+        pathGoal = null;
+    }
+
     private void startTest() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        Vec3 look = mc.player.getLookAngle();
+        testGoal = mc.player.position().add(new Vec3(look.x, 0, look.z).normalize().scale(30));
+        testUntil = System.currentTimeMillis() + 30_000;
+        dropPath();
+        Chat.say(isEnabled() ? "Test path to a spot 30 blocks ahead. Close the menu and look."
+                : "Turn Crystal Path Lines on first to see the test path.");
+    }
+
+    private boolean testing() { return System.currentTimeMillis() < testUntil; }
+
+    /** A loot bundle ends a nucleus run, after which every crystal can be collected again. */
+    public void onChatLine(String line) {
+        if (line.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) {
+            state.forgetCrystals();
+            kingDone = false;
+            dropPath();
+            log("nucleus run finished, stops reset");
+        }
+    }
+
+    public void tick(Minecraft mc) {
+        if (!isEnabled() || mc.player == null || mc.level == null) return;
+        ticks++;
+        pathAge++;
+        boolean inHollows = state.inCrystalHollows() && state.lobbyReady();
+        if (testing()) {
+            follow(mc, "test", testGoal);
+            return;
+        }
+        if (!inHollows) { dropPath(); return; }
+        if (ticks % 20 == 0) {
+            learn(mc);
+            replan(mc);
+        }
+        String next = plan.order().isEmpty() ? null : plan.order().get(0);
+        if (next == null) { dropPath(); return; }
+        // if warping is shorter, show the walk from the nucleus side only once you are there
+        if (walkable.get() && !plan.warpFirst()) follow(mc, next, stops.get(next));
+        else if (plan.warpFirst()) dropPath();
+    }
+
+    /** What you have seen yourself. */
+    private void learn(Minecraft mc) {
         Vec3 p = mc.player.position();
-        testSpots = new LinkedHashMap<>();
-        testSpots.put("Jade", p.add(12, 1, 6));
-        testSpots.put("Amber", p.add(-60, 8, 40));
-        testSpots.put("Sapphire", p.add(180, -10, -30));
-        testSpots.put("Topaz", p.add(-20, 4, -250));
-        testSpots.put("Amethyst", p.add(3, 20, -15));
-        testUntil = System.currentTimeMillis() + TEST_MILLIS;
-        Chat.say(isEnabled() ? "Sample crystal lines shown for 30 seconds. Close the menu and look around."
-                : "Turn Crystal Path Lines on first to see the sample lines.");
+        for (String line : Sidebar.lines(mc)) {
+            for (String name : STOPS.keySet()) {
+                if (name.equals(KING) || !line.contains(name)) continue;
+                double[] s = walked.computeIfAbsent(name, k -> new double[4]);
+                s[0] += p.x; s[1] += p.y; s[2] += p.z; s[3]++;
+            }
+        }
+        for (var e : mc.level.entitiesForRendering()) {
+            var tag = e.getCustomName();
+            if (tag == null || !Text.strip(tag.getString()).contains(KING)) continue;
+            seen.put(KING, e.position());
+            if (e.distanceTo(mc.player) <= 6 && !kingDone) {
+                kingDone = true;
+                log("visited King Yolkar, Goblin Queen's Den is next in line");
+            }
+        }
+    }
+
+    /** Skyblocker first, then areas you walked through, then exact spots you saw: later ones win. */
+    private Map<String, Vec3> locations() {
+        Map<String, Vec3> out = new LinkedHashMap<>();
+        Map<String, Vec3> shared = SkyblockerBridge.read();
+        Map<String, String> source = new LinkedHashMap<>();
+        for (String name : STOPS.keySet()) {
+            Vec3 pos = shared.get(name);
+            if (pos != null) source.put(name, "skyblocker");
+            double[] w = walked.get(name);
+            if (w != null) { pos = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]); source.put(name, "walked"); }
+            Vec3 exact = seen.get(name);
+            if (exact != null) { pos = exact; source.put(name, "seen"); }
+            if (pos != null) out.put(name, pos);
+        }
+        StringBuilder sb = new StringBuilder();
+        out.forEach((n, v) -> sb.append(n).append(" [").append(source.get(n)).append("] ")
+                .append(BlockPos.containing(v).toShortString()).append("; "));
+        // only log when a location appears, changes source or moves noticeably
+        String key = out.keySet().stream().map(n -> n + source.get(n)).reduce("", String::concat);
+        if (!key.equals(lastLocationLog)) { lastLocationLog = key; log("locations: " + sb + "(skyblocker gave " + shared.keySet() + ")"); }
+        return out;
+    }
+
+    private void replan(Minecraft mc) {
+        Map<String, Vec3> todo = locations();
+        Map<String, Vec3> found = state.crystalPositions();
+        todo.keySet().removeIf(name -> found.containsKey(STOPS.get(name)) || (name.equals(KING) && kingDone));
+        stops = todo;
+        plan = RoutePlanner.plan(mc.player.position(), NUCLEUS, todo, nucleus.get());
+        if (plan.order().isEmpty() && nucleus.get() && !found.isEmpty()) { // nothing left but to go back
+            stops = new LinkedHashMap<>(Map.of("Crystal Nucleus", NUCLEUS));
+            plan = new RoutePlanner.Plan(List.of("Crystal Nucleus"), 0,
+                    RoutePlanner.warpShorter(mc.player.position(), NUCLEUS, NUCLEUS));
+        }
+        String text = String.join(" -> ", plan.order()) + (plan.warpFirst() ? " (warp first)" : "");
+        if (!text.equals(lastPlanLog)) {
+            lastPlanLog = text;
+            log("route from " + mc.player.blockPosition().toShortString() + ": " + text
+                    + ", about " + Math.round(plan.length()) + " blocks, have " + found.keySet());
+        }
+    }
+
+    /** Keeps a walkable path to the target, searching a little each tick. */
+    private void follow(Minecraft mc, String target, Vec3 goal) {
+        Vec3 p = mc.player.position();
+        boolean changed = !target.equals(pathTarget) || pathGoal == null || pathGoal.distanceTo(goal) > 4;
+        if (changed) { path = null; search = null; } // drop a search aimed at the old target
+        if (search == null && (changed || path == null || pathAge > REPATH_TICKS && strayed(p))) {
+            pathTarget = target;
+            pathGoal = goal;
+            search = new PathFinder(mc.level, mc.player.blockPosition(), BlockPos.containing(goal));
+        }
+        if (search == null) return;
+        PathFinder.Result r = search.step(PATH_BUDGET);
+        if (r == null) return;
+        search = null;
+        path = r;
+        pathAge = 0;
+        log("path to " + pathTarget + ": " + r.points().size() + " steps, searched " + r.searched()
+                + (r.reachedGoal() ? ", reached" : ", stops short (walls or unloaded)"));
+    }
+
+    /** True when the player has left the drawn path, or has reached the end of a path that stopped short. */
+    private boolean strayed(Vec3 p) {
+        if (path == null || path.points().isEmpty()) return true;
+        if (!path.reachedGoal() && p.distanceTo(path.points().get(path.points().size() - 1)) < 8) return true;
+        for (Vec3 point : path.points()) if (point.distanceToSqr(p) < 36) return false;
+        return true;
+    }
+
+    /** The warp hint to show on screen, or null. */
+    public String warpText(String key) {
+        if (!isEnabled() || !warpHint.get() || !plan.warpFirst() || plan.order().isEmpty()
+                || !state.inCrystalHollows()) return null;
+        return "Shorter by warp: press " + key + " for /warp cn (" + plan.order().get(0) + ")";
+    }
+
+    /** The warp key was pressed: one command for one press, only while the hint says warping is shorter. */
+    public void warpKey(Minecraft mc) {
+        if (!isEnabled() || mc.player == null || !state.inCrystalHollows() || !plan.warpFirst()) return;
+        log("warp key pressed, sending /warp cn");
+        mc.player.connection.sendCommand("warp cn");
+    }
+
+    private void log(String message) {
+        if (debug.get()) SkyHubClient.LOGGER.info("[crystal route] {}", message);
     }
 
     @Override public void onKeyHandedIn() {}
 
     @Override public void onCrystalCollected(String crystal, Vec3 pos) {
-        // Only announce the find that was actually stored (the first one in this lobby).
-        if (isEnabled() && state.crystalPositions().get(crystal) == pos) {
-            Chat.say(String.format(Locale.ROOT, "Recorded %s crystal spot (%d/%d).", crystal,
-                    state.crystalPositions().size(), CrystalHollowsState.CRYSTALS.length));
-        }
+        STOPS.forEach((stop, c) -> { if (c.equals(crystal) && !stop.equals(KING)) seen.put(stop, pos); });
+        dropPath();
+        log("collected " + crystal + " at " + BlockPos.containing(pos).toShortString());
     }
 
-    @Override public void onLobbyChange() { testSpots = null; }
-
-    private static int colorOf(String crystal) {
-        return switch (crystal) {
-            case "Amethyst" -> 0xFFC77DFF;
-            case "Jade" -> 0xFF55FF55;
-            case "Amber" -> 0xFFFFAA00;
-            case "Sapphire" -> 0xFF5599FF;
-            default -> 0xFFFFFF55; // Topaz
-        };
-    }
-
-    /** Brute-forces all 120 visiting orders (5 crystals) and returns the shortest. */
-    private List<String> computeRoute(Map<String, Vec3> pos) {
-        List<String> names = new ArrayList<>(pos.keySet());
-        List<String> best = null;
-        double bestLen = Double.MAX_VALUE;
-        for (List<String> perm : permutations(names)) {
-            double len = 0;
-            Vec3 prev = nucleus.get() ? NUCLEUS : null;
-            for (String n : perm) {
-                Vec3 p = pos.get(n);
-                if (prev != null) len += prev.distanceTo(p);
-                prev = p;
-            }
-            if (nucleus.get() && prev != null) len += prev.distanceTo(NUCLEUS);
-            if (len < bestLen) { bestLen = len; best = perm; }
-        }
-        return best;
-    }
-
-    private static List<List<String>> permutations(List<String> items) {
-        if (items.size() <= 1) return List.of(new ArrayList<>(items));
-        List<List<String>> out = new ArrayList<>();
-        for (int i = 0; i < items.size(); i++) {
-            List<String> rest = new ArrayList<>(items);
-            String head = rest.remove(i);
-            for (List<String> tail : permutations(rest)) {
-                List<String> p = new ArrayList<>();
-                p.add(head);
-                p.addAll(tail);
-                out.add(p);
-            }
-        }
-        return out;
-    }
+    @Override public void onLobbyChange() { clear(); }
 
     private void render(WorldRender.Frame f) {
         if (!isEnabled()) return;
-        if (testSpots != null && System.currentTimeMillis() < testUntil) {
-            draw(f, testSpots, true);
-            return;
-        }
-        if (!state.inCrystalHollows()) return;
-        Map<String, Vec3> pos = state.crystalPositions();
-        draw(f, pos, markers.get() || pos.size() == CrystalHollowsState.CRYSTALS.length);
-    }
+        boolean test = testing();
+        if (!test && (!state.inCrystalHollows() || !state.lobbyReady())) return;
+        float w = width.get().floatValue();
 
-    private void draw(WorldRender.Frame f, Map<String, Vec3> pos, boolean showMarkers) {
-        if (pos.isEmpty()) return;
-        if (showMarkers) {
-            for (var e : pos.entrySet()) {
-                Vec3 p = e.getValue();
-                label(f, e.getKey() + " " + Math.round(f.cameraPos().distanceTo(p)) + "m",
-                        p.add(0, 1.2, 0), 1.0f, colorOf(e.getKey()));
-                f.blockBox((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z), colorOf(e.getKey()), 2f);
+        if ((test || walkable.get()) && path != null && path.points().size() > 1) {
+            drawNear(f, path.points(), LINE, w);
+            if (!path.reachedGoal()) { // the rest of the way cannot be walked from here (yet)
+                drawLine(f, path.points().get(path.points().size() - 1), pathGoal, STRAIGHT, Math.max(1, w - 2));
             }
         }
-        if (pos.size() < 2) return;
+        if (test) return;
 
-        float w = width.get().floatValue();
-        if ("All Pairs".equals(mode.get())) {
-            List<Vec3> pts = new ArrayList<>(pos.values());
-            for (int i = 0; i < pts.size(); i++)
-                for (int j = i + 1; j < pts.size(); j++) drawLine(f, pts.get(i), pts.get(j), w);
-            return;
-        }
-        String key = nucleus.get() + " " + pos;
-        if (!key.equals(routeKey)) { route = computeRoute(pos); routeKey = key; }
-        List<Vec3> path = new ArrayList<>();
-        if (nucleus.get()) path.add(NUCLEUS);
+        List<Vec3> later = new ArrayList<>();
+        for (String name : plan.order()) later.add(stops.get(name));
+        if (!walkable.get() && !later.isEmpty()) later.add(0, f.cameraPos().add(0, -1.2, 0));
+        if (nucleus.get() && !later.isEmpty()) later.add(NUCLEUS);
+        for (int i = 0; i + 1 < later.size(); i++) drawLine(f, later.get(i), later.get(i + 1), LATER, Math.max(1, w - 2));
+
+        if (!markers.get()) return;
         int order = 1;
-        for (String n : route) {
-            Vec3 p = pos.get(n);
-            path.add(p);
-            label(f, "#" + order++, p.add(0, 2.4, 0), 1.2f, 0xFFFFFFFF);
+        for (String name : plan.order()) {
+            Vec3 p = stops.get(name);
+            String note = name.equals(RoutePlanner.QUEEN) && !kingDone ? " (King Yolkar first)" : "";
+            label(f, order++ + ". " + name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note,
+                    p.add(0, 1.6, 0), 1.0f, 0xFFFFFFFF);
         }
-        if (nucleus.get()) path.add(NUCLEUS);
-        for (int i = 0; i + 1 < path.size(); i++) drawLine(f, path.get(i), path.get(i + 1), w);
+    }
+
+    /** The part of the walkable path close enough to see properly. */
+    private static void drawNear(WorldRender.Frame f, List<Vec3> pts, int color, float width) {
+        Vec3 cam = f.cameraPos();
+        List<Vec3> run = new ArrayList<>();
+        for (Vec3 p : pts) {
+            if (p.distanceTo(cam) < 80) { run.add(p); continue; }
+            if (run.size() > 1) f.line(run, color, width);
+            run = new ArrayList<>();
+        }
+        if (run.size() > 1) f.line(run, color, width);
     }
 
     /**
@@ -178,12 +309,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
      * lands on the same pixels, but avoids the line shader's fog, the far clip plane and the twisting it does when
      * one end of a long piece is behind the camera.
      */
-    private static void drawLine(WorldRender.Frame f, Vec3 a, Vec3 b, float width) {
+    private static void drawLine(WorldRender.Frame f, Vec3 a, Vec3 b, int color, float width) {
         Vec3 cam = f.cameraPos();
         int pieces = Math.max(1, (int) Math.ceil(a.distanceTo(b) / 4));
         List<Vec3> pts = new ArrayList<>(pieces + 1);
         for (int i = 0; i <= pieces; i++) pts.add(pull(cam, a.lerp(b, (double) i / pieces)));
-        f.line(pts, LINE, width);
+        f.line(pts, color, width);
     }
 
     private static Vec3 pull(Vec3 cam, Vec3 p) {

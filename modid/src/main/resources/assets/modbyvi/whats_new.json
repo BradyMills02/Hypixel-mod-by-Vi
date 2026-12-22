@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-22-route",
+    "title": "Crystal route rebuild",
+    "lines": [
+      "Locations now come from Skyblocker's waypoints, corrected by what you see yourself.",
+      "A walkable line leads to the next stop, with faint straight lines for the rest.",
+      "King Yolkar always comes before the Goblin Queen's Den.",
+      "When warping is shorter, the screen says so. Press N for /warp cn (change it in Controls).",
+      "The route writes to the log so problems can be fixed.",
+      "Also new: Bazaar Price Alerts, /lodestone jungle for testing, and this popup."
+    ]
+  },
+  {
     "id": "2026-12-22",
     "title": "December update",
     "lines": [

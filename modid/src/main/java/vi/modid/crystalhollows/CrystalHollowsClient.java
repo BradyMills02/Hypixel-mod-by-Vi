@@ -1,5 +1,13 @@
 package vi.modid.crystalhollows;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import vi.modid.hud.HudManager;
+import vi.modid.hud.HudWidget;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -13,7 +21,7 @@ import java.util.Locale;
 public final class CrystalHollowsClient {
     private CrystalHollowsClient() {}
 
-    public static void register() {
+    public static void register(KeyMapping.Category category) {
         CrystalHollowsState state = Features.CH_STATE;
 
         // /lodestone jungle: switch the key requirement off and on for testing.
@@ -23,6 +31,28 @@ public final class CrystalHollowsClient {
                     return 1;
                 }))));
         ClientTickEvents.END_CLIENT_TICK.register(state::tick);
+
+        // Route: update each tick, offer /warp cn on a key, and show the hint on screen.
+        KeyMapping warpKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.modbyvi.warp_cn", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Features.CRYSTAL_PATH.tick(mc);
+            while (warpKey.consumeClick()) Features.CRYSTAL_PATH.warpKey(mc);
+        });
+        CrystalPathFeature route = Features.CRYSTAL_PATH;
+        HudManager.register(new HudWidget("Warp Hint", route.hintX, route.hintY, route.hintScale,
+                () -> route.warpText("") != null, preview -> {
+                    String text = preview ? "Shorter by warp: press N for /warp cn"
+                            : route.warpText(warpKey.getTranslatedKeyMessage().getString());
+                    if (text == null) return null;
+                    Font font = Minecraft.getInstance().font;
+                    int w = font.width(text) + 6;
+                    return new HudWidget.Content() {
+                        public int width() { return w; }
+                        public int height() { return 12; }
+                        public void draw(GuiGraphicsExtractor g) { g.text(font, text, 3, 2, 0xFF4FC3F7); }
+                    };
+                }).where(HudWidget.Where.MINING).when(HudWidget.When.MINING));
 
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay) return;
@@ -39,6 +69,7 @@ public final class CrystalHollowsClient {
                     SkyHubClient.LOGGER.info("[crystal chat] {}", line);
                 }
                 state.onChatLine(line);
+                Features.CRYSTAL_PATH.onChatLine(line);
             }
         });
     }

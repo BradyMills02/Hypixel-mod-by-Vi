@@ -51,6 +51,7 @@ public final class WhatsNew {
             ScreenEvents.afterTick(screen).register(ticked -> {
                 if (!pending() || mc.gui.overlay() != null) return;
                 shownThisLaunch = true; // set first, so returning to the title screen cannot reopen it
+                LOGGER.info("Showing What's New {}", newest.id());
                 mc.schedule(() -> {
                     if (mc.gui.screen() == ticked) mc.setScreenAndShow(new WhatsNewScreen(newest, ticked));
                     else shownThisLaunch = false; // player already moved on; try again next time
@@ -75,6 +76,7 @@ public final class WhatsNew {
     /** Never show this update's popup on its own again. */
     static void skip(String id) {
         skippedId = id;
+        LOGGER.info("What's New skipped for {}", id);
         if (file == null) return;
         JsonObject root = new JsonObject();
         root.addProperty("skipped_id", id);
