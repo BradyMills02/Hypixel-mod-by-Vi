@@ -23,6 +23,8 @@ public class MinionProfitFeature extends Feature {
     public final Setting.Slider maxRows = add(new Setting.Slider("max_rows", "Most Minions Listed (per group)", 8, 0, 25, 1));
     public final Setting.Slider topItems = add(new Setting.Slider("top_items", "Drops Listed (per group)", 5, 0, 25, 1));
     public final Setting.Bool perMinionDrops = add(new Setting.Bool("per_minion_drops", "List Drops Under Each Minion", false));
+    public final Setting.Bool onlyInMenu = add(new Setting.Bool("only_in_menu", "Only Show While A Minion Menu Is Open", true));
+    public final Setting.Bool separateInferno = add(new Setting.Bool("separate_inferno", "Inferno Minions On Their Own Panel (always shown)", true));
     public final Setting.Bool onlyOnIsland = add(new Setting.Bool("only_island", "Only Show Panel On Private Island", true));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", () -> {
         if (onRefresh != null) onRefresh.run();
@@ -33,6 +35,9 @@ public class MinionProfitFeature extends Feature {
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 65, 0, 100, 1));
     public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Slider infernoX = inLayout(new Setting.Slider("inferno_x", "Inferno Panel X (%)", 100, 0, 100, 1));
+    public final Setting.Slider infernoY = inLayout(new Setting.Slider("inferno_y", "Inferno Panel Y (%)", 35, 0, 100, 1));
+    public final Setting.Slider infernoScale = inLayout(new Setting.Slider("inferno_scale", "Inferno Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Minion Storage Reads (debug)", false));
 
 

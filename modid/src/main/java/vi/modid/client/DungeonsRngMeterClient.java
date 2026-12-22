@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
 import net.minecraft.client.Minecraft;
@@ -44,7 +43,7 @@ public final class DungeonsRngMeterClient {
 	public static void register(DungeonsRngMeterFeature f) {
 		feature = f;
 
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
 			if (!feature.isEnabled()) {
 				return;
 			}
@@ -98,7 +97,7 @@ public final class DungeonsRngMeterClient {
 		});
 
 		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
-		// through the locraw-based HypixelLocation check, matching Lodestone's own
+		// through the HypixelLocation check, matching Lodestone's own
 		// DungeonsRngMeterOverlay (shows in the Dungeon Hub or an active Catacombs run).
 		HudManager.register(new HudWidget("Dungeons RNG Meter", f.hudX, f.hudY, f.hudScale,
 				() -> f.isEnabled() && (HypixelLocation.isInDungeonHub() || HypixelLocation.isInDungeon()),

@@ -1,7 +1,6 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -46,7 +45,7 @@ public final class SlayerTimerClient {
 
     public static void register(SlayerTimerFeature f) {
         feature = f;
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             onChat(Text.strip(message.getString()));
         });

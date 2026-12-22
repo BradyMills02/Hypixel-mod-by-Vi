@@ -7,7 +7,6 @@ import vi.modid.mining.MiningProfitFeature;
 import vi.modid.mining.MiningSession;
 import vi.modid.mining.SackParser;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -31,7 +30,7 @@ public final class MiningProfitClient {
     public static void register(MiningProfitFeature f) {
         feature = f;
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             if (!message.getString().trim().startsWith("[Sacks]")) return;
             String hover = vi.modid.skyblock.Text.allHoverText(message);

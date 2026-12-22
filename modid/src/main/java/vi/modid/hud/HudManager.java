@@ -50,16 +50,18 @@ public final class HudManager {
     /** A widget's declared Where tags against the island the tab list actually reports right
      * now -- the one real runtime gate on top of each widget's own `active` supplier, so a
      * widget tagged e.g. MINING only ever shows in the places it's tagged for, not everywhere
-     * its feature happens to be enabled. Where.ANYWHERE always passes. */
+     * its feature happens to be enabled. Where.ANYWHERE always passes. When the tab list gives no
+     * location at all, nothing is hidden: a panel in the wrong place beats one that never shows. */
     private static boolean showsHere(HudWidget wd) {
-        return wd.showsOn(SkyBlockLocation.island());
+        String island = SkyBlockLocation.island();
+        return island.isEmpty() || wd.showsOn(island);
     }
 
     /** Routes a click on an open inventory to the widget under the mouse. True = handled (inventory doesn't see it). */
     private static boolean click(double mx, double my, int button) {
         for (int i = WIDGETS.size() - 1; i >= 0; i--) {
             HudWidget w = WIDGETS.get(i);
-            if (!w.interactive || w.lastContent == null || !w.active.getAsBoolean()) continue;
+            if (!w.interactive || w.lastContent == null || !w.active.getAsBoolean() || !showsHere(w)) continue;
             if (mx < w.bx || mx >= w.bx + w.bw || my < w.by || my >= w.by + w.bh) continue;
             if (w.lastContent.click((mx - w.bx) / w.drawScale, (my - w.by) / w.drawScale, button)) return true;
         }

@@ -5,7 +5,6 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
 /**
  * Updates one specific attribute's progress the instant the player actually siphons a shard into
@@ -31,7 +30,7 @@ public final class AttributeSiphonTracker {
 	}
 
 	public static void register(Logger logger) {
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
 			Matcher matcher = SIPHON_PATTERN.matcher(message.getString().trim());
 			if (!matcher.matches()) {
 				return;

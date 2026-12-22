@@ -1,7 +1,6 @@
 package vi.modid.crystalhollows;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import vi.modid.client.SkyHubClient;
 import vi.modid.core.Features;
 
@@ -16,7 +15,7 @@ public final class CrystalHollowsClient {
         ClientTickEvents.END_CLIENT_TICK.register(state::tick);
 
         // Debug aid: log the guardian's lines and anything crystal-related so the exact wording can be checked.
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay) return;
             boolean wantGuard = Features.JUNGLE_CHEESE.debug.get() || Features.MOD_SETTINGS.debug.get();
             boolean wantCrystal = Features.CRYSTAL_PATH.debug.get() || Features.MOD_SETTINGS.debug.get();

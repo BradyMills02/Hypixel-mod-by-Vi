@@ -1,6 +1,5 @@
 package vi.modid.client;
 
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import vi.modid.alerts.Alerts;
 import vi.modid.farming.PestAlertFeature;
 import vi.modid.skyblock.Text;
@@ -18,7 +17,7 @@ public final class PestAlertClient {
     private PestAlertClient() {}
 
     public static void register(PestAlertFeature f) {
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !f.isEnabled()) return;
             String s = Text.strip(message.getString());
             if (!s.toLowerCase().contains("pest")) return;

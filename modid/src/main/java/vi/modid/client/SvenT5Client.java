@@ -1,7 +1,6 @@
 package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,7 +35,7 @@ public final class SvenT5Client {
         feature = f;
         tracker = new SvenT5Tracker(f);
         ClientTickEvents.END_CLIENT_TICK.register(tracker::tick);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) tracker.onChat(message.getString().replaceAll("§.", ""));
         });
         SvenGlowHighlight.register(f, tracker);
@@ -57,10 +56,12 @@ public final class SvenT5Client {
             fr.box(b, AQUA, 4f);
             Vec3 top = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.6, (b.minZ + b.maxZ) / 2);
             fr.label("Sven", top, 1.6f, AQUA);
-            if (feature.tracer.get() && tracker.target() == null) tracer(fr, top.add(0, -0.6, 0), AQUA);
+            if (feature.tracer.get()) tracer(fr, top.add(0, -0.6, 0), AQUA);
         }
 
-        Chief t = tracker.target(); // null whenever Sven is out (except phase 1's "floating towards")
+        // Only the chief Sven is actually inside gets outlined. While Sven is out, it's the only thing
+        // highlighted (the panel still shows phase 1's "floating towards" pick and any best guess).
+        Chief t = tracker.bossHidden() ? tracker.target() : null;
         for (Pup p : tracker.pups().values()) {
             boolean isTarget = p.type() == t;
             if (!isTarget) continue;
