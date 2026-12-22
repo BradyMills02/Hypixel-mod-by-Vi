@@ -206,7 +206,7 @@ final class PathFinder {
     }
 
     private static final int[][] HOPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-    private static final int[] HOP_LENGTHS = {6, 11};
+    private static final int[] HOP_LENGTHS = {7, 11};
 
     /**
      * Teleporting across a gap or through open air to a spot you can see. It costs about the same as walking the same
@@ -223,11 +223,27 @@ final class PathFinder {
                     BlockPos to = new BlockPos(tx, cy, tz);
                     double h2 = floor(to);
                     if (Double.isNaN(h2)) continue;
-                    if (inSight(x + 0.5, node.h + 1.6, z + 0.5, tx + 0.5, h2 + 1.6, tz + 0.5)) addHop(node, to, h2, 5 + 0.6 * length);
+                    if (overGap(x, node.h, z, tx, h2, tz)
+                            && inSight(x + 0.5, node.h + 1.6, z + 0.5, tx + 0.5, h2 + 1.6, tz + 0.5)) {
+                        addHop(node, to, h2, 7 + length);
+                    }
                     break;
                 }
             }
         }
+    }
+
+    /** Only a real gap is worth a teleport: at least three blocks in a row with nothing to stand on just below. */
+    private boolean overGap(int ax, double ah, int az, int bx, double bh, int bz) {
+        int steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az)), empty = 0;
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            int x = (int) Math.floor(ax + 0.5 + (bx - ax) * t), z = (int) Math.floor(az + 0.5 + (bz - az) * t);
+            double h = ah + (bh - ah) * t;
+            empty = free(x, z, h - 4, h) ? empty + 1 : 0;
+            if (empty >= 3) return true;
+        }
+        return false;
     }
 
     private boolean inSight(double ax, double ay, double az, double bx, double by, double bz) {

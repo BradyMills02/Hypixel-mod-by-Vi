@@ -531,7 +531,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             if (System.nanoTime() - partialAt < 0) return;
             partialAt = System.nanoTime() + PARTIAL_NANOS;
             PathFinder.Result soFar = search.partial();
-            if (soFar.points().size() > 1 && (path == null || strayed(p) || closer(soFar, path))) {
+            if (soFar.points().size() > 1 && (path == null || strayed(p))) {
                 path = soFar;
                 pathAge = 0;
             }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.3",
+    "title": "Less teleporting, steadier line",
+    "lines": [
+      "If you can walk it, the route walks. Teleport is only suggested across a real gap over air.",
+      "The line no longer changes under you while it is still searching."
+    ]
+  },
+  {
     "version": "0.2.2",
     "title": "Teleport hops and faster place finding",
     "lines": [
