@@ -22,11 +22,13 @@ import vi.modid.skyblock.Sidebar;
 import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,6 +70,9 @@ public final class AbilityCooldownClient {
     private static final Map<String, Long> started = new LinkedHashMap<>(), readyAt = new LinkedHashMap<>(),
             justReady = new LinkedHashMap<>();
     private static String knownKey = "";
+    /** Lower-case names of abilities on items you are carrying (hotbar + inventory). The panel and the ready
+     *  reminders only cover these, so a timer for something you no longer carry stays out of the way. */
+    private static final Set<String> carried = new HashSet<>();
     private static boolean useWasDown;
     private static Ability pending;
     private static long pendingAt;
@@ -97,7 +102,7 @@ public final class AbilityCooldownClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(AbilityCooldownClient::tick);
         HudManager.register(new HudWidget("Ability Cooldowns", f.x, f.y, f.scale,
-                () -> f.isEnabled() && f.panel.get() && (!readyAt.isEmpty() || !justReady.isEmpty()),
+                () -> f.isEnabled() && f.panel.get() && anyCarriedOnPanel(),
                 AbilityCooldownClient::panel)
                 .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
         // drawn right after the vanilla hotbar so it sits on top of the items, and moves with the hotbar
@@ -232,7 +237,7 @@ public final class AbilityCooldownClient {
             Ability a = known.get(e.getKey());
             Long st = started.get(e.getKey());
             long cdMs = a != null ? a.cooldownMs() : st != null ? now - st : 0;
-            if (cdMs >= feature.minCooldown.get() * 1000) remind(e.getKey());
+            if (cdMs >= feature.minCooldown.get() * 1000 && isCarried(e.getKey())) remind(e.getKey());
         }
         justReady.values().removeIf(t -> now - t > READY_SHOWN_MS);
 
@@ -248,6 +253,12 @@ public final class AbilityCooldownClient {
     private static void scanHotbar(Minecraft mc) {
         Map<String, Ability> found = new LinkedHashMap<>();
         Inventory inv = mc.player.getInventory();
+        Set<String> nowCarried = new HashSet<>();
+        for (int i = 0; i < Inventory.INVENTORY_SIZE && i < inv.getContainerSize(); i++)
+            for (Ability a : abilities(inv.getItem(i))) nowCarried.add(a.name().toLowerCase(Locale.ROOT));
+        if (feature.debug.get() && !nowCarried.equals(carried)) SkyHubClient.LOGGER.info("[ability cd] carried abilities {}", nowCarried);
+        carried.clear();
+        carried.addAll(nowCarried);
         for (int i = 0; i < 9 && i < inv.getContainerSize(); i++)
             for (Ability a : abilities(inv.getItem(i))) found.putIfAbsent(a.name(), a);
         String key = found.values().toString();
@@ -384,6 +395,14 @@ public final class AbilityCooldownClient {
 
     // ---------------------------------------------------------------- panel
 
+    private static boolean isCarried(String name) { return carried.contains(name.toLowerCase(Locale.ROOT)); }
+
+    private static boolean anyCarriedOnPanel() {
+        for (String n : readyAt.keySet()) if (isCarried(n)) return true;
+        for (String n : justReady.keySet()) if (isCarried(n)) return true;
+        return false;
+    }
+
     private static HudWidget.Content panel(boolean preview) {
         if (icon == null) icon = new ItemStack(Items.CLOCK);
         Panel p = new Panel("Abilities", AQUA, icon);
@@ -394,8 +413,8 @@ public final class AbilityCooldownClient {
         }
         long now = System.currentTimeMillis();
         for (Map.Entry<String, Long> e : readyAt.entrySet())
-            p.line(e.getKey(), WHITE, "", WHITE, left(e.getValue() - now), ORANGE);
-        for (String n : justReady.keySet()) p.line(n, WHITE, "", WHITE, "Ready", GREEN);
+            if (isCarried(e.getKey())) p.line(e.getKey(), WHITE, "", WHITE, left(e.getValue() - now), ORANGE);
+        for (String n : justReady.keySet()) if (isCarried(n)) p.line(n, WHITE, "", WHITE, "Ready", GREEN);
         return p.isEmpty() ? null : p.build();
     }
 
