@@ -160,7 +160,7 @@ public final class Planner {
         double ratio = live.isEmpty() || isNew ? 1 : EffectRules.liveRatio(info.text(), live, p.level);
         return new Ranking.Item(info, shard != null ? shard.name : info.shard(), rarity.name(), view.level(),
                 view.needNext(), view.needMax(), owned == null ? 0 : owned.inBox, ratio,
-                live.isEmpty() ? info.text() : live, isNew, shard != null && shard.fusionOnly());
+                live.isEmpty() ? info.text() : live, isNew);
     }
 
     /** Cheapest of buying on the Bazaar and fusing from Bazaar shards. */

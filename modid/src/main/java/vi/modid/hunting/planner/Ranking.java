@@ -33,7 +33,7 @@ final class Ranking {
 
     /** One attribute with the player's progress. {@code box} is unsyphoned shards already owned. */
     record Item(ShardEffect info, String shardName, String rarity, int level, int needNext, int needMax, int box,
-                double ratio, String text, boolean isNew, boolean fusionOnly) {}
+                double ratio, String text, boolean isNew) {}
 
     /** Coins for a number of shards (NaN if there is no price) and whether fusing them is cheaper than buying. */
     record Cost(double coins, boolean fusion) {
@@ -101,7 +101,6 @@ final class Ranking {
         for (Item i : items) {
             ShardEffect info = i.info();
             if (!info.consumable()) continue;
-            if (o.show() == Options.Show.FUSION_ONLY && !i.fusionOnly()) continue;
             if (o.goal() != null && !info.goals().contains(o.goal())) continue;
             if (!SubFilters.matches(info, o.goal(), o.sub(), all)) continue;
             if (!search.isEmpty() && !(i.shardName() + " " + info.name() + " " + i.text())

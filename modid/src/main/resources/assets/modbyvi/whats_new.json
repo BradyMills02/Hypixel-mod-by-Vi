@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.3",
+    "title": "Simpler Fusion Planner",
+    "lines": [
+      "One list of every shard that is cheaper to fuse than buy, cheapest first.",
+      "Click a shard to see which two shards to fuse, and what to buy."
+    ]
+  },
+  {
     "version": "0.5.2",
     "title": "Fusion steps always shown",
     "lines": [

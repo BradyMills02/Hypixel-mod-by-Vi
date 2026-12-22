@@ -55,7 +55,6 @@ public class ShardBrowserScreen extends Screen {
     private static String search = "";
     private static String subFilter; // null = all of the goal
     private static boolean loaded;
-    private static Options.Show fusionShow = Options.Show.FUSION_ONLY;
     private static final int LINE_ROW = 13;
 
     private final boolean fusion; // the Fusion Planner: same screen, fusion lists and fusion steps
@@ -149,20 +148,23 @@ public class ShardBrowserScreen extends Screen {
                     () -> Minecraft.getInstance().setScreenAndShow(new ShardBrowserScreen(feature, this, true)));
         }
 
-        List<Chip> tabs = new ArrayList<>();
-        for (Goal gl : Goal.values()) {
-            String label = gl.icon + " " + gl.label;
-            tabs.add(new Chip(label, chipWidth(label), gl == goal, () -> { goal = gl; subFilter = null; changed(); }));
-        }
-        int y = flow(g, mx, my, tabs, left, right, py + 23) + 2;
-
-        if (!subs.isEmpty()) {
-            List<Chip> narrow = new ArrayList<>();
-            narrow.add(new Chip("All", chipWidth("All"), asked.sub() == null, () -> { subFilter = null; changed(); }));
-            for (String s : subs) {
-                narrow.add(new Chip(s, chipWidth(s), s.equals(asked.sub()), () -> { subFilter = s; changed(); }));
+        int y = py + 23;
+        if (!fusion) { // the Fusion Planner is one plain list, with no tabs or filters
+            List<Chip> tabs = new ArrayList<>();
+            for (Goal gl : Goal.values()) {
+                String label = gl.icon + " " + gl.label;
+                tabs.add(new Chip(label, chipWidth(label), gl == goal, () -> { goal = gl; subFilter = null; changed(); }));
             }
-            y = flow(g, mx, my, narrow, left, right, y) + 2;
+            y = flow(g, mx, my, tabs, left, right, py + 23) + 2;
+
+            if (!subs.isEmpty()) {
+                List<Chip> narrow = new ArrayList<>();
+                narrow.add(new Chip("All", chipWidth("All"), asked.sub() == null, () -> { subFilter = null; changed(); }));
+                for (String s : subs) {
+                    narrow.add(new Chip(s, chipWidth(s), s.equals(asked.sub()), () -> { subFilter = s; changed(); }));
+                }
+                y = flow(g, mx, my, narrow, left, right, y) + 2;
+            }
         }
 
         g.fill(left, y, right, y + 1, DIVIDER);
@@ -170,24 +172,17 @@ public class ShardBrowserScreen extends Screen {
 
         List<Chip> controls = new ArrayList<>();
         controls.add(new Chip(null, SEARCH_W, false, () -> typing = true));
-        if (fusion) {
-            addControl(controls, fusionShow == Options.Show.FUSION_ONLY ? "Show: Fusion only" : "Show: Cheaper to fuse",
-                    () -> {
-                        fusionShow = fusionShow == Options.Show.FUSION_ONLY
-                                ? Options.Show.CHEAPER_TO_FUSE : Options.Show.FUSION_ONLY;
-                        openId = null;
-                        changed();
-                    });
-        }
         addControl(controls, toMax ? "Cost to max" : "Next level", () -> { toMax = !toMax; changed(); });
         addControl(controls, feature.instantBuy() ? "Insta-buy" : "Buy order", () -> {
             feature.buyPrice.cycle();
             ConfigManager.save();
             scroll = 0;
         });
-        String sortLabel = "Sort: " + sort.label + (sortOpen ? " \u25b2" : " \u25bc");
-        addControl(controls, sortLabel, () -> sortOpen = true);
-        addControl(controls, hideMaxed ? "Maxed: hidden" : "Maxed: shown", () -> { hideMaxed = !hideMaxed; changed(); });
+        if (!fusion) {
+            String sortLabel = "Sort: " + sort.label + (sortOpen ? " \u25b2" : " \u25bc");
+            addControl(controls, sortLabel, () -> sortOpen = true);
+            addControl(controls, hideMaxed ? "Maxed: hidden" : "Maxed: shown", () -> { hideMaxed = !hideMaxed; changed(); });
+        }
         y = flow(g, mx, my, controls, left, right, y) + 3;
 
         // the bottom: the row under the mouse (or coverage), then the stats note
@@ -288,6 +283,7 @@ public class ShardBrowserScreen extends Screen {
             maxScroll = 0;
             String message = neverRead() ? "No data found. Open your Attribute Menu and scroll through every page."
                     : !search.isBlank() ? "Nothing matches \"" + search.trim() + "\" here."
+                    : fusion ? "Nothing is cheaper to fuse than buy right now."
                     : "Nothing for " + goal.label + " right now.";
             int ty = top + Math.max(0, (bottom - top) / 2 - lineH);
             for (var line : font.split(Component.literal(message), (int) ((right - left - 16) / small))) {
@@ -378,15 +374,14 @@ public class ShardBrowserScreen extends Screen {
         return out;
     }
 
+    /** "21x Tempest = fuse 10x A + 10x B", then the same for any of those that are themselves fused. */
     private void node(List<Step> out, vi.modid.hunting.FusionSolver.Node n, int depth) {
-        if (depth > 12) return;
-        String name = n.amount() + "x " + n.shard().name;
-        if (n.recipe() == null) {
-            out.add(new Step(name + ": buy", depth, price(n.totalCost()), LIGHT, n.shard().name));
-            return;
+        if (depth > 12 || n.recipe() == null) return; // bought shards are in the shopping list
+        StringBuilder two = new StringBuilder();
+        for (var k : n.inputs()) {
+            two.append(two.length() == 0 ? "" : " + ").append(k.amount()).append("x ").append(k.shard().name);
         }
-        out.add(new Step(name + ": fuse " + n.fusions() + " times (makes " + n.recipe().quantity() + " each)", depth,
-                price(n.totalCost()), WHITE, null));
+        out.add(new Step(n.amount() + "x " + n.shard().name + " = fuse " + two, depth, price(n.totalCost()), WHITE, null));
         for (var k : n.inputs()) node(out, k, depth + 1);
     }
 
@@ -523,10 +518,20 @@ public class ShardBrowserScreen extends Screen {
 
     /** Asks the planner again only when a choice or its data has changed. */
     private void refresh() {
+        if (fusion) { // every shard that is cheaper to fuse than to buy, cheapest first
+            Options cheap = new Options(null, toMax, feature.instantBuy(), Options.Sort.CHEAPEST, search.trim(), true,
+                    null, Options.Show.CHEAPER_TO_FUSE);
+            load(cheap);
+            return;
+        }
         subs = Planner.subFilters(goal);
         String narrow = subFilter != null && subs.contains(subFilter) ? subFilter : null;
         Options now = new Options(goal, toMax, feature.instantBuy(), sort, search.trim(), hideMaxed, narrow,
-                fusion ? fusionShow : Options.Show.ALL);
+                Options.Show.ALL);
+        load(now);
+    }
+
+    private void load(Options now) {
         long version = Planner.version();
         if (now.equals(asked) && version == askedVersion) return;
         asked = now;
