@@ -1,7 +1,9 @@
 package vi.modid.crystalhollows;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import vi.modid.client.Chat;
 import vi.modid.client.SkyHubClient;
@@ -17,6 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Crystal Hollows route. Locations come from Skyblocker's waypoints and are corrected by what you see yourself
@@ -45,6 +49,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups, King Yolkar
     private final Map<String, double[]> walked = new LinkedHashMap<>(); // x, y, z sums and count inside an area
     private Map<String, Vec3> stops = new LinkedHashMap<>();
+    private record Detected(Vec3 pos, ClientLevel level) {}
+    private final Map<String, Detected> detected = new LinkedHashMap<>(); // Waypointer's finds
+    private static final Pattern WAYPOINTER = Pattern.compile("^\\[WP\\] Detected (.+?) at (-?\\d+),? (-?\\d+),? (-?\\d+)");
     private RoutePlanner.Plan plan = new RoutePlanner.Plan(List.of(), 0, false);
     private boolean kingDone;
 
@@ -80,6 +87,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     private void forget() {
         state.forgetCrystals();
+        detected.clear();
         clear();
         Chat.say("Crystal route forgotten for this lobby.");
     }
@@ -90,7 +98,37 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         stops = new LinkedHashMap<>();
         plan = new RoutePlanner.Plan(List.of(), 0, false);
         kingDone = false;
+        // a find made in the lobby we have just entered is still good
+        detected.values().removeIf(d -> d.level() != Minecraft.getInstance().level);
         dropPath();
+    }
+
+    /** A message another mod printed locally, e.g. "[WP] Detected Lost Precursor City at 748 112 633. [Share]". */
+    public void onLocalMessage(Component message) {
+        String line = Text.strip(message.getString()).trim();
+        if (!line.startsWith("[WP] Detected ")) return;
+        Matcher m = WAYPOINTER.matcher(line);
+        String name = m.find() ? stopFor(m.group(1)) : null;
+        if (name == null) {
+            log("Waypointer line not used: " + line);
+            return;
+        }
+        Vec3 pos = new Vec3(Integer.parseInt(m.group(2)) + 0.5, Integer.parseInt(m.group(3)),
+                Integer.parseInt(m.group(4)) + 0.5);
+        detected.put(name, new Detected(pos, Minecraft.getInstance().level));
+        log("Waypointer found " + name + " at " + BlockPos.containing(pos).toShortString());
+    }
+
+    /** Our stop name for whatever another mod calls the place. */
+    private static String stopFor(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.contains("queen")) return RoutePlanner.QUEEN;
+        if (n.contains("king") || n.contains("yolkar")) return KING;
+        if (n.contains("jungle temple")) return "Jungle Temple";
+        if (n.contains("divan")) return "Mines of Divan";
+        if (n.contains("precursor") || n.contains("lost city")) return "Lost Precursor City";
+        if (n.contains("khazad") || n.contains("bal")) return "Khazad-dûm";
+        return null;
     }
 
     private void dropPath() {
@@ -165,7 +203,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         }
     }
 
-    /** Skyblocker first, then areas you walked through, then exact spots you saw: later ones win. */
+    /** Skyblocker, then what you saw or walked through, then Waypointer: later ones win. */
     private Map<String, Vec3> locations() {
         Map<String, Vec3> out = new LinkedHashMap<>();
         Map<String, Vec3> shared = SkyblockerBridge.read();
@@ -177,6 +215,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             if (w != null) { pos = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]); source.put(name, "walked"); }
             Vec3 exact = seen.get(name);
             if (exact != null) { pos = exact; source.put(name, "seen"); }
+            Detected wp = detected.get(name);
+            if (wp != null) { pos = wp.pos(); source.put(name, "waypointer"); }
             if (pos != null) out.put(name, pos);
         }
         StringBuilder sb = new StringBuilder();

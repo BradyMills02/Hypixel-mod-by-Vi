@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-22-waypointer",
+    "title": "Waypointer locations and a better line",
+    "lines": [
+      "The route now uses Waypointer's Detected locations first, then your own visits, then Skyblocker.",
+      "The route line is thicker, with a dark edge and arrows showing the way.",
+      "Straighter on open ground, rounded corners, and it keeps off the walls."
+    ]
+  },
+  {
     "id": "2026-12-22-line",
     "title": "Better route line",
     "lines": [

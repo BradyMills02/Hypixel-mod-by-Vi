@@ -51,7 +51,7 @@ If nothing shows up when you mine
 
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
-- **Crystal Path Lines**: locations from Skyblocker (if installed) and your own visits, a walkable line to the next stop, and a `/warp cn` hint (key N). Logs `[crystal route]` lines to `logs/latest.log`.
+- **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, and a `/warp cn` hint (key N). Logs `[crystal route]` lines to `logs/latest.log`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
 
 ## What's new in this version
