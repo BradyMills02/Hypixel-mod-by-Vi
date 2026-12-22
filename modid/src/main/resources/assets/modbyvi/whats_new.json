@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-23-style",
+    "title": "A new look and more mining",
+    "lines": [
+      "These patch notes have a new design.",
+      "The route mines much more often, until you have that crystal.",
+      "The line is pink while there is still something to dig, and blue once it is clear.",
+      "The Goblin Queen's Den spot now comes with the mod.",
+      "Scans ignore invisible barrier blocks."
+    ]
+  },
+  {
     "id": "2026-12-23-mining",
     "title": "Mining route, scans and price reminders",
     "lines": [
