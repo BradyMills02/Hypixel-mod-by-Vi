@@ -9,13 +9,11 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The popup itself: a rounded card with a colourful header. Escape is the same as Remind Me Later. */
+/** The popup itself: a rounded dark card. Escape is the same as Remind Me Later. Colours match SkyHubScreen. */
 class WhatsNewScreen extends Screen {
-    private static final int BG = 0xFF14141F, CARD = 0xFF1E1E2E, CARD_EDGE = 0xFF2C2C42, WHITE = 0xFFFFFFFF,
-            LIGHT = 0xFFE4E4F0, SOFT = 0xCCFFFFFF, TRACK = 0xFF2C2C42, LATER = 0xFF33334D, LATER_HOVER = 0xFF45456A;
-    private static final int LEFT = 0xFF7B5CFF, RIGHT = 0xFF22C1C3; // header and Skip button gradient
-    private static final int[] DOTS = {0xFF4FC3F7, 0xFFFF6FB5, 0xFFFFC857, 0xFF5EE29A, 0xFFB18CFF, 0xFFFF8A65};
-    private static final int LINE_H = 11, CARD_PAD = 6, CARD_GAP = 5, HEADER_H = 46, BTN_W = 130, BTN_H = 22;
+    private static final int BG = 0xF8101018, HEADER_BG = 0xFF181822, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
+            LIGHT = 0xFFDDDDDD, DIVIDER = 0xFF33334A, CARD = 0xFF1E1E2A, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
+    private static final int LINE_H = 11, CARD_PAD = 7, CARD_GAP = 5, HEADER_H = 46, BTN_W = 130, BTN_H = 22;
 
     private final WhatsNew.Entry entry;
     private final Screen parent;
@@ -39,37 +37,34 @@ class WhatsNewScreen extends Screen {
 
         int pw = Math.min(width - 20, 380), ph = Math.min(height - 20, 270);
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        rounded(g, px - 2, py - 2, pw + 4, ph + 4, 10, LEFT, RIGHT); // glowing edge
-        rounded(g, px, py, pw, ph, 9, BG, BG);
-        rounded(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 7, LEFT, RIGHT);
-        g.text(font, "✦  WHAT'S NEW", px + 16, py + 13, WHITE);
-        g.text(font, entry.title(), px + 16, py + 27, SOFT);
+        rounded(g, px - 1, py - 1, pw + 2, ph + 2, 17, DIVIDER); // thin edge
+        rounded(g, px, py, pw, ph, 16, BG);
+        rounded(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 12, HEADER_BG);
+        g.text(font, "What's New", px + 18, py + 13, ACCENT);
+        g.text(font, entry.title(), px + 18, py + 27, WHITE);
 
-        btnY = py + ph - BTN_H - 8;
+        btnY = py + ph - BTN_H - 9;
         int top = py + HEADER_H + 7, bottom = btnY - 8;
 
         List<List<FormattedCharSequence>> wrapped = new ArrayList<>();
-        int total = 0;
+        int total = -CARD_GAP;
         for (String line : entry.lines()) {
-            List<FormattedCharSequence> rows = font.split(Component.literal(line), pw - 56);
+            List<FormattedCharSequence> rows = font.split(Component.literal(line), pw - 58);
             wrapped.add(rows);
             total += rows.size() * LINE_H + CARD_PAD * 2 - 2 + CARD_GAP;
         }
-        total -= CARD_GAP;
         maxScroll = Math.max(0, total - (bottom - top));
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
         g.enableScissor(px, top, px + pw, bottom);
-        int y = top - scroll, n = 0;
+        int y = top - scroll;
         for (List<FormattedCharSequence> rows : wrapped) {
             int h = rows.size() * LINE_H + CARD_PAD * 2 - 2;
-            int color = DOTS[n++ % DOTS.length];
-            rounded(g, px + 10, y, pw - 26, h, 6, CARD_EDGE, CARD_EDGE);
-            rounded(g, px + 11, y + 1, pw - 28, h - 2, 5, CARD, CARD);
-            rounded(g, px + 18, y + CARD_PAD, 6, 6, 3, color, color);
+            rounded(g, px + 10, y, pw - 26, h, 10, CARD);
+            rounded(g, px + 19, y + CARD_PAD + 1, 5, 5, 3, ACCENT);
             int ty = y + CARD_PAD;
             for (FormattedCharSequence row : rows) {
-                g.text(font, row, px + 30, ty, LIGHT);
+                g.text(font, row, px + 31, ty, LIGHT);
                 ty += LINE_H;
             }
             y += h + CARD_GAP;
@@ -79,55 +74,47 @@ class WhatsNewScreen extends Screen {
         if (maxScroll > 0) { // scrollbar, only when there is more to read
             int track = bottom - top, thumb = Math.max(14, track * track / total);
             int ty = top + (track - thumb) * scroll / maxScroll;
-            rounded(g, px + pw - 11, top, 4, track, 2, TRACK, TRACK);
-            rounded(g, px + pw - 11, ty, 4, thumb, 2, LEFT, LEFT);
+            rounded(g, px + pw - 11, top, 4, track, 2, DIVIDER);
+            rounded(g, px + pw - 11, ty, 4, thumb, 2, ACCENT);
         }
 
         btnW = Math.min(BTN_W, (pw - 30) / 2);
         skipX = px + pw / 2 - btnW - 4;
         laterX = px + pw / 2 + 4;
-        boolean overSkip = over(skipX, mx, my), overLater = over(laterX, mx, my);
-        if (overSkip) rounded(g, skipX - 1, btnY - 1, btnW + 2, BTN_H + 2, 8, WHITE, WHITE);
-        rounded(g, skipX, btnY, btnW, BTN_H, 7, LEFT, RIGHT);
-        rounded(g, laterX, btnY, btnW, BTN_H, 7, overLater ? LATER_HOVER : LATER, overLater ? LATER_HOVER : LATER);
-        label(g, "Got it", skipX);
-        label(g, "Remind me later", laterX);
+        button(g, "Skip", skipX, mx, my);
+        button(g, "Remind Me Later", laterX, mx, my);
     }
 
-    private boolean over(int x, int mx, int my) {
-        return mx >= x && mx < x + btnW && my >= btnY && my < btnY + BTN_H;
-    }
-
-    private void label(GuiGraphicsExtractor g, String text, int x) {
+    private void button(GuiGraphicsExtractor g, String text, int x, int mx, int my) {
+        boolean hover = mx >= x && mx < x + btnW && my >= btnY && my < btnY + BTN_H;
+        rounded(g, x, btnY, btnW, BTN_H, BTN_H / 2, hover ? BTN_HOVER : BTN);
         g.text(font, text, x + (btnW - font.width(text)) / 2, btnY + 7, WHITE);
     }
 
-    /** A rectangle with rounded corners, shading from one colour on the left to the other on the right. */
-    private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int left, int right) {
-        int step = left == right ? w : 4;
-        for (int dx = 0; dx < w; dx += step) {
-            int color = blend(left, right, w <= step ? 0 : (double) dx / (w - step));
-            int end = Math.min(w, dx + step);
-            for (int col = dx; col < end; ) {
-                // columns inside a corner are shortened; the straight middle is filled in one go
-                int edge = Math.min(col, w - 1 - col);
-                int inset = edge >= r ? 0 : (int) Math.ceil(r - Math.sqrt(r * r - (r - edge - 0.5) * (r - edge - 0.5)));
-                int next = edge >= r ? Math.min(end, w - r) : col + 1;
-                if (next <= col) next = col + 1;
-                g.fill(x + col, y + inset, x + next, y + h - inset, color);
-                col = next;
+    /**
+     * A rounded rectangle drawn in real screen pixels, not the chunky GUI ones, with softened edge pixels so the
+     * curve has no visible steps.
+     */
+    private void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
+        int s = Math.max(1, (int) minecraft.getWindow().getGuiScale());
+        int left = x * s, top = y * s, pw = w * s, ph = h * s;
+        int r = Math.min(radius * s, Math.min(pw, ph) / 2);
+        g.pose().pushMatrix();
+        g.pose().scale(1f / s, 1f / s);
+        g.fill(left, top + r, left + pw, top + ph - r, color);
+        for (int row = 0; row < r; row++) {
+            double dy = r - row - 0.5, inset = r - Math.sqrt(r * r - dy * dy);
+            int whole = (int) Math.ceil(inset);
+            int edge = (int) Math.round((whole - inset) * (color >>> 24)) << 24 | color & 0xFFFFFF;
+            for (int line : new int[] {top + row, top + ph - 1 - row}) {
+                g.fill(left + whole, line, left + pw - whole, line + 1, color);
+                if (whole > 0) {
+                    g.fill(left + whole - 1, line, left + whole, line + 1, edge);
+                    g.fill(left + pw - whole, line, left + pw - whole + 1, line + 1, edge);
+                }
             }
         }
-    }
-
-    private static int blend(int a, int b, double t) {
-        t = Math.max(0, Math.min(1, t));
-        int out = 0;
-        for (int shift = 0; shift <= 24; shift += 8) {
-            int from = a >>> shift & 255, to = b >>> shift & 255;
-            out |= (int) Math.round(from + (to - from) * t) << shift;
-        }
-        return out;
+        g.pose().popMatrix();
     }
 
     @Override

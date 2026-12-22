@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 import vi.modid.client.Chat;
 import vi.modid.client.SkyHubClient;
@@ -77,6 +78,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private final Map<String, double[]> walked = new LinkedHashMap<>(); // x, y, z sums and count inside an area
     private final Map<String, Vec3> walkedSpot = new LinkedHashMap<>(); // that average, moved only in big steps
     private boolean pathMines; // whether the current line and search may dig
+    private final Map<String, Vec3> mineStart = new LinkedHashMap<>(); // where each mining line starts, so it stays put
+    private static final int DANGER = 0xFFFF4444; // lava or a block that cannot be broken
     private int outOfArea;
     private String nextName;
     private Vec3 nextPos;
@@ -153,6 +156,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         walked.clear();
         walkedSpot.clear();
         outOfArea = 0;
+        mineStart.clear();
         nextName = null;
         nextPos = null;
         stops = new LinkedHashMap<>();
@@ -460,11 +464,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     /** The line that says the route on screen is a mining route, or null. */
     public String miningText() {
-        if (!isEnabled() || !walkable.get() || !pathMines || path == null || !stillToDig(path) || testing() || !state.inCrystalHollows()) return null;
-        return "Mining route to " + pathTarget + ", dig along the pink line";
+        if (!isEnabled() || !walkable.get() || !pathMines || path == null || testing() || !state.inCrystalHollows()) return null;
+        return "Mining route to " + pathTarget + ": mine where pink, walk where blue";
     }
 
     private void rearmMining() {
+        mineStart.clear();
         dropPath();
         Chat.say("Mining route worked out again.");
     }
@@ -487,6 +492,70 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     }
 
     /** Keeps a walkable path to the target, searching a little each tick. */
+    /**
+     * A mining route is the most direct line there is. It starts where you were when it was first shown and stays
+     * there, so you dig it once and then follow your own tunnel; wandering far off it starts a new one.
+     */
+    private void mineTowards(String target, Vec3 goal, Vec3 player) {
+        search = null;
+        Vec3 start = mineStart.get(target);
+        if (start == null || distanceToLine(player, start, goal) > 12) {
+            start = player.add(0, 0.25, 0);
+            mineStart.put(target, start);
+            log("mining line to " + target + " from " + BlockPos.containing(start).toShortString());
+        }
+        pathTarget = target;
+        pathGoal = goal;
+        Vec3 end = goal.add(0, 0.25, 0);
+        int pieces = Math.max(1, (int) Math.ceil(start.distanceTo(end) * 2));
+        List<Vec3> points = new ArrayList<>(pieces + 1);
+        for (int i = 0; i <= pieces; i++) points.add(start.lerp(end, (double) i / pieces));
+        path = new PathFinder.Result(points, true, 0, Set.of());
+    }
+
+    private static double distanceToLine(Vec3 p, Vec3 a, Vec3 b) {
+        Vec3 ab = b.subtract(a);
+        double t = ab.lengthSqr() < 1e-6 ? 0 : Math.max(0, Math.min(1, p.subtract(a).dot(ab) / ab.lengthSqr()));
+        return p.distanceTo(a.add(ab.scale(t)));
+    }
+
+    /** What stands in the way at a point of the mining line: blue is clear, pink needs mining, red is no way through. */
+    private static int colorAt(Vec3 point) {
+        var level = Minecraft.getInstance().level;
+        BlockPos feet = BlockPos.containing(point);
+        if (level == null || !level.getChunkSource().hasChunk(feet.getX() >> 4, feet.getZ() >> 4)) return DIG;
+        int color = LINE;
+        for (BlockPos pos : new BlockPos[] {feet, feet.above()}) {
+            var block = level.getBlockState(pos);
+            if (block.getFluidState().is(FluidTags.LAVA)) return DANGER;
+            if (block.getCollisionShape(level, pos).isEmpty()) continue;
+            if (block.getDestroySpeed(level, pos) < 0) return DANGER;
+            color = DIG;
+        }
+        return color;
+    }
+
+    private static void drawMining(WorldRender.Frame f, List<Vec3> pts, float width) {
+        Vec3 cam = f.cameraPos();
+        List<Vec3> run = new ArrayList<>();
+        int color = 0;
+        for (int i = 0; i < pts.size(); i++) {
+            int here = colorAt(pts.get(i));
+            Vec3 shown = pull(cam, pts.get(i));
+            if (run.isEmpty()) color = here;
+            run.add(shown);
+            if (here != color || i == pts.size() - 1) {
+                if (run.size() > 1) {
+                    f.line(run, OUTLINE, width + 4);
+                    f.line(run, color, width);
+                }
+                run = new ArrayList<>();
+                run.add(shown);
+                color = here;
+            }
+        }
+    }
+
     private void follow(Minecraft mc, String target, Vec3 goal) {
         Vec3 p = mc.player.position();
         boolean middle = target.equals(TEMPLE) && npc(TEMPLE) != null; // end right between the guardians
@@ -494,6 +563,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if (digging != pathMines) { // a mined line and a walked one are not to be compared with each other
             dropPath();
             pathMines = digging;
+        }
+        if (digging) {
+            mineTowards(target, goal, p);
+            return;
         }
         boolean changed = !target.equals(pathTarget) || pathGoal == null || pathGoal.distanceTo(goal) > (middle ? 1 : 4);
         // a new destination clears the line; a destination that only shifted keeps it up while searching again
@@ -602,8 +675,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
         if ((test || walkable.get()) && path != null && path.points().size() > 1) {
             List<Vec3> ahead = ahead(path.points());
-            drawNear(f, ahead, OUTLINE, w + 4); // dark edge first so the line stands out on any background
-            drawRoute(f, ahead, stillToDig(path), w);
+            if (pathMines && !test) {
+                drawMining(f, ahead, w);
+            } else {
+                drawNear(f, ahead, OUTLINE, w + 4); // dark edge first so the line stands out on any background
+                drawNear(f, ahead, LINE, w);
+            }
             if (!path.reachedGoal()) { // the rest of the way cannot be walked from here (yet)
                 drawLine(f, path.points().get(path.points().size() - 1), pathGoal, STRAIGHT, Math.max(1, w - 2));
             }
@@ -644,21 +721,6 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         out.add(feet);
         out.addAll(pts.subList(Math.min(pts.size() - 1, nearest + 1), pts.size()));
         return out;
-    }
-
-    /** Pink all the way while anything ahead still has to be dug, the normal blue once it is clear. */
-    private static void drawRoute(WorldRender.Frame f, List<Vec3> pts, boolean digging, float width) {
-        drawNear(f, pts, digging ? DIG : LINE, width);
-    }
-
-    /** True while any block the mining route goes through is still there. */
-    private static boolean stillToDig(PathFinder.Result route) {
-        var level = Minecraft.getInstance().level;
-        if (level == null) return false;
-        for (BlockPos pos : route.dig()) {
-            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return true;
-        }
-        return false;
     }
 
     /** The part of the walkable path close enough to see properly. */

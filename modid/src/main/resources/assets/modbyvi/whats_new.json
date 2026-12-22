@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-23-direct",
+    "title": "Direct mining route",
+    "lines": [
+      "The mining route is now a straight line. Mine where it is pink, walk where it is blue, red means go round.",
+      "Mines of Divan and Khazad-dûm spots now come with the mod.",
+      "These patch notes are back to dark colours, with smoother rounded corners."
+    ]
+  },
+  {
     "id": "2026-12-23-bigscan",
     "title": "Bigger scans",
     "lines": [
