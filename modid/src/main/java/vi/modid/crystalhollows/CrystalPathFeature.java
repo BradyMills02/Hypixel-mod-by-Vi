@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
     private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00,
-            OUTLINE = 0xCC06222E, ARROW = 0xFFFFFFFF;
+            OUTLINE = 0xCC06222E;
     private static final Vec3 NUCLEUS = new Vec3(513.5, 110, 513.5);
     private static final String KING = RoutePlanner.KING;
     /** Stop name to the crystal you get there; a stop is finished once you hold that crystal. */
@@ -331,7 +331,6 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             List<Vec3> ahead = ahead(path.points());
             drawNear(f, ahead, OUTLINE, w + 4); // dark edge first so the line stands out on any background
             drawNear(f, ahead, LINE, w);
-            drawArrows(f, ahead, w);
             if (!path.reachedGoal()) { // the rest of the way cannot be walked from here (yet)
                 drawLine(f, path.points().get(path.points().size() - 1), pathGoal, STRAIGHT, Math.max(1, w - 2));
             }
@@ -372,23 +371,6 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         out.add(feet);
         out.addAll(pts.subList(Math.min(pts.size() - 1, nearest + 1), pts.size()));
         return out;
-    }
-
-    /** Small chevrons every few blocks showing which way to go. */
-    private static void drawArrows(WorldRender.Frame f, List<Vec3> pts, float width) {
-        Vec3 cam = f.cameraPos();
-        double walked = 0;
-        for (int i = 1; i < pts.size(); i++) {
-            Vec3 a = pts.get(i - 1), b = pts.get(i);
-            walked += a.distanceTo(b);
-            if (walked < 3 || b.distanceTo(cam) > 48) continue;
-            walked = 0;
-            Vec3 dir = new Vec3(b.x - a.x, 0, b.z - a.z);
-            if (dir.lengthSqr() < 1e-6) continue;
-            dir = dir.normalize();
-            Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(0.6), back = b.subtract(dir.scale(0.8));
-            f.line(List.of(back.add(side), b, back.subtract(side)), ARROW, Math.max(3, width * 0.75f));
-        }
     }
 
     /** The part of the walkable path close enough to see properly. */

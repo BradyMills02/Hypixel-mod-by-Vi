@@ -1,5 +1,12 @@
 [
   {
+    "id": "2026-12-22-noarrows",
+    "title": "Arrows removed from the route line",
+    "lines": [
+      "The route line no longer has arrows on it."
+    ]
+  },
+  {
     "id": "2026-12-22-follow",
     "title": "Route line is easier to follow",
     "lines": [
