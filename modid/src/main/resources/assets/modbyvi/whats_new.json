@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.2",
+    "title": "Click a shard to buy it",
+    "lines": [
+      "Click a row in the Shard Planner to search that shard in the Bazaar.",
+      "Numbers no longer have a ~ in front of them."
+    ]
+  },
+  {
     "version": "0.3.1",
     "title": "Shard heads and fixes",
     "lines": [

@@ -308,6 +308,10 @@ public class ShardBrowserScreen extends Screen {
                     && my >= Math.max(y, top) && my < Math.min(y + ROW_H, bottom);
             if (hover) hovered = rows.get(i);
             row(g, c, rows.get(i), i + 1, left, y, rowRight - left, hover);
+            // clicking the visible part of a row searches that shard in the Bazaar
+            int clickTop = Math.max(y, top), clickHeight = Math.min(y + ROW_H, bottom) - clickTop;
+            String shard = rows.get(i).shardName();
+            if (clickHeight > 0) hits.add(new Hit(left, clickTop, rowRight - left, clickHeight, () -> searchBazaar(shard)));
         }
         g.disableScissor();
 
@@ -340,7 +344,6 @@ public class ShardBrowserScreen extends Screen {
 
         // what you gain
         String gain = r.gainText().isEmpty() ? r.effect() : r.gainText();
-        if (r.estimated()) gain = "~" + gain;
         whole(g, gain, c.gain(), ty, c.gainW(), LIGHT);
 
         boolean maxed = r.level() >= r.maxLevel(), ready = "Ready".equals(r.source());
@@ -352,6 +355,12 @@ public class ShardBrowserScreen extends Screen {
         int bright = ready && !maxed ? ACCENT : maxed ? GRAY : WHITE;
         textRight(g, instaText, c.insta() + c.priceW(), ty, insta ? bright : GRAY);
         textRight(g, orderText, c.order() + c.priceW(), ty, insta ? GRAY : bright);
+    }
+
+    /** One command for one click. Hypixel opens the Bazaar over this screen. */
+    private static void searchBazaar(String shardName) {
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.connection.sendCommand("bz " + shardName + " Shard");
     }
 
     private static ItemStack icon(String shardId) {
