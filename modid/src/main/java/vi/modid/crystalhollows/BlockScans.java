@@ -45,7 +45,7 @@ import java.util.Set;
  * looks through loaded chunks for the same blocks and marks the spot you stood on. It only reads the world and draws.
  */
 public final class BlockScans implements CrystalHollowsState.Listener {
-    private static final int[] MIN = {-10, -7, -10}, SIZE = {20, 17, 20}; // feet are one above the standing block
+    private static final int[] MIN = {-20, -13, -20}, SIZE = {40, 32, 40}; // feet are one above the standing block
     private static final long BUDGET_NANOS = 2_000_000;
     private static final int COLOR = 0xFF66FF99;
     private static final String BUNDLED = "/assets/modbyvi/scans.json";

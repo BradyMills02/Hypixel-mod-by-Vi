@@ -23,7 +23,7 @@ final class BlockScan {
             "minecraft:andesite", "minecraft:diorite", "minecraft:granite", "minecraft:gravel", "minecraft:sand",
             "minecraft:clay", "minecraft:water", "minecraft:lava", "minecraft:bedrock", "minecraft:deepslate",
             "minecraft:tuff", "minecraft:netherrack", "minecraft:grass_block", "minecraft:mossy_cobblestone",
-            "minecraft:torch", "minecraft:wall_torch", "minecraft:fire");
+            "minecraft:torch", "minecraft:wall_torch", "minecraft:fire", "minecraft:barrier");
 
     /** The blocks of the place being searched, as palette indices of this scan. */
     interface World {
@@ -64,8 +64,6 @@ final class BlockScan {
                 throw new IllegalArgumentException("bad scan runs");
             }
             for (int k = 0; k < length; k++, i++) {
-                // invisible barriers are not part of how a place looks
-                if ("minecraft:barrier".equals(palette.get(block))) continue;
                 all.add(new Cell(min[0] + i % size[0], min[1] + i / (size[0] * size[2]),
                         min[2] + i / size[0] % size[2], block));
                 if (block != 0) {
@@ -141,10 +139,6 @@ final class BlockScan {
             int there = world.at(x + turnX(c.x(), c.z(), turns), y + c.y(), z + turnZ(c.x(), c.z(), turns));
             if (there == UNLOADED) {
                 unloaded = true;
-                continue;
-            }
-            if (c.block() == 0 && there == palette.indexOf("minecraft:barrier") && there > 0) {
-                allRight++; // a barrier where there was nothing does not change how the place looks
                 continue;
             }
             if (there == c.block()) {

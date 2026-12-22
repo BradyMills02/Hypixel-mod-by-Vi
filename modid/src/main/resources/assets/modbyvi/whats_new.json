@@ -1,13 +1,23 @@
 [
   {
+    "id": "2026-12-23-bigscan",
+    "title": "Bigger scans",
+    "lines": [
+      "/lodestone scan now records 40 blocks across and 32 tall, so places are easier to tell apart.",
+      "These patch notes have a new design.",
+      "The route mines much more often, until you have that crystal.",
+      "The line is pink while there is still something to dig, and blue once it is clear.",
+      "The Goblin Queen's Den spot now comes with the mod."
+    ]
+  },
+  {
     "id": "2026-12-23-style",
     "title": "A new look and more mining",
     "lines": [
       "These patch notes have a new design.",
       "The route mines much more often, until you have that crystal.",
       "The line is pink while there is still something to dig, and blue once it is clear.",
-      "The Goblin Queen's Den spot now comes with the mod.",
-      "Scans ignore invisible barrier blocks."
+      "The Goblin Queen's Den spot now comes with the mod."
     ]
   },
   {
