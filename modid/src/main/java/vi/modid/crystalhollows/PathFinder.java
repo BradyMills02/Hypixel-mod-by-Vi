@@ -35,7 +35,8 @@ final class PathFinder {
     private static final double KEEP_OUT = 48;
 
     /** A feet block and the height of the floor in it. */
-    private record Node(BlockPos pos, double h, boolean stair, boolean dug, Node parent, double cost, double score) {}
+    private record Node(BlockPos pos, double h, boolean stair, boolean dug, boolean hop, Node parent, double cost,
+                        double score) {}
 
     /** {@code dig} holds the blocks along the way where something has to be mined first. */
     record Result(List<Vec3> points, boolean reachedGoal, int searched, Set<BlockPos> dig) {}
@@ -65,7 +66,7 @@ final class PathFinder {
         for (int i = 0; i < TELEPORT_DROP && Double.isNaN(floor(start)); i++) start = start.below(); // mid-air
         double h = floor(start);
         if (Double.isNaN(h)) { start = from; h = from.getY(); }
-        closest = new Node(start, h, isStair(start), false, null, 0, distance(start));
+        closest = new Node(start, h, isStair(start), false, false, null, 0, distance(start));
         closestDist = distance(start);
         open.add(closest);
         best.put(start, 0.0);
@@ -93,6 +94,8 @@ final class PathFinder {
     }
 
     private void expand(Node node) {
+        // every other column is enough to find the hops, and keeps the search quick
+        if (teleport && (node.pos.getX() + node.pos.getZ() & 1) == 0) hop(node);
         int x = node.pos.getX(), y = node.pos.getY(), z = node.pos.getZ();
         double h = node.h;
         for (int dx = -1; dx <= 1; dx++) {
@@ -199,7 +202,49 @@ final class PathFinder {
         Double known = best.get(pos);
         if (known != null && known <= cost) return;
         best.put(pos, cost);
-        open.add(new Node(pos, h, stair, dug, from, cost, cost + distance(pos) * 1.2));
+        open.add(new Node(pos, h, stair, dug, false, from, cost, cost + distance(pos) * 1.2));
+    }
+
+    private static final int[][] HOPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    private static final int[] HOP_LENGTHS = {6, 11};
+
+    /**
+     * Teleporting across a gap or through open air to a spot you can see. It costs about the same as walking the same
+     * distance in a straight line, so it is only picked where walking would mean a detour.
+     */
+    private void hop(Node node) {
+        int x = node.pos.getX(), y = node.pos.getY(), z = node.pos.getZ();
+        for (int[] dir : HOPS) {
+            for (int length : HOP_LENGTHS) {
+                double scale = dir[0] != 0 && dir[1] != 0 ? 0.707 : 1;
+                int tx = x + (int) Math.round(dir[0] * length * scale), tz = z + (int) Math.round(dir[1] * length * scale);
+                if (!level.getChunkSource().hasChunk(tx >> 4, tz >> 4)) continue;
+                for (int cy = y + 4; cy >= y - 6; cy--) {
+                    BlockPos to = new BlockPos(tx, cy, tz);
+                    double h2 = floor(to);
+                    if (Double.isNaN(h2)) continue;
+                    if (inSight(x + 0.5, node.h + 1.6, z + 0.5, tx + 0.5, h2 + 1.6, tz + 0.5)) addHop(node, to, h2, 5 + 0.6 * length);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean inSight(double ax, double ay, double az, double bx, double by, double bz) {
+        double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+        for (double d = 0.5; d < len; d += 0.5) {
+            double t = d / len, px = ax + (bx - ax) * t, py = ay + (by - ay) * t, pz = az + (bz - az) * t;
+            if (!free((int) Math.floor(px), (int) Math.floor(pz), py - 0.3, py + 0.3)) return false;
+        }
+        return true;
+    }
+
+    private void addHop(Node from, BlockPos pos, double h, double step) {
+        double cost = from.cost + step;
+        Double known = best.get(pos);
+        if (known != null && known <= cost) return;
+        best.put(pos, cost);
+        open.add(new Node(pos, h, false, false, true, from, cost, cost + distance(pos) * 1.2));
     }
 
     private double distance(BlockPos p) {
@@ -282,9 +327,15 @@ final class PathFinder {
             dig.add(n.pos);
             dig.add(n.pos.above()); // the line bends one block up where a tunnel steps
         }
+        Set<Vec3> hops = new HashSet<>(); // both ends of every teleport
+        for (int i = 1; i < nodes.size(); i++) {
+            if (!nodes.get(i).hop) continue;
+            hops.add(point(nodes.get(i - 1)));
+            hops.add(point(nodes.get(i)));
+        }
         List<Vec3> line = straighten ? shortcut(nodes) : new ArrayList<>(nodes.stream().map(PathFinder::point).toList());
-        if (straighten && dig.isEmpty()) line = roundCorners(line); // rounding a tunnel corner would cut into the rock beside it
-        return new Result(resample(line), reached, searched, dig);
+        if (straighten && dig.isEmpty()) line = roundCorners(line, hops); // rounding a tunnel corner would cut into the rock beside it
+        return new Result(resample(line, hops), reached, searched, dig);
     }
 
     private static Vec3 point(Node n) {
@@ -303,12 +354,12 @@ final class PathFinder {
             int next = i + 1;
             Node a = nodes.get(i);
             int flat = i; // last step at the same height
-            while (flat + 1 < nodes.size() && flat < i + 40 && Math.abs(nodes.get(flat + 1).h - a.h) <= 1e-3) flat++;
+            while (flat + 1 < nodes.size() && flat < i + 40 && !nodes.get(flat + 1).hop && Math.abs(nodes.get(flat + 1).h - a.h) <= 1e-3) flat++;
             for (int j = flat; j > i + 1; j--) {
                 if (straight(point(a), point(nodes.get(j)), a.pos.getY(), a.h)) { next = j; break; }
             }
             Node b = nodes.get(next);
-            edge(out, a, b);
+            if (!b.hop) edge(out, a, b);
             out.add(point(b));
             i = next;
         }
@@ -342,13 +393,13 @@ final class PathFinder {
     }
 
     /** Replaces each sharp corner on flat ground with a short curve. */
-    private static List<Vec3> roundCorners(List<Vec3> in) {
+    private static List<Vec3> roundCorners(List<Vec3> in, Set<Vec3> hops) {
         if (in.size() < 3) return in;
         List<Vec3> out = new ArrayList<>();
         out.add(in.get(0));
         for (int i = 1; i + 1 < in.size(); i++) {
             Vec3 corner = in.get(i);
-            if (Math.abs(in.get(i - 1).y - corner.y) > 1e-3 || Math.abs(in.get(i + 1).y - corner.y) > 1e-3) {
+            if (hops.contains(corner) || Math.abs(in.get(i - 1).y - corner.y) > 1e-3 || Math.abs(in.get(i + 1).y - corner.y) > 1e-3) {
                 out.add(corner);
                 continue;
             }
@@ -369,12 +420,13 @@ final class PathFinder {
     }
 
     /** Points no more than half a block apart, so the line can be trimmed behind the player. */
-    private static List<Vec3> resample(List<Vec3> in) {
+    private static List<Vec3> resample(List<Vec3> in, Set<Vec3> hops) {
         List<Vec3> out = new ArrayList<>();
         out.add(in.get(0));
         for (int i = 1; i < in.size(); i++) {
             Vec3 a = in.get(i - 1), b = in.get(i);
-            int pieces = (int) Math.ceil(a.distanceTo(b) * 2);
+            int pieces = hops.contains(a) && hops.contains(b) && a.distanceTo(b) > 3
+                    ? 1 : (int) Math.ceil(a.distanceTo(b) * 2);
             for (int k = 1; k <= pieces; k++) out.add(a.lerp(b, (double) k / pieces));
         }
         return out;

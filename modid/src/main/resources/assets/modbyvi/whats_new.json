@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.2",
+    "title": "Teleport hops and faster place finding",
+    "lines": [
+      "The route can teleport instead of walking a long detour. A dotted yellow line means teleport.",
+      "You are never sent to the Goblin Queen's Den before you have seen King Yolkar.",
+      "Saved places are found faster, starting with what is next to you.",
+      "Better Goblin Queen's Den scan."
+    ]
+  },
+  {
     "version": "0.2.1",
     "title": "Walking route and better place finding",
     "lines": [

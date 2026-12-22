@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
     private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00,
-            OUTLINE = 0xCC06222E;
+            OUTLINE = 0xCC06222E, TELEPORT = 0xFFFFD84F;
     static final int DIG = 0xFFFF55DD; // the parts of a mining route that have to be dug
     private static final Vec3 NUCLEUS = new Vec3(513.5, 110, 513.5);
     private static final String KING = RoutePlanner.KING;
@@ -326,7 +326,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         for (String line : sidebar) {
             String found = null;
             if (line.contains("Goblin Holdout")) found = kingDone ? null : KING;
-            else for (String name : STOPS.keySet()) if (!name.equals(KING) && line.contains(name)) found = name;
+            else for (String name : STOPS.keySet()) {
+                if (name.equals(KING) || name.equals(RoutePlanner.QUEEN) && !kingDone && !queenNext) continue;
+                if (line.contains(name)) found = name;
+            }
             if (found != null && !held.contains(STOPS.get(found))) return found;
         }
         return null;
@@ -378,7 +381,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             log(inTemple ? "in the Jungle Temple: walking and jumping only" : "teleport paths allowed again");
         }
         Map<String, Vec3> todo = locations();
-        todo.keySet().removeIf(name -> held.contains(STOPS.get(name)) || (name.equals(KING) && kingDone));
+        todo.keySet().removeIf(name -> held.contains(STOPS.get(name)) || (name.equals(KING) && kingDone)
+                // you cannot do the Queen without the King, so never lead there first
+                || (name.equals(RoutePlanner.QUEEN) && !kingDone && !queenNext));
         Vec3 at = mc.player.position();
         String current = plan.order().isEmpty() ? null : plan.order().get(0);
         String here = areaStop(sidebar);
@@ -675,12 +680,27 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private static void drawNear(WorldRender.Frame f, List<Vec3> pts, int color, float width) {
         Vec3 cam = f.cameraPos();
         List<Vec3> run = new ArrayList<>();
+        Vec3 last = null;
         for (Vec3 p : pts) {
-            if (p.distanceTo(cam) < 80) { run.add(p); continue; }
-            if (run.size() > 1) f.line(run, color, width);
-            run = new ArrayList<>();
+            boolean near = p.distanceTo(cam) < 80;
+            // ordinary steps are half a block, so a long gap between two points is a teleport
+            boolean hop = last != null && last.distanceTo(p) > 3;
+            if (hop || !near) {
+                if (run.size() > 1) f.line(run, color, width);
+                run = new ArrayList<>();
+                if (hop && near) dotted(f, last, p, color == OUTLINE ? OUTLINE : TELEPORT, width);
+            }
+            if (near) run.add(p);
+            last = p;
         }
         if (run.size() > 1) f.line(run, color, width);
+    }
+
+    private static void dotted(WorldRender.Frame f, Vec3 a, Vec3 b, int color, float width) {
+        int pieces = Math.max(2, (int) Math.round(a.distanceTo(b)));
+        for (int i = 0; i < pieces; i++) {
+            f.line(a.lerp(b, (double) i / pieces), a.lerp(b, (i + 0.5) / pieces), color, width);
+        }
     }
 
     /**

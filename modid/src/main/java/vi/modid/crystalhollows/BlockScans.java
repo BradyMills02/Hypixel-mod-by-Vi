@@ -46,7 +46,7 @@ import java.util.Set;
  */
 public final class BlockScans implements CrystalHollowsState.Listener {
     private static final int[] MIN = {-20, -13, -20}, SIZE = {40, 32, 40}; // feet are one above the standing block
-    private static final long BUDGET_NANOS = 2_000_000;
+    private static final long BUDGET_NANOS = 6_000_000;
     private static final int COLOR = 0xFF66FF99;
     private static final String BUNDLED = "/assets/modbyvi/scans.json";
 
@@ -297,8 +297,12 @@ public final class BlockScans implements CrystalHollowsState.Listener {
                 || !state.inCrystalHollows() || !state.lobbyReady()) return;
         ClientLevel level = mc.level;
         long stop = System.nanoTime() + BUDGET_NANOS;
-        if (++ticks % 40 == 0) recheck(level, stop);
-        if (current == null && queue.isEmpty() && ticks % 20 == 0) enqueue(mc, level);
+        if (++ticks % 10 == 0) recheck(level, stop);
+        if (ticks % 20 == 1) { // start again from where you are now, so what is next to you is looked at first
+            queue.clear();
+            enqueue(mc, level);
+            if (current != null) queue.remove(current);
+        }
         while (System.nanoTime() < stop && !targets.isEmpty()) {
             if (current == null) {
                 current = queue.poll();
