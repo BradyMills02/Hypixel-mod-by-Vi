@@ -1,5 +1,6 @@
 package vi.modid.whatsnew;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -117,7 +118,7 @@ class WhatsNewScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
-        if (event.button() == 0 && my >= btnY && my < btnY + BTN_H) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && my >= btnY && my < btnY + BTN_H) {
             if (mx >= skipX && mx < skipX + btnW) { WhatsNew.skip(entries.get(0).version()); onClose(); return true; }
             if (mx >= laterX && mx < laterX + btnW) { onClose(); return true; }
         }

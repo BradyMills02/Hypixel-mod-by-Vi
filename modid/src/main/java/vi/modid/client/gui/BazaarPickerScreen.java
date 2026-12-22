@@ -1,5 +1,6 @@
 package vi.modid.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,7 +26,6 @@ public class BazaarPickerScreen extends Screen {
     private static final int BG = 0xF0101018, HEADER_BG = 0xFF181822, FIELD = 0xFF171722, CELL = 0xFF1E1E2A,
             CELL_HOVER = 0xFF3A3A55, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA,
             DIVIDER = 0xFF33334A, BTN = 0xFF2E2E42, RED = 0xFFFF7070;
-    private static final int KEY_ENTER = 257, KEY_BACKSPACE = 259, KEY_PAD_ENTER = 335;
     private static final int CELL_SIZE = 18, MAX_COLS = 16;
 
     private record Entry(String id, String name, String key) {}
@@ -267,9 +267,22 @@ public class BazaarPickerScreen extends Screen {
 
     // ------------------------------------------------------------ input
 
+    /** Typing anywhere fills the search box, so ask for typed letters the whole time this screen is open. */
+    @Override
+    public void added() {
+        super.added();
+        minecraft.textInputManager().startTextInput(this);
+    }
+
+    @Override
+    public void removed() {
+        minecraft.textInputManager().stopTextInput(this);
+        super.removed();
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
             typing = mx >= boxX1 && mx < boxX2 && my >= boxY1 && my < boxY2;
             if (typing) return true;
@@ -318,7 +331,7 @@ public class BazaarPickerScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (key == KEY_BACKSPACE) {
+        if (key == InputConstants.KEY_BACKSPACE) {
             typing = true;
             if (picked == null) {
                 if (!query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; filter(); }
@@ -328,7 +341,7 @@ public class BazaarPickerScreen extends Screen {
             }
             return true;
         }
-        if (picked != null && (key == KEY_ENTER || key == KEY_PAD_ENTER)) {
+        if (picked != null && (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER)) {
             save();
             return true;
         }

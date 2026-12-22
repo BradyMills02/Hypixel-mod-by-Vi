@@ -1,5 +1,6 @@
 package vi.modid.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
@@ -41,7 +42,6 @@ public class ShardBrowserScreen extends Screen {
     private static final int BG = 0xF8101018, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
             LIGHT = 0xFFDDDDDD, GRAY = 0xFF8E8EA4, DIVIDER = 0xFF33334A, CARD = 0xFF1E1E2A, CARD_HOVER = 0xFF262636,
             TAB_SEL = 0xFF2A2A3C, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
-    private static final int KEY_ESCAPE = 256, KEY_BACKSPACE = 259;
     private static final int CHIP_H = 14, GAP = 3, PAD = 8, SEARCH_W = 110, ICON = 16,
             ROW_H = 23, ROW_GAP = 1;
 
@@ -509,18 +509,31 @@ public class ShardBrowserScreen extends Screen {
 
     // ------------------------------------------------------------ input
 
+    /** Typing anywhere fills the search box, so ask for typed letters the whole time this screen is open. */
+    @Override
+    public void added() {
+        super.added();
+        minecraft.textInputManager().startTextInput(this);
+    }
+
+    @Override
+    public void removed() {
+        minecraft.textInputManager().stopTextInput(this);
+        super.removed();
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (sortOpen) { // the menu takes the next click, wherever it is
             sortOpen = false;
-            if (event.button() == 0) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                 for (Hit h : menuHits) {
                     if (h.contains(event.x(), event.y())) { h.action().run(); break; }
                 }
             }
             return true;
         }
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             typing = false;
             for (Hit h : hits) {
                 if (h.contains(event.x(), event.y())) { h.action().run(); return true; }
@@ -542,17 +555,17 @@ public class ShardBrowserScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_ESCAPE && sortOpen) {
+        if (event.key() == InputConstants.KEY_ESCAPE && sortOpen) {
             sortOpen = false;
             return true;
         }
-        if (event.key() == KEY_ESCAPE && !search.isEmpty()) {
+        if (event.key() == InputConstants.KEY_ESCAPE && !search.isEmpty()) {
             search = "";
             typing = false;
             scroll = 0;
             return true;
         }
-        if (event.key() == KEY_BACKSPACE && !search.isEmpty()) {
+        if (event.key() == InputConstants.KEY_BACKSPACE && !search.isEmpty()) {
             search = search.substring(0, search.length() - 1);
             typing = true;
             scroll = 0;

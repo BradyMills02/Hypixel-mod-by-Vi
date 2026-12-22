@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.4.0",
+    "title": "Now for Minecraft 26.3",
+    "lines": [
+      "Lodestone now runs on Minecraft 26.3. It no longer works on 26.2.",
+      "Typing, clicks and key binds in the menus were updated for the new version."
+    ]
+  },
+  {
+    "version": "0.3.4",
+    "title": "Block search is now a choice",
+    "lines": [
+      "Finding Crystal Hollows places by their blocks sees through walls, so it is now off by default.",
+      "To use it, turn on Find Places By Their Blocks in Crystal Path Lines.",
+      "The route no longer leads to crystals you already have."
+    ]
+  },
+  {
     "version": "0.3.3",
     "title": "Where to find your attributes",
     "lines": [

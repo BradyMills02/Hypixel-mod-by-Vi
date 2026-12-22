@@ -118,8 +118,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider miningScale = add(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
     public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
-    public final Setting.Bool ignoreHeld = add(new Setting.Bool("test_ignore_held",
-            "Testing: Show Places I Already Have", true));
+    // Off by default: it finds places through walls, which Hypixel may not allow.
+    public final Setting.Bool blockSearch = add(new Setting.Bool("block_search",
+            "Find Places By Their Blocks (sees through walls)", false));
+    // New id on purpose: configs saved with the old "on" default must pick up the new one.
+    public final Setting.Bool ignoreHeld = add(new Setting.Bool("test_show_held",
+            "Testing: Show Places I Already Have", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
     public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
@@ -130,7 +134,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
                 "Walkable route between the Crystal Hollows locations, with a warp hint and key.", Category.MINING);
         this.state = state;
         state.addListener(this);
-        this.scans = new BlockScans(state);
+        this.scans = new BlockScans(state, () -> isEnabled() && blockSearch.get());
         setEnabled(true);
         WorldRender.register(this::render);
     }

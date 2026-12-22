@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vi.modid.foraging.ForagingChat;
@@ -84,7 +83,7 @@ public final class ForagingClient {
     static boolean isAxe(ItemStack s) {
         if (s.isEmpty()) return false;
         if (Text.itemTypeIs(s, "AXE")) return true;
-        return s.getItem() instanceof AxeItem;
+        return s.is(net.minecraft.tags.ItemTags.AXES);
     }
 
     // ------------------------------------------------------------------ HUD

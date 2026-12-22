@@ -2,7 +2,7 @@
 
 1. Install JDK 25 and IntelliJ IDEA Community Edition.
 2. This zip has no Gradle wrapper (I couldn't generate it offline). Easiest fix:
-   - Go to https://fabricmc.net/develop/template, pick Minecraft 26.2, mod id `modid`,
+   - Go to https://fabricmc.net/develop/template, pick Minecraft 26.3, mod id `modid`,
      package `vi.modid`, Mojang mappings, and download it.
    - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
    - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)
@@ -53,7 +53,7 @@ If nothing shows up when you mine
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
 - **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. In any Crystal Hollows lobby the spot is searched for and marked. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls, so it is off by default. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
 
 ## What's new in this version

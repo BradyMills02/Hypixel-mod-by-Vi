@@ -1,5 +1,6 @@
 package vi.modid.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -366,9 +367,22 @@ public class ShardPlannerScreen extends Screen {
 
     // ------------------------------------------------------------ input
 
+    /** Typing anywhere fills the search box, so ask for typed letters the whole time this screen is open. */
+    @Override
+    public void added() {
+        super.added();
+        minecraft.textInputManager().startTextInput(this);
+    }
+
+    @Override
+    public void removed() {
+        minecraft.textInputManager().stopTextInput(this);
+        super.removed();
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             typing = event.x() >= boxX1 && event.x() < boxX2 && event.y() >= boxY1 && event.y() < boxY2;
             if (typing) return true;
             for (Button b : buttons) {
@@ -399,7 +413,7 @@ public class ShardPlannerScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 259 && !search.isEmpty()) { // backspace
+        if (event.key() == InputConstants.KEY_BACKSPACE && !search.isEmpty()) {
             search = search.substring(0, search.length() - 1);
             typing = true;
             scroll = 0;
