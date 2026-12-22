@@ -26,7 +26,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
  * <pre>
  * "Fog Elemental II"             -- display name + current level's roman numeral (omitted at level 0)
  * "Global"                       -- category
- * ...effect description lines (ignored)...
+ * ...effect description lines (kept for the Shard Planner)...
  * "Source: Mist Shard (C2)"      -- shard name + stable ID, the persistence key
  * "Rarity: COMMON"
  * "Enabled: Yes"                 -- only present once unlocked (level &gt;= 1)
@@ -38,9 +38,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
  * with the "more to max!" line, this is the one moment the true lifetime total is exactly
  * knowable (see {@link AttributeShardProgress}'s class doc).
  *
- * <p>Repeated-delayed-read: the screen-open event fires before the server's content
- * packet for that page arrives, and a player can page through fast enough that a single
- * delayed read isn't reliable either.
+ * <p>Read twice a second while the menu is open, because the screen opens before the
+ * server's content arrives and pages change underneath it.
  */
 public final class AttributeMenuScanner {
 	private static final Pattern TITLE_PATTERN = Pattern.compile("\\(\\d+/\\d+\\) Attribute Menu");
@@ -52,7 +51,6 @@ public final class AttributeMenuScanner {
 	private static final Pattern ROMAN_NUMERAL_SUFFIX = Pattern.compile("^(.*) (I{1,3}|IV|VI{0,3}|IX|X)$");
 
 	private static final int REPEAT_TICKS = 10;
-	private static final int REPEAT_COUNT = 6;
 
 	private AttributeMenuScanner() {
 	}
@@ -65,48 +63,35 @@ public final class AttributeMenuScanner {
 			if (!TITLE_PATTERN.matcher(containerScreen.getTitle().getString()).matches()) {
 				return;
 			}
-			scanAndRepeat(client, containerScreen, 0, logger);
-		});
-	}
-
-	private static void scanAndRepeat(Minecraft client, AbstractContainerScreen<?> containerScreen, int repeatIndex, Logger logger) {
-		scan(client, containerScreen, logger);
-		if (repeatIndex >= REPEAT_COUNT) {
-			return;
-		}
-		scheduleTicksLater(client, REPEAT_TICKS, () -> {
-			if (client.gui.screen() != containerScreen) {
-				return;
-			}
-			scanAndRepeat(client, containerScreen, repeatIndex + 1, logger);
-		});
-	}
-
-	private static void scheduleTicksLater(Minecraft client, int ticksLeft, Runnable task) {
-		client.schedule(() -> {
-			if (ticksLeft > 0) {
-				scheduleTicksLater(client, ticksLeft - 1, task);
-			} else {
-				task.run();
-			}
+			// keep reading while the menu is open: items arrive late, and turning a page changes the slots
+			int[] ticks = {0};
+			ScreenEvents.afterTick(screen).register(ticked -> {
+				if (ticks[0]++ % REPEAT_TICKS == 0) {
+					scan(client, containerScreen, logger);
+				}
+			});
 		});
 	}
 
 	private static void scan(Minecraft client, AbstractContainerScreen<?> containerScreen, Logger logger) {
 		Item.TooltipContext tooltipContext = client.level != null ? Item.TooltipContext.of(client.level) : Item.TooltipContext.EMPTY;
+		boolean changed = false;
 		for (Slot slot : containerScreen.getMenu().slots) {
 			ItemStack stack = slot.getItem();
 			if (stack.isEmpty()) {
 				continue;
 			}
 			List<Component> tooltip = stack.getTooltipLines(tooltipContext, client.player, TooltipFlag.NORMAL);
-			parseAttributeEntry(tooltip, logger);
+			changed |= parseAttributeEntry(tooltip, logger);
+		}
+		if (changed) {
+			AttributeShardProgress.save(); // once per scan, not once per item
 		}
 	}
 
-	private static void parseAttributeEntry(List<Component> tooltip, Logger logger) {
+	private static boolean parseAttributeEntry(List<Component> tooltip, Logger logger) {
 		if (tooltip.isEmpty()) {
-			return;
+			return false;
 		}
 
 		String sourceShardName = null;
@@ -115,14 +100,17 @@ public final class AttributeMenuScanner {
 		Integer level = null;
 		boolean atLevelZero = false;
 		Long remainingToMax = null;
+		StringBuilder effect = new StringBuilder();
+		boolean inEffect = true;
 
-		for (Component line : tooltip) {
-			String text = line.getString();
+		for (int i = 0; i < tooltip.size(); i++) {
+			String text = tooltip.get(i).getString();
 
 			Matcher sourceMatch = SOURCE_PATTERN.matcher(text);
 			if (sourceMatch.matches()) {
 				sourceShardName = sourceMatch.group(1);
 				shardId = sourceMatch.group(2);
+				inEffect = false;
 				continue;
 			}
 			Matcher rarityMatch = RARITY_PATTERN.matcher(text);
@@ -144,19 +132,31 @@ public final class AttributeMenuScanner {
 			Matcher toMaxMatch = TO_MAX_PATTERN.matcher(text);
 			if (toMaxMatch.matches()) {
 				remainingToMax = Long.parseLong(toMaxMatch.group(1).replace(",", ""));
+				continue;
+			}
+			// the lines between the category and "Source:" describe the effect
+			if (inEffect && i >= 2) {
+				String clean = text.replaceAll("[^\\x20-\\x7e]", "").replaceAll(" {2,}", " ").trim();
+				if (!clean.isEmpty()) {
+					effect.append(effect.length() == 0 ? "" : " ").append(clean);
+				}
 			}
 		}
 
 		if (shardId == null || rarity == null || level == null) {
-			return;
+			return false;
 		}
 
 		String displayName = cleanDisplayName(tooltip.get(0).getString());
 		String category = tooltip.size() > 1 ? tooltip.get(1).getString() : "";
-		long resolvedRemaining = remainingToMax != null ? remainingToMax : 0;
-
-		logger.info("[AttributeShards] {} ({}, {}): level {}, {} remaining to max", displayName, shardId, rarity, level, resolvedRemaining);
-		AttributeShardProgress.update(shardId, displayName, category, rarity, sourceShardName, level, resolvedRemaining, atLevelZero);
+		// if the "Source:" line was never seen we would have returned above, so the effect lines are complete
+		boolean changed = AttributeShardProgress.update(shardId, displayName, category, rarity, sourceShardName, level,
+				remainingToMax, atLevelZero, effect.toString());
+		if (changed) {
+			logger.info("[AttributeShards] {} ({}, {}): level {}, {} remaining to max", displayName, shardId, rarity,
+					level, remainingToMax);
+		}
+		return changed;
 	}
 
 	/** Strips a trailing roman-numeral level suffix (e.g. "Fog Elemental II" -> "Fog Elemental"); absent at level 0. */

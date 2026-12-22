@@ -39,6 +39,16 @@ Config files are written to the game's `config/skyhub_*.json`.
   so the owner can download it from the Actions tab instead of building locally.
 - There are no automated tests yet; a green `build` (compile) is the check. Real testing is in-game on Hypixel.
 
+## Versions and patch notes (every release)
+
+The game shows a "What's New" screen on the main menu with everything since the version the player last skipped.
+So for every change that players will notice (new feature or bug fix), in the same push:
+
+1. Raise `mod_version` in `modid/gradle.properties`: third number for fixes (0.2.1), middle number for features (0.3.0).
+2. Add a new entry at the TOP of `modid/src/main/resources/assets/modbyvi/whats_new.json`
+   with that `version`, a short `title` and `lines` in plain, basic language. Never delete older entries.
+3. If another branch already used that number, take the next one when merging.
+
 ## Minecraft 26.x notes
 
 - 26.x is unobfuscated: no mappings line in build.gradle, and dependencies use `implementation`, not `modImplementation`.

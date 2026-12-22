@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -54,14 +55,22 @@ public final class AttributeShardProgress {
 					entries = loaded;
 				}
 			}
-		} catch (IOException e) {
-			logger.warn("Failed to load attribute shard progress", e);
+		} catch (IOException | RuntimeException e) {
+			logger.warn("Failed to load attribute shard progress, keeping a copy as .bad", e);
+			try {
+				Files.copy(file, file.resolveSibling(file.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException copy) {
+				logger.warn("Could not back up {}", file, copy);
+			}
 		}
 	}
 
 	public static void save() {
 		try {
-			Files.writeString(file, GSON.toJson(entries), StandardCharsets.UTF_8);
+			// write beside the file, then swap, so a crash mid write cannot leave it half written
+			Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+			Files.writeString(tmp, GSON.toJson(entries), StandardCharsets.UTF_8);
+			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			logger.warn("Failed to save attribute shard progress", e);
 		}
@@ -78,20 +87,40 @@ public final class AttributeShardProgress {
 	 * Entry#knownTotal} permanently the first time it happens and never recomputed
 	 * afterward.
 	 */
-	public static void update(String id, String displayName, String category, String rarity,
-			String sourceShardName, int level, long remainingToMax, boolean atLevelZero) {
+	public static boolean update(String id, String displayName, String category, String rarity,
+			String sourceShardName, int level, Long toMax, boolean atLevelZero, String effect) {
 		Entry entry = entries.computeIfAbsent(id, k -> new Entry());
+		long remainingToMax;
+		if (toMax != null) {
+			remainingToMax = toMax;
+		} else if (level >= 10) {
+			remainingToMax = 0;
+		} else if (entry.level == level && entry.remainingToMax > 0) {
+			// no "to max" line below level 10 does not mean maxed: keep what we knew
+			remainingToMax = entry.remainingToMax;
+		} else {
+			Long total = RARITY_TOTALS.get(rarity);
+			remainingToMax = total == null ? 0
+					: Math.max(1, total - vi.modid.hunting.ShardRarity.parse(rarity).shardsForLevel(level));
+		}
+		String text = effect.isEmpty() ? entry.effect : effect;
+		if (displayName.equals(entry.displayName) && category.equals(entry.category) && rarity.equals(entry.rarity)
+				&& sourceShardName.equals(entry.sourceShardName) && level == entry.level
+				&& remainingToMax == entry.remainingToMax && java.util.Objects.equals(text, entry.effect)) {
+			return false;
+		}
 		entry.displayName = displayName;
 		entry.category = category;
 		entry.rarity = rarity;
 		entry.sourceShardName = sourceShardName;
 		entry.level = level;
 		entry.remainingToMax = remainingToMax;
-		if (entry.knownTotal == null && atLevelZero) {
+		entry.effect = text;
+		if (entry.knownTotal == null && atLevelZero && toMax != null) {
 			entry.knownTotal = remainingToMax;
 			logger.info("[AttributeShards] confirmed total for {} ({}): {} shards", displayName, id, entry.knownTotal);
 		}
-		save();
+		return true;
 	}
 
 	public static final class Entry {
@@ -102,6 +131,8 @@ public final class AttributeShardProgress {
 		public int level;
 		public long remainingToMax;
 		public Long knownTotal;
+		/** Effect lines from the Attribute Menu (value at the current level); null until scanned. */
+		public String effect;
 
 		/** A confirmed real catch at level 0 always wins; otherwise falls back to the rarity table. Null only for an unrecognized rarity string. */
 		public Long totalForDisplay() {

@@ -110,6 +110,8 @@ public final class BazaarPrices {
     }
 
     public boolean isLoaded() { return loaded; }
+    /** Every product id from the last fetch. */
+    public java.util.Set<String> ids() { return java.util.Collections.unmodifiableSet(prices.keySet()); }
     public String status() { return status; }
     public long lastOk() { return lastOk; }
 

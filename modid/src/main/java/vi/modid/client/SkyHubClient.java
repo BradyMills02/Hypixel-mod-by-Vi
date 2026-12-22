@@ -56,7 +56,6 @@ public class SkyHubClient implements ClientModInitializer {
         DianaClient.register(Features.DIANA);
         HuntingClient.register(Features.SHARD_PLANNER, Features.HUNTING_TRACKER, Features.CHOCOLATE_SHOP);
         ChocolateShopClient.register(Features.CHOCOLATE_SHOP);
-        CrystalHollowsClient.register();
         SvenT5Client.register(Features.SVEN_T5);
         SlayerHighlightClient.register(Features.SLAYER_HIGHLIGHT);
         registerSkyBlockData();
@@ -80,6 +79,7 @@ public class SkyHubClient implements ClientModInitializer {
         PriceTooltipClient.register(Features.PRICE_TOOLTIP);
         MiningInfoClient.register(Features.MINING_INFO);
         PetDisplayClient.register(Features.PET_DISPLAY);
+        BazaarAlertClient.register(Features.BAZAAR_ALERTS, configDir);
         PestAlertClient.register(Features.PEST_ALERT);
         PestSwapClient.register(Features.PEST_SWAP);
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
@@ -94,9 +94,12 @@ public class SkyHubClient implements ClientModInitializer {
         Features.SACK_LOG.install();
         Features.QUIVER_WARNING.install();
         registerDungeons();
+        vi.modid.whatsnew.WhatsNew.register(configDir);
+        vi.modid.core.SettingsTidy.apply(); // after every feature has added its settings
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        CrystalHollowsClient.register(category);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
 

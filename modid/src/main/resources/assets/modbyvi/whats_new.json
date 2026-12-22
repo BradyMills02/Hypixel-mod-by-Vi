@@ -1,0 +1,78 @@
+[
+  {
+    "version": "0.3.3",
+    "title": "Where to find your attributes",
+    "lines": [
+      "The No data found screen now shows the /attributemenu command."
+    ]
+  },
+  {
+    "version": "0.3.2",
+    "title": "Click a shard to buy it",
+    "lines": [
+      "Click a row in the Shard Planner to search that shard in the Bazaar.",
+      "Numbers no longer have a ~ in front of them."
+    ]
+  },
+  {
+    "version": "0.3.1",
+    "title": "Shard heads and fixes",
+    "lines": [
+      "Shards show their player heads in the Shard Planner and the Bazaar menu.",
+      "The Attribute Menu is read on every page you turn to.",
+      "Fixes for saved progress, double counted siphons and stutter while searching."
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "title": "New Shard Planner",
+    "lines": [
+      "A new full screen Shard Planner with a button for each kind of shard: Damage, Farming, Mining and more.",
+      "Shows what each upgrade gives, how many shards you have, and the insta-buy and buy order totals.",
+      "Rank to max or to the next level, and sort several ways.",
+      "Open your Attribute Menu once so it knows your levels."
+    ]
+  },
+  {
+    "version": "0.2.3",
+    "title": "Less teleporting, steadier line",
+    "lines": [
+      "If you can walk it, the route walks. Teleport is only suggested across a real gap over air.",
+      "The line no longer changes under you while it is still searching."
+    ]
+  },
+  {
+    "version": "0.2.2",
+    "title": "Teleport hops and faster place finding",
+    "lines": [
+      "The route can teleport instead of walking a long detour. A dotted yellow line means teleport.",
+      "You are never sent to the Goblin Queen's Den before you have seen King Yolkar.",
+      "Saved places are found faster, starting with what is next to you.",
+      "Better Goblin Queen's Den scan."
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "title": "Walking route and better place finding",
+    "lines": [
+      "The route walks first again, and only mines where that saves a good distance. Walk the blue, mine the pink.",
+      "Saved places are found by their built blocks, so different rock around them no longer matters.",
+      "For testing, places whose crystal you already have still show. Turn this off in Crystal Path Lines."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "title": "Routes, alerts and a tidier menu",
+    "lines": [
+      "Bazaar price alerts: search any item, set a price, and get reminded until you press Dismiss.",
+      "Crystal Hollows route to each place and its NPC, with a walkable line.",
+      "Direct mining route: mine where pink, walk where blue, red means go round.",
+      "Warp now hint with a key you can set.",
+      "/lodestone scan records a spot and finds it again. Queen's Den, Mines of Divan and Khazad-dûm come with the mod.",
+      "/lodestone tab copies the tab list and /lodestone jungle tests the jungle waypoints.",
+      "Three jungle waypoints from the right-hand guard.",
+      "Tidier menu, clearer search boxes, and item icons from your texture pack.",
+      "These patch notes."
+    ]
+  }
+]

@@ -9,6 +9,7 @@ import vi.modid.hud.HudEditorScreen;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.ModSettingsFeature;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -46,6 +47,8 @@ public class SkyHubScreen extends Screen {
 
     private boolean searchFocused;
     private Hit searchHit;
+    private Setting.Keybind listening; // a key button waiting for the next press
+    private boolean swallowChar; // the letter typed by the key just bound must not start a search
 
     private int scroll, contentHeight, areaTop, areaBottom;
     private final List<Hit> tabHits = new ArrayList<>();
@@ -91,25 +94,16 @@ public class SkyHubScreen extends Screen {
 
         drawSidebar(g, mx, my, px, py, ph);
         drawContent(g, mx, my, px, py, pw, ph);
-        drawSearch(g, px, py, pw);
+        drawSearch(g, px, py, pw, mx, my);
     }
 
     private boolean searching() { return !query.isBlank(); }
 
     /** Search box in the top-right corner. Click it (or just start typing) to search every tab. */
-    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw) {
-        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 6, y1 = py + 19;
+    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw, int mx, int my) {
+        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 5, y1 = py + 20;
         searchHit = new Hit(x0, y0, x1, y1, () -> searchFocused = true);
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, searchFocused ? ACCENT : DIVIDER);
-        g.fill(x0, y0, x1, y1, SUB);
-        boolean blink = searchFocused && (System.currentTimeMillis() / 500) % 2 == 0;
-        if (query.isEmpty() && !searchFocused) {
-            text(g, "Search settings...", x0 + 4, y0 + 3, OFF);
-        } else {
-            String shown = query;
-            while (!shown.isEmpty() && font.width(shown + "_") > w - 8) shown = shown.substring(1);
-            text(g, shown + (blink ? "_" : ""), x0 + 4, y0 + 3, WHITE);
-        }
+        TextBox.draw(g, font, x0, y0, x1, y1, query, "Search settings...", searchFocused, mx, my);
     }
 
     private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py, int ph) {
@@ -168,8 +162,16 @@ public class SkyHubScreen extends Screen {
             text(g, searching() ? "Nothing matches \"" + query.trim() + "\"." : "No features here yet.", x0, y + 4, GRAY);
             y += 16;
         }
-        for (Feature f : list) {
-            y += drawFeature(g, f, x0, x1, y, mx, my) + 4;
+        for (MenuLayout.Section section : MenuLayout.sections(list, searching() ? null : selCategory)) {
+            if (!section.title().isEmpty()) {
+                if (y > origin) y += 4;
+                text(g, section.title(), x0 + 1, y + 1, GRAY);
+                g.fill(x0 + font.width(section.title()) + 7, y + 5, x1, y + 6, DIVIDER);
+                y += 13;
+            }
+            for (Feature f : section.features()) {
+                y += drawFeature(g, f, x0, x1, y, mx, my) + 4;
+            }
         }
         g.disableScissor();
         contentHeight = y - origin;
@@ -269,6 +271,12 @@ public class SkyHubScreen extends Screen {
             String v = c.get();
             text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
             hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, c::cycle));
+        } else if (s instanceof Setting.Keybind k) {
+            int w = 90, bx0 = x1 - 10 - w;
+            g.fill(bx0, y + 3, bx0 + w, y + 17, listening == k ? ACCENT : BTN);
+            String v = listening == k ? "Press a key" : fit(k.keyName(), w - 6);
+            text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
+            hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, () -> listening = k));
         } else if (s instanceof Setting.Action a) {
             int w = 90, bx0 = x1 - 10 - w;
             g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
@@ -309,6 +317,12 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        swallowChar = false;
+        if (listening != null) { // side and middle buttons can be bound; a left click just cancels
+            if (event.button() != 0) listening.bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+            listening = null;
+            return true;
+        }
         if (event.button() == 0) {
             double mx = event.x(), my = event.y();
             if (searchHit != null && searchHit.contains(mx, my)) { searchFocused = true; return true; }
@@ -348,6 +362,12 @@ public class SkyHubScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (listening != null) {
+            if (key != KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
+            swallowChar = key != KEY_ESCAPE;
+            listening = null;
+            return true;
+        }
         if (key == KEY_ESCAPE && (searchFocused || searching())) {
             query = "";
             searchFocused = false;
@@ -363,6 +383,8 @@ public class SkyHubScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (listening != null) return true;
+        if (swallowChar) { swallowChar = false; return true; }
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
         // the menu has no other text fields, so typing anywhere starts a search
