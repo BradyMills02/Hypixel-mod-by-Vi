@@ -159,11 +159,22 @@ final class PathFinder {
         return s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == Half.BOTTOM;
     }
 
+    private final HashMap<BlockPos, Double> floors = new HashMap<>(); // one search only, so blocks cannot go stale
+
+    private double floor(BlockPos feet) {
+        Double known = floors.get(feet);
+        if (known == null) {
+            known = readFloor(feet);
+            floors.put(feet.immutable(), known);
+        }
+        return known;
+    }
+
     /**
      * Height the feet are at when standing in this block, or NaN if you cannot stand in it. A stair counts as half
      * way up (the middle of its slope), a bottom slab or carpet as its own top, anything else as the block below.
      */
-    private double floor(BlockPos feet) {
+    private double readFloor(BlockPos feet) {
         BlockState at = level.getBlockState(feet), below = level.getBlockState(feet.below());
         if (at.getFluidState().is(FluidTags.LAVA) || below.getFluidState().is(FluidTags.LAVA)) return Double.NaN;
         int y = feet.getY();
@@ -226,9 +237,10 @@ final class PathFinder {
         while (i < nodes.size() - 1) {
             int next = i + 1;
             Node a = nodes.get(i);
-            for (int j = i + 1; j < nodes.size() && j <= i + 40; j++) {
-                if (Math.abs(nodes.get(j).h - a.h) > 1e-3) break;
-                if (j > i + 1 && straight(point(a), point(nodes.get(j)), a.pos.getY(), a.h)) next = j;
+            int flat = i; // last step at the same height
+            while (flat + 1 < nodes.size() && flat < i + 40 && Math.abs(nodes.get(flat + 1).h - a.h) <= 1e-3) flat++;
+            for (int j = flat; j > i + 1; j--) {
+                if (straight(point(a), point(nodes.get(j)), a.pos.getY(), a.h)) { next = j; break; }
             }
             Node b = nodes.get(next);
             edge(out, a, b);

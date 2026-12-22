@@ -252,7 +252,16 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if (!stop.equals(TEMPLE)) return npcs.get(stop);
         List<Vec3> guards = state.guardians();
         if (templeOpen || guards.size() < 2) return null; // once the door is open there is no reason to go back
-        return guards.get(0).lerp(guards.get(1), 0.5);
+        Vec3 a = null, b = null;
+        for (int i = 0; i < guards.size(); i++) {
+            for (int j = i + 1; j < guards.size(); j++) {
+                if (a == null || guards.get(i).distanceTo(guards.get(j)) < a.distanceTo(b)) {
+                    a = guards.get(i);
+                    b = guards.get(j);
+                }
+            }
+        }
+        return a.distanceTo(b) > 12 ? null : a.lerp(b, 0.5);
     }
 
     /** Crystals held: the tab list decides, chat pickups count until it has had time to catch up. */
@@ -288,7 +297,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         return null;
     }
 
-    /** Skyblocker, then what you saw or walked through, then Waypointer: later ones win. */
+    /** Best first: NPC, Waypointer, a spot you saw, Skyblocker, and only then the middle of where you walked. */
     private Map<String, Vec3> locations() {
         Map<String, Vec3> out = new LinkedHashMap<>();
         Map<String, Vec3> shared = SkyblockerBridge.read();
@@ -297,7 +306,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             Vec3 pos = shared.get(name);
             if (pos != null) source.put(name, "skyblocker");
             double[] w = walked.get(name);
-            if (w != null) { pos = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]); source.put(name, "walked"); }
+            if (w != null && pos == null) { pos = new Vec3(w[0] / w[3], w[1] / w[3], w[2] / w[3]); source.put(name, "walked"); }
             Vec3 exact = seen.get(name);
             if (exact != null) { pos = exact; source.put(name, "seen"); }
             Detected wp = detected.get(name);
@@ -336,9 +345,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             log(here == null ? "no longer staying in an area" : "staying in the area of " + here);
         }
         if (here != null) {
-            // stay put: lead to this area's NPC if we have seen it, otherwise draw nothing at all
-            Vec3 npc = npc(here);
-            stops = npc == null ? new LinkedHashMap<>() : new LinkedHashMap<>(Map.of(here, npc));
+            // stay put: only ever lead to something in this area (its NPC, else where it was last reported)
+            Vec3 spot = todo.get(here);
+            stops = spot == null ? new LinkedHashMap<>() : new LinkedHashMap<>(Map.of(here, spot));
             plan = new RoutePlanner.Plan(List.copyOf(stops.keySet()), 0, false);
         } else if (queenNext) {
             Vec3 queen = todo.get(RoutePlanner.QUEEN);
