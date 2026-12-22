@@ -1,5 +1,7 @@
 package vi.modid.crystalhollows;
 
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import vi.modid.client.SkyHubClient;
 import vi.modid.core.Features;
@@ -13,6 +15,13 @@ public final class CrystalHollowsClient {
 
     public static void register() {
         CrystalHollowsState state = Features.CH_STATE;
+
+        // /lodestone jungle: switch the key requirement off and on for testing.
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommands.literal("lodestone").then(ClientCommands.literal("jungle").executes(ctx -> {
+                    Features.JUNGLE_CHEESE.toggleRequireKey();
+                    return 1;
+                }))));
         ClientTickEvents.END_CLIENT_TICK.register(state::tick);
 
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {

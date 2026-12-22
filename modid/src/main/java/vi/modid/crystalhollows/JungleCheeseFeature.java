@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import vi.modid.client.Chat;
 import vi.modid.client.SkyHubClient;
 import vi.modid.core.Category;
+import vi.modid.core.ConfigManager;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.render.WorldRender;
@@ -35,6 +36,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
     private final CrystalHollowsState state;
 
     // New id on purpose: configs saved with the old "Lowest X" default must pick up the new one.
+    public final Setting.Bool requireKey = add(new Setting.Bool("require_key", "Need Key Hand-In First", true));
     public final Setting.Choice reference = add(new Setting.Choice("reference_guard", "Reference Guardian",
             List.of(RIGHT_HAND, "Lowest X", "Highest X", "Lowest Z", "Highest Z"), RIGHT_HAND));
     private final Setting.Bool[] on = new Setting.Bool[OFFSETS.length];
@@ -201,6 +203,18 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
 
     private void clearWaypoints() { active = false; }
 
+    /** Testing switch: with the key requirement off, the waypoints show as soon as the door guard is picked. */
+    public void toggleRequireKey() {
+        requireKey.toggle();
+        ConfigManager.save();
+        if (requireKey.get()) {
+            Chat.say("Jungle waypoints need the key hand-in again.");
+            return;
+        }
+        Chat.say("Jungle waypoints now show without the key. Stand outside the Jungle Temple door and face it.");
+        if (!isEnabled()) Chat.say("§cJungle Crystal Cheese is switched off, turn it on to see them.");
+    }
+
     @Override public void onKeyHandedIn() {
         if (isEnabled() && !active) place(false); // chat line and inventory can both report the hand-in
     }
@@ -215,7 +229,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
     @Override public void onLobbyChange() { active = false; rightHand = null; }
 
     private void render(WorldRender.Frame f) {
-        if (!isEnabled() || !active || !state.inCrystalHollows() || !state.lobbyReady()) return;
+        if (!isEnabled() || (requireKey.get() && !active) || !state.inCrystalHollows() || !state.lobbyReady()) return;
         Vec3 ref = pickReference();
         if (ref == null) return;
         Vec3 cam = f.cameraPos();
