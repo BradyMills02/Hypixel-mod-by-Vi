@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-22-line",
+    "title": "Better route line",
+    "lines": [
+      "The route line is thicker, with a dark edge and arrows showing the way.",
+      "Straighter on open ground, rounded corners, and it keeps off the walls.",
+      "The part you have already walked disappears."
+    ]
+  },
+  {
     "id": "2026-12-22-route",
     "title": "Crystal route rebuild",
     "lines": [

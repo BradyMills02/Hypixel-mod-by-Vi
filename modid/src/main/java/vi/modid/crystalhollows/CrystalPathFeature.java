@@ -24,7 +24,8 @@ import java.util.Map;
  * straight lines for the rest, and tells you when /warp cn is shorter. It never warps or moves you by itself.
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
-    private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00;
+    private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00,
+            OUTLINE = 0xCC06222E, ARROW = 0xFFFFFFFF;
     private static final Vec3 NUCLEUS = new Vec3(513.5, 110, 513.5);
     private static final String KING = RoutePlanner.KING;
     /** Stop name to the crystal you get there; a stop is finished once you hold that crystal. */
@@ -63,7 +64,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider hintY = add(new Setting.Slider("hint_y", "Warp Hint Y (%)", 20, 0, 100, 1));
     public final Setting.Slider hintScale = add(new Setting.Slider("hint_scale", "Warp Hint Size", 1.2, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
-    public final Setting.Slider width = add(new Setting.Slider("width", "Line Width", 4, 1, 8, 1));
+    public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
     public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
     public final Setting.Bool debug = add(new Setting.Bool("route_log", "Log Route (debug)", true));
@@ -269,7 +270,10 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         float w = width.get().floatValue();
 
         if ((test || walkable.get()) && path != null && path.points().size() > 1) {
-            drawNear(f, path.points(), LINE, w);
+            List<Vec3> ahead = ahead(path.points());
+            drawNear(f, ahead, OUTLINE, w + 4); // dark edge first so the line stands out on any background
+            drawNear(f, ahead, LINE, w);
+            drawArrows(f, ahead, w);
             if (!path.reachedGoal()) { // the rest of the way cannot be walked from here (yet)
                 drawLine(f, path.points().get(path.points().size() - 1), pathGoal, STRAIGHT, Math.max(1, w - 2));
             }
@@ -289,6 +293,39 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             String note = name.equals(RoutePlanner.QUEEN) && !kingDone ? " (King Yolkar first)" : "";
             label(f, order++ + ". " + name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note,
                     p.add(0, 1.6, 0), 1.0f, 0xFFFFFFFF);
+        }
+    }
+
+    /** The path from the player onwards: what has already been walked is left off. */
+    private static List<Vec3> ahead(List<Vec3> pts) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return pts;
+        Vec3 feet = player.position().add(0, 0.25, 0);
+        int nearest = 0;
+        for (int i = 1; i < pts.size(); i++) {
+            if (pts.get(i).distanceToSqr(feet) < pts.get(nearest).distanceToSqr(feet)) nearest = i;
+        }
+        if (pts.get(nearest).distanceToSqr(feet) > 36) return pts; // off the path, show all of it
+        List<Vec3> out = new ArrayList<>();
+        out.add(feet);
+        out.addAll(pts.subList(Math.min(pts.size() - 1, nearest + 1), pts.size()));
+        return out;
+    }
+
+    /** Small chevrons every few blocks showing which way to go. */
+    private static void drawArrows(WorldRender.Frame f, List<Vec3> pts, float width) {
+        Vec3 cam = f.cameraPos();
+        double walked = 0;
+        for (int i = 1; i < pts.size(); i++) {
+            Vec3 a = pts.get(i - 1), b = pts.get(i);
+            walked += a.distanceTo(b);
+            if (walked < 4 || b.distanceTo(cam) > 48) continue;
+            walked = 0;
+            Vec3 dir = new Vec3(b.x - a.x, 0, b.z - a.z);
+            if (dir.lengthSqr() < 1e-6) continue;
+            dir = dir.normalize();
+            Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(0.4), back = b.subtract(dir.scale(0.5));
+            f.line(List.of(back.add(side), b, back.subtract(side)), ARROW, Math.max(2, width / 2));
         }
     }
 

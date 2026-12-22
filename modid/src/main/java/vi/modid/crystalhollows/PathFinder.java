@@ -87,7 +87,7 @@ final class PathFinder {
     }
 
     private void add(Node from, BlockPos pos, double step) {
-        double cost = from.cost + step;
+        double cost = from.cost + step + wallPenalty(pos);
         Double known = best.get(pos);
         if (known != null && known <= cost) return;
         best.put(pos, cost);
@@ -119,22 +119,89 @@ final class PathFinder {
     }
 
     private Result result(Node end, boolean reached) {
-        List<Vec3> points = new ArrayList<>();
-        for (Node n = end; n != null; n = n.parent) points.add(Vec3.atBottomCenterOf(n.pos).add(0, 0.25, 0));
-        Collections.reverse(points);
-        return new Result(smooth(points), reached, searched);
+        List<BlockPos> blocks = new ArrayList<>();
+        for (Node n = end; n != null; n = n.parent) blocks.add(n.pos);
+        Collections.reverse(blocks);
+        return new Result(resample(roundCorners(shortcut(blocks))), reached, searched);
     }
 
-    /** Averages out the block-by-block zigzag; corners move by a fraction of a block at most. */
-    private static List<Vec3> smooth(List<Vec3> in) {
+    private static Vec3 point(BlockPos p) {
+        return Vec3.atBottomCenterOf(p).add(0, 0.25, 0);
+    }
+
+    /** "String pulling": skips the grid's staircase steps wherever you can walk straight on flat ground. */
+    private List<Vec3> shortcut(List<BlockPos> blocks) {
+        List<Vec3> out = new ArrayList<>();
+        int i = 0;
+        out.add(point(blocks.get(0)));
+        while (i < blocks.size() - 1) {
+            int next = i + 1;
+            for (int j = i + 2; j < blocks.size() && j <= i + 40; j++) {
+                if (blocks.get(j).getY() != blocks.get(i).getY() || blocks.get(j - 1).getY() != blocks.get(i).getY()) break;
+                if (straight(point(blocks.get(i)), point(blocks.get(j)), blocks.get(i).getY())) next = j;
+            }
+            out.add(point(blocks.get(next)));
+            i = next;
+        }
+        return out;
+    }
+
+    /** True if a player-wide strip from a to b is all walkable. */
+    private boolean straight(Vec3 a, Vec3 b, int y) {
+        double dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+        if (len < 1e-3) return true;
+        double sx = -dz / len * 0.35, sz = dx / len * 0.35;
+        for (double d = 0; d <= len; d += 0.25) {
+            double x = a.x + dx * d / len, z = a.z + dz * d / len;
+            for (int side = -1; side <= 1; side++) {
+                if (!standable(BlockPos.containing(x + sx * side, y, z + sz * side))) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Replaces each sharp corner with a short curve. */
+    private static List<Vec3> roundCorners(List<Vec3> in) {
         if (in.size() < 3) return in;
-        List<Vec3> out = new ArrayList<>(in.size());
+        List<Vec3> out = new ArrayList<>();
         out.add(in.get(0));
         for (int i = 1; i + 1 < in.size(); i++) {
-            Vec3 a = in.get(i - 1), b = in.get(i), c = in.get(i + 1);
-            out.add(new Vec3((a.x + 2 * b.x + c.x) / 4, b.y, (a.z + 2 * b.z + c.z) / 4));
+            Vec3 corner = in.get(i);
+            Vec3 from = towards(corner, in.get(i - 1)), to = towards(corner, in.get(i + 1));
+            for (int k = 0; k <= 6; k++) {
+                double t = k / 6.0;
+                out.add(from.lerp(corner, t).lerp(corner.lerp(to, t), t));
+            }
         }
         out.add(in.get(in.size() - 1));
         return out;
+    }
+
+    /** A point up to 1.2 blocks from the corner, never past the middle of that stretch. */
+    private static Vec3 towards(Vec3 corner, Vec3 other) {
+        double len = corner.distanceTo(other);
+        return len < 1e-3 ? corner : corner.lerp(other, Math.min(1.2, len / 2) / len);
+    }
+
+    /** Points no more than half a block apart, so the line can be trimmed behind the player. */
+    private static List<Vec3> resample(List<Vec3> in) {
+        List<Vec3> out = new ArrayList<>();
+        out.add(in.get(0));
+        for (int i = 1; i < in.size(); i++) {
+            Vec3 a = in.get(i - 1), b = in.get(i);
+            int pieces = (int) Math.ceil(a.distanceTo(b) * 2);
+            for (int k = 1; k <= pieces; k++) out.add(a.lerp(b, (double) k / pieces));
+        }
+        return out;
+    }
+
+    /** Extra cost for squeezing along walls, so the line prefers the middle of a tunnel. */
+    private double wallPenalty(BlockPos p) {
+        double cost = 0;
+        if (!passable(p.north())) cost += 0.2;
+        if (!passable(p.south())) cost += 0.2;
+        if (!passable(p.east())) cost += 0.2;
+        if (!passable(p.west())) cost += 0.2;
+        return cost;
     }
 }
