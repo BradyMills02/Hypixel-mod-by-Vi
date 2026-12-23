@@ -337,7 +337,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   takes (cheapest way: gain each enchant's levels from 0, apply, repeat) and how many Grand / Titanic / Colossal
   Experience Bottles buy it (cheapest by default, or pick one). Stars, reforges and gemstones aren't priced yet.
   "?" means no price / no known XP cost. Collection XP discounts (-25% on some enchants) aren't applied.
-  XP costs come from NEU-REPO's enchants_xp_cost (MIT, `assets/modbyvi/items/`). Debug toggle logs the hovered
+  XP costs come from NEU-REPO's enchants_xp_cost (MIT, `assets/modbyvi/data/`). Debug toggle logs the hovered
   item's hidden data as `[price breakdown]`.
 - **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
   this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).
