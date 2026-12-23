@@ -115,11 +115,9 @@ public final class HudManager {
             HudWidget.Content c = wd.content.apply(editing);
             wd.lastContent = c;
             if (c == null) continue;
-            float s = (float) (global * wd.scale.get());
-            int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
-            int px = (int) Math.max(0, (sw - w) * wd.x.get() / 100.0);
-            int py = (int) Math.max(0, (sh - h) * wd.y.get() / 100.0);
-            wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
+            layout(wd, c, sw, sh, global);
+            int px = wd.bx, py = wd.by;
+            float s = wd.drawScale;
 
             g.pose().pushMatrix();
             g.pose().translate((float) px, (float) py);
@@ -127,6 +125,24 @@ public final class HudManager {
             c.draw(g);
             g.pose().popMatrix();
         }
+    }
+
+    /** Works out a widget's screen bounds from its content, size and saved position. */
+    private static void layout(HudWidget wd, HudWidget.Content c, int sw, int sh, double global) {
+        float s = (float) (global * wd.scale.get());
+        int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
+        int px = (int) Math.max(0, (sw - w) * wd.x.get() / 100.0);
+        int py = (int) Math.max(0, (sh - h) * wd.y.get() / 100.0);
+        wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
+    }
+
+    /** For the editor: updates a widget's sample bounds without drawing it. No sample content means zero size. */
+    static void measure(HudWidget wd) {
+        Minecraft mc = Minecraft.getInstance();
+        HudWidget.Content c = wd.content.apply(true);
+        if (c == null) { wd.bw = 0; wd.bh = 0; return; }
+        layout(wd, c, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
+                settings == null ? 1.0 : settings.hudScale.get());
     }
 
     /** Moves a widget so its top-left corner is at (px,py) screen pixels. */
