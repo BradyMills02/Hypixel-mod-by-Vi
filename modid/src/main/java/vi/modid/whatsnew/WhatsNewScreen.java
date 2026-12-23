@@ -12,17 +12,21 @@ import vi.modid.client.gui.Ui;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The popup itself, in the shared menu look. Escape and Close are the same as Remind Me Later. */
+/**
+ * The patch notes, in the shared menu look: one card per version, and when there are several, a list of versions
+ * down the left to jump between them. Escape and Close are the same as Remind Me Later.
+ */
 class WhatsNewScreen extends Screen {
-    private static final int BTN_W = 130;
+    private static final int BTN_W = 120, SIDE_W = 62, SIDE_ROW = 16, CARD_GAP = 6, CARD_PAD = 8;
 
-    /** One thing in the scrolling list: a version heading, or one change. */
-    private record Block(String heading, List<FormattedCharSequence> rows, int height) {}
+    /** One version's card: its wrapped title and changes, and how tall that makes it. */
+    private record Card(WhatsNew.Entry entry, List<FormattedCharSequence> title,
+                        List<List<FormattedCharSequence>> changes, int y, int height) {}
 
     private final List<WhatsNew.Entry> entries; // newest first
     private final Screen parent;
     private final Ui ui = new Ui();
-    private int scroll, maxScroll;
+    private int scroll, maxScroll, sideScroll, sideMax, sideRight, jumpTo = -1;
 
     WhatsNewScreen(List<WhatsNew.Entry> entries, Screen parent) {
         super(Component.literal("What's New"));
@@ -40,65 +44,117 @@ class WhatsNewScreen extends Screen {
         super.extractRenderState(g, mx, my, partialTick);
         ui.begin();
 
-        int pw = Math.min(width - 12, 400), ph = Math.min(height - 12, 290);
+        boolean list = entries.size() > 1;
+        int pw = Math.min(width - 12, list ? 470 : 390), ph = Math.min(height - 12, 300);
         int px = (width - pw) / 2, py = (height - ph) / 2;
         int left = px + Ui.PAD, right = px + pw - Ui.PAD;
         int rowH = ui.lineH();
         ui.panel(g, px, py, pw, ph);
 
+        // header
         ui.title(g, "What's New", left + 2, py + 9);
-        int closeX = ui.chipRight(g, mx, my, right, py + 5, "Close", this::onClose);
-        ui.textRight(g, "v" + entries.get(0).version(), closeX - 6, py + 9, Ui.GRAY);
-        ui.whole(g, entries.get(0).title(), left + 2, py + 23, right - left - 4, Ui.WHITE);
-        int line = py + 24 + rowH;
+        ui.chipRight(g, mx, my, right, py + 5, "Close", this::onClose);
+        String about = list ? entries.size() + " updates, newest first" : "Version " + entries.get(0).version();
+        ui.text(g, about, left + 2, py + 21, Ui.GRAY);
+        int line = py + 22 + rowH;
         g.fill(left, line, right, line + 1, Ui.DIVIDER);
 
         int btnY = py + ph - Ui.CHIP_H - 7;
-        int top = line + 5, bottom = btnY - 6;
-        int rowRight = right - 7; // the scrollbar's room
+        int top = line + 6, bottom = btnY - 7;
+        g.fill(left, btnY - 4, right, btnY - 3, Ui.DIVIDER);
 
-        List<Block> blocks = new ArrayList<>();
+        int contentX = list ? left + SIDE_W + 8 : left;
+        int rowRight = right - 7; // the scrollbar's room
+        sideRight = list ? contentX - 4 : 0;
+
+        // lay the cards out first, so the version list can jump to them and show which one is in view
+        List<Card> cards = new ArrayList<>(entries.size());
         int total = 0;
         for (WhatsNew.Entry entry : entries) {
-            if (entries.size() > 1) {
-                blocks.add(new Block("Version " + entry.version(), List.of(), rowH + 4));
-            }
+            List<FormattedCharSequence> title = ui.wrap(entry.title(), rowRight - contentX - CARD_PAD * 2);
+            List<List<FormattedCharSequence>> changes = new ArrayList<>();
+            int h = CARD_PAD + rowH + 3 + title.size() * rowH + 6;
             for (String change : entry.lines()) {
-                List<FormattedCharSequence> rows = ui.wrap(change, rowRight - left - 22);
-                blocks.add(new Block(null, rows, rows.size() * rowH + 7));
+                List<FormattedCharSequence> rows = ui.wrap(change, rowRight - contentX - CARD_PAD * 2 - 9);
+                changes.add(rows);
+                h += rows.size() * rowH + 3;
             }
+            h += CARD_PAD - 3;
+            cards.add(new Card(entry, title, changes, total, h));
+            total += h + CARD_GAP;
         }
-        for (Block block : blocks) total += block.height();
+        total -= CARD_GAP;
         maxScroll = Math.max(0, total - (bottom - top));
+        if (jumpTo >= 0 && jumpTo < cards.size()) scroll = cards.get(jumpTo).y();
+        jumpTo = -1;
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
-        g.enableScissor(left, top, rowRight, bottom);
-        int y = top - scroll;
-        for (Block block : blocks) {
-            if (block.heading() != null) {
-                ui.text(g, block.heading(), left + 2, y + 3, Ui.ACCENT);
-            } else {
-                boolean hover = mx >= left && mx < rowRight && my >= Math.max(y, top)
-                        && my < Math.min(y + block.height() - Ui.GAP, bottom);
-                ui.card(g, left, y, rowRight - left, block.height() - Ui.GAP, hover);
-                Rounded.fill(g, left + 7, y + 2 + (rowH - 3) / 2, 3, 3, 2, Ui.ACCENT);
-                int ty = y + 3;
-                for (FormattedCharSequence row : block.rows()) {
-                    ui.text(g, row, left + 16, ty, Ui.LIGHT);
+        int current = 0;
+        for (int i = 0; i < cards.size(); i++) if (cards.get(i).y() <= scroll + 20) current = i;
+        if (list) versions(g, mx, my, left, top, bottom, current);
+
+        g.enableScissor(contentX, top, rowRight, bottom);
+        for (int i = 0; i < cards.size(); i++) {
+            Card card = cards.get(i);
+            int y = top - scroll + card.y();
+            if (y + card.height() <= top || y >= bottom) continue;
+            ui.card(g, contentX, y, rowRight - contentX, card.height(), false);
+            int x = contentX + CARD_PAD, ty = y + CARD_PAD;
+
+            // version badge, then "Latest" on the newest one
+            String version = "v" + card.entry().version();
+            int badge = ui.width(version) + 8;
+            Rounded.fill(g, x, ty - 2, badge, rowH + 1, 4, Ui.TAB_SEL);
+            ui.text(g, version, x + 4, ty, Ui.ACCENT);
+            if (card.entry().equals(entries.get(0))) ui.text(g, "Latest", x + badge + 6, ty, Ui.GRAY);
+            ty += rowH + 3;
+
+            for (FormattedCharSequence row : card.title()) {
+                ui.text(g, row, x, ty, Ui.WHITE);
+                ty += rowH;
+            }
+            g.fill(x, ty + 1, rowRight - CARD_PAD, ty + 2, Ui.DIVIDER);
+            ty += 6;
+
+            for (List<FormattedCharSequence> rows : card.changes()) {
+                Rounded.fill(g, x + 1, ty + (rowH - 4) / 2, 3, 3, 2, Ui.ACCENT);
+                for (FormattedCharSequence row : rows) {
+                    ui.text(g, row, x + 9, ty, Ui.LIGHT);
                     ty += rowH;
                 }
+                ty += 3;
             }
-            y += block.height();
         }
         g.disableScissor();
         ui.scrollbar(g, right - 4, top, bottom - top, total, scroll);
 
         int btnW = Math.min(BTN_W, (pw - 30) / 2);
-        ui.chip(g, mx, my, px + pw / 2 - btnW - 2, btnY, btnW, "Skip", false, () -> {
+        ui.chip(g, mx, my, right - btnW, btnY, btnW, "Skip", true, () -> {
             WhatsNew.skip(entries.get(0).version());
             onClose();
         });
-        ui.chip(g, mx, my, px + pw / 2 + 2, btnY, btnW, "Remind Me Later", false, this::onClose);
+        ui.chip(g, mx, my, right - btnW * 2 - 4, btnY, btnW, "Remind Me Later", false, this::onClose);
+    }
+
+    /** The versions down the left; the one in view is picked out, clicking one jumps to it. */
+    private void versions(GuiGraphicsExtractor g, int mx, int my, int x, int top, int bottom, int current) {
+        int view = bottom - top, total = entries.size() * SIDE_ROW;
+        sideMax = Math.max(0, total - view);
+        sideScroll = Math.max(0, Math.min(sideMax, sideScroll));
+        g.enableScissor(x, top, x + SIDE_W, bottom);
+        for (int i = 0; i < entries.size(); i++) {
+            int y = top - sideScroll + i * SIDE_ROW;
+            int clickTop = Math.max(y, top), clickH = Math.min(y + SIDE_ROW - 2, bottom) - clickTop;
+            if (clickH <= 0) continue;
+            boolean over = mx >= x && mx < x + SIDE_W && my >= clickTop && my < clickTop + clickH;
+            boolean picked = i == current;
+            if (picked || over) Rounded.fill(g, x, y, SIDE_W, SIDE_ROW - 2, 5, picked ? Ui.TAB_SEL : Ui.CARD_HOVER);
+            if (picked) Rounded.fill(g, x, y + 3, 2, SIDE_ROW - 8, 1, Ui.ACCENT);
+            ui.text(g, "v" + entries.get(i).version(), x + 8, y + 3, picked ? Ui.ACCENT : Ui.LIGHT);
+            int index = i;
+            ui.clickable(x, clickTop, SIDE_W, clickH, () -> jumpTo = index);
+        }
+        g.disableScissor();
     }
 
     @Override
@@ -109,7 +165,8 @@ class WhatsNewScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 14)));
+        if (mx < sideRight) sideScroll = Math.max(0, Math.min(sideMax, sideScroll - (int) (scrollY * SIDE_ROW)));
+        else scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 18)));
         return true;
     }
 }

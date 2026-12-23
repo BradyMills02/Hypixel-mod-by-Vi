@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.2",
+    "title": "Easier to read patch notes",
+    "lines": [
+      "One card for each version.",
+      "A list of versions on the left to jump between them."
+    ]
+  },
+  {
     "version": "0.6.1",
     "title": "Bug fixes",
     "lines": [
