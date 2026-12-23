@@ -30,7 +30,23 @@ public final class DianaChat {
     private static final Pattern BOOK = Pattern.compile("^Enchanted Book(?:\\s*\\((.+)\\))?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COUNT = Pattern.compile("^(\\d[\\d,]*)x (.+)$");
 
+    // "CAUGHT! You cocooned a Empyrean Harpy!" ("a" even before a vowel). Other mobs' cocoons use the same line.
+    private static final Pattern COCOON = Pattern.compile("^CAUGHT! You cocooned an? (.+?)!.*$");
+
     private DianaChat() {}
+
+    /** The Diana mob in a "You cocooned a ..." line without its tier word, or null for any other line or mob. */
+    public static String cocoonedMob(String raw) {
+        Matcher m = COCOON.matcher(clean(raw));
+        return m.matches() ? mobIn(m.group(1)) : null;
+    }
+
+    /** The Diana mob named somewhere in this text (chat or a nametag), or null. */
+    public static String mobIn(String text) {
+        String low = text.toLowerCase(java.util.Locale.ROOT);
+        for (String mob : MOBS) if (low.contains(mob.toLowerCase(java.util.Locale.ROOT))) return mob;
+        return null;
+    }
 
     public static String clean(String raw) { return COLOR.matcher(raw).replaceAll("").trim(); }
 
@@ -47,10 +63,8 @@ public final class DianaChat {
 
         m = MOB_LINE.matcher(s);
         if (m.matches()) {
-            String dug = m.group(1).toLowerCase(java.util.Locale.ROOT);
-            for (String mob : MOBS) {
-                if (dug.contains(mob.toLowerCase(java.util.Locale.ROOT))) return new Event(Kind.MOB, mob, 1);
-            }
+            String mob = mobIn(m.group(1));
+            if (mob != null) return new Event(Kind.MOB, mob, 1);
         }
 
         m = DROP.matcher(s);

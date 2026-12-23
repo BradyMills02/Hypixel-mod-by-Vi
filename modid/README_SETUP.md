@@ -109,6 +109,16 @@ lists every term you've tracked.
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.
 
+## Cocooned Mob Marker (Events > Diana, on by default)
+
+When chat says "CAUGHT! You cocooned a ..." for a Diana mob, the spot gets a box, a beam and a label with the mob's
+name, distance and a rough hatch countdown (about 6.4 s). After it hatches the marker moves to where you last had the mob
+in sight; it never shows a mob's position through walls. It goes away when the mob dies near you, when you come back and
+the mob isn't there, after "Remove Marker After" minutes, or when you change lobby.
+
+If a marker is in the wrong place or goes away too early: turn on "Log Cocoon Markers (debug)" and send me the
+`[cocoon marker]` lines from logs/latest.log.
+
 ---
 # Hunting tab + Chocolate Shop Shards
 

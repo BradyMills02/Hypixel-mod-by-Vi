@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.0",
+    "title": "Find your cocooned Diana mobs again",
+    "lines": [
+      "When you cocoon a Diana mob, its spot is now marked with a box, a beam, the mob's name and how far away it is.",
+      "It counts down to the hatch, and stays there while you dig other burrows. It goes away when the mob dies.",
+      "Settings are in Events > Diana > Cocooned Mob Marker. You can mark only rare mobs, or turn it off."
+    ]
+  },
+  {
     "version": "0.5.1",
     "title": "Mining and slayer trackers count at the right time",
     "lines": [
