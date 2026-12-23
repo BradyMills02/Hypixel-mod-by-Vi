@@ -27,6 +27,7 @@ class WhatsNewScreen extends Screen {
     private final Screen parent;
     private final Ui ui = new Ui();
     private int scroll, maxScroll, sideScroll, sideMax, sideRight, jumpTo = -1;
+    private int pinned = -1, shown = -1; // the version clicked (until you scroll), and the last one highlighted
 
     WhatsNewScreen(List<WhatsNew.Entry> entries, Screen parent) {
         super(Component.literal("What's New"));
@@ -85,12 +86,20 @@ class WhatsNewScreen extends Screen {
         }
         total -= CARD_GAP;
         maxScroll = Math.max(0, total - (bottom - top));
-        if (jumpTo >= 0 && jumpTo < cards.size()) scroll = cards.get(jumpTo).y();
+        if (jumpTo >= 0 && jumpTo < cards.size()) {
+            scroll = cards.get(jumpTo).y();
+            pinned = jumpTo; // the oldest cards cannot reach the top, so remember which one was asked for
+        }
         jumpTo = -1;
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
         int current = 0;
         for (int i = 0; i < cards.size(); i++) if (cards.get(i).y() <= scroll + 20) current = i;
+        if (pinned >= 0) current = pinned;
+        if (list && current != shown) { // keep the highlighted version visible in the left list
+            sideScroll = Math.max(Math.min(sideScroll, current * SIDE_ROW), (current + 1) * SIDE_ROW - (bottom - top));
+            shown = current;
+        }
         if (list) versions(g, mx, my, left, top, bottom, current);
 
         g.enableScissor(contentX, top, rowRight, bottom);
@@ -166,7 +175,10 @@ class WhatsNewScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
         if (mx < sideRight) sideScroll = Math.max(0, Math.min(sideMax, sideScroll - (int) (scrollY * SIDE_ROW)));
-        else scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 18)));
+        else {
+            scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 18)));
+            pinned = -1;
+        }
         return true;
     }
 }

@@ -131,8 +131,8 @@ public final class HudManager {
     private static void layout(HudWidget wd, HudWidget.Content c, int sw, int sh, double global) {
         float s = (float) (global * wd.scale.get());
         int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
-        int px = (int) Math.max(0, (sw - w) * wd.x.get() / 100.0);
-        int py = (int) Math.max(0, (sh - h) * wd.y.get() / 100.0);
+        int px = (int) Math.max(0, Math.round((sw - w) * wd.x.get() / 100.0));
+        int py = (int) Math.max(0, Math.round((sh - h) * wd.y.get() / 100.0));
         wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
     }
 

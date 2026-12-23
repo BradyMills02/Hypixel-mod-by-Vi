@@ -84,7 +84,10 @@ public final class WhatsNew {
      * other screens opened from there are left alone.
      */
     private static boolean isMainMenu(Screen screen) {
-        if (screen instanceof TitleScreen) return true;
+        if (screen instanceof TitleScreen) {
+            firstMenu = TitleScreen.class; // so a screen opened from it is never taken for the main menu
+            return true;
+        }
         if (firstMenu == null) firstMenu = screen.getClass();
         return screen.getClass() == firstMenu;
     }

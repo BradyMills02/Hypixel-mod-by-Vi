@@ -540,6 +540,10 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (dragged != null) {
+            if (moved) { // the list comes back now: put it on the other side if it would cover the panel
+                sideW = Math.min(SIDE_W, width - 12);
+                dockAwayFrom(dragged);
+            }
             dragged = null;
             moved = false;
             guideX = -1;

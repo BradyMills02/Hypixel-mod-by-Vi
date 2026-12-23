@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.6",
+    "title": "Menu polish",
+    "lines": [
+      "The patch notes popup only appears on the main menu, even if you click away quickly.",
+      "Edit HUD keeps a panel where you drop it and moves the list out of the way.",
+      "The version list in patch notes follows what you are reading."
+    ]
+  },
+  {
     "version": "0.6.5",
     "title": "Crash fix",
     "lines": [
