@@ -6,6 +6,8 @@ import vi.modid.hud.HudWidget;
 import vi.modid.mining.MiningProfitFeature;
 import vi.modid.mining.MiningSession;
 import vi.modid.mining.SackParser;
+import vi.modid.lodestone.HypixelLocation;
+import vi.modid.skyblock.SkyBlockLocation;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,6 +38,11 @@ public final class MiningProfitClient {
             String hover = vi.modid.skyblock.Text.allHoverText(message);
             if (feature.debug.get()) SkyHubClient.LOGGER.info("[Sacks] message: '{}' hover: '{}'", message.getString(), hover);
             if (hover == null) return;
+            if (!onMiningIsland()) {
+                if (feature.debug.get()) SkyHubClient.LOGGER.info("[Sacks] skipped: not on a mining island (tab list '{}', Hypixel location '{}')",
+                        SkyBlockLocation.island(), HypixelLocation.currentMap());
+                return;
+            }
             // Diana loot (Enchanted Gold, Griffin Feathers...) goes to the Diana tracker, not mining profit.
             if (Features.DIANA != null && Features.DIANA.diggingInHub()) {
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[Sacks] skipped: digging Diana in the Hub");
@@ -49,11 +56,18 @@ public final class MiningProfitClient {
             feature.onSackItems(SackParser.parseChanges(hover));
         });
 
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick(onMiningIsland()));
 
         HudManager.register(new HudWidget("Mining Profit", f.hudX, f.hudY, f.hudScale,
-                f::isEnabled, MiningProfitClient::content)
+                () -> f.isEnabled() && f.showPanel.get(), MiningProfitClient::content)
                 .where(HudWidget.Where.MINING).when(HudWidget.When.MINING));
+    }
+
+    /** The tab list's area, else Hypixel's own location. When neither is known it isn't a mining island: nothing is counted. */
+    private static boolean onMiningIsland() {
+        String island = SkyBlockLocation.island();
+        if (island.isEmpty()) island = HypixelLocation.currentMap();
+        return island != null && HudWidget.Where.MINING.covers(island);
     }
 
     private static String findHoverText(Component c) {

@@ -78,7 +78,7 @@ public final class GlaciteTunnelsClient {
 		// class doc) -- so real location gating here goes through the check
 		// below instead, same as the chat parsing already does.
 		HudManager.register(new HudWidget("Glacite Tunnels Profit", f.hudX, f.hudY, f.hudScale,
-				() -> f.isEnabled() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content)
+				() -> f.isEnabled() && f.showPanel.get() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content)
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.MINING));
 
 		MineshaftAdvisor.register(f, GlaciteTunnelsFeature.LOGGER);

@@ -12,6 +12,8 @@ public class MiningProfitFeature extends Feature {
     private final MiningSession session = new MiningSession(db);
     private final BazaarPrices prices = new BazaarPrices();
 
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
@@ -26,7 +28,7 @@ public class MiningProfitFeature extends Feature {
 
     public MiningProfitFeature() {
         super("mining_profit", "Mining Profit Tracker",
-                "Tracks sack pickups, compacts them, shows profit per hour.", Category.MINING);
+                "Tracks sack pickups on the mining islands, compacts them, shows profit per hour.", Category.MINING);
     }
 
     public void init(Path configDir) { db.loadDefaults(configDir); }
@@ -40,10 +42,10 @@ public class MiningProfitFeature extends Feature {
 
     private long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
 
-    public void tick() {
+    public void tick(boolean onMiningIsland) {
         if (!isEnabled()) return;
         prices.tick();
-        session.tick(System.currentTimeMillis(), pauseMs());
+        session.tick(System.currentTimeMillis(), pauseMs(), onMiningIsland);
     }
 
     public MiningSession.Snapshot snapshot() {

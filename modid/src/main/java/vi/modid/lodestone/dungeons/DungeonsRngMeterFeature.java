@@ -32,6 +32,8 @@ public class DungeonsRngMeterFeature extends Feature {
 
 	public final DungeonsRngMeterState state = new DungeonsRngMeterState();
 
+	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still tracks)", true));
 	public final Setting.Slider deselectThresholdPercent = add(new Setting.Slider("deselect_threshold", "Deselect Threshold %", 90, 50, 100, 1));
 	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "HUD X (%)", 1, 0, 100, 1));
 	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 75, 0, 100, 1));

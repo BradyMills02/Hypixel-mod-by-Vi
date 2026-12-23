@@ -24,6 +24,8 @@ public class SlayerTimerFeature extends Feature {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Bool spawnAlert = add(new Setting.Bool("spawn_alert", "Alert When Your Boss Spawns", true));
     public final Setting.Bool killChat = add(new Setting.Bool("kill_chat", "Chat Line With Kill Time", true));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session Numbers", "Reset", this::resetSession));

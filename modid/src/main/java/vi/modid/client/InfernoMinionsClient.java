@@ -90,7 +90,7 @@ public final class InfernoMinionsClient {
 		// through the HypixelLocation check, respecting the existing
 		// onlyPrivateIsland toggle rather than hardcoding it.
 		HudManager.register(new HudWidget("Inferno Minion Profit", f.hudX, f.hudY, f.hudScale,
-				() -> f.isEnabled() && (!f.onlyPrivateIsland.get() || HypixelLocation.isOnPrivateIsland()),
+				() -> f.isEnabled() && f.showPanel.get() && (!f.onlyPrivateIsland.get() || HypixelLocation.isOnPrivateIsland()),
 				InfernoMinionsClient::content)
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
 

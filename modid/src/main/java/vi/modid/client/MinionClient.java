@@ -80,7 +80,7 @@ public final class MinionClient {
             if (feature.isEnabled() && feature.tooltip.get()) onTooltip(stack, lines);
         });
         HudManager.register(new HudWidget("Minion Fuel", f.x, f.y, f.scale,
-                () -> f.isEnabled() && !MinionStore.isEmpty()
+                () -> f.isEnabled() && f.showPanel.get() && !MinionStore.isEmpty()
                         && (!f.onlyOnIsland.get() || vi.modid.skyblock.SkyBlockLocation.is("Private Island")),
                 MinionClient::panel)
                 .where(HudWidget.Where.PRIVATE_ISLAND).when(HudWidget.When.ALWAYS));

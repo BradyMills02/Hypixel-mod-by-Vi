@@ -129,7 +129,7 @@ public final class HypixelLocation {
 
 	private static boolean anyFeatureNeedsLocation() {
 		return Features.GLACITE_TUNNELS.isEnabled() || Features.INFERNO_MINIONS.isEnabled()
-				|| Features.DUNGEONS_RNG_METER.isEnabled();
+				|| Features.DUNGEONS_RNG_METER.isEnabled() || Features.MINING_PROFIT.isEnabled();
 	}
 
 	private static boolean onHypixel(Minecraft client) {

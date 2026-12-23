@@ -29,7 +29,7 @@ public final class DeathTrackerClient {
         feature = f;
         DungeonRun.onEnd(DeathTrackerClient::onRunEnd);
         HudManager.register(new HudWidget("Dungeon Death Tracker", f.x, f.y, f.scale,
-                () -> f.isEnabled() && DungeonRun.inDungeon() && (f.alwaysShow.get() || !DungeonRun.deathsBy.isEmpty()),
+                () -> f.isEnabled() && f.showPanel.get() && DungeonRun.inDungeon() && (f.alwaysShow.get() || !DungeonRun.deathsBy.isEmpty()),
                 DeathTrackerClient::panel)
                 .where(HudWidget.Where.DUNGEONS).when(HudWidget.When.DUNGEON));
     }
