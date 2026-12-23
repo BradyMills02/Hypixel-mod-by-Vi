@@ -26,7 +26,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Marks Diana mobs you cocooned. The chat line says which mob; the spot comes from the mob's nametag just before it died
@@ -44,9 +43,6 @@ public final class CocoonMarkerClient {
     private static final int COCOON_COLOR = 0xFFFF55FF, HATCHED_COLOR = 0xFFFF5555;
     /** Skin of the egg sac heads. */
     private static final String SAC_SKIN = "4ceb0ed8fc2272b3d3d820676d52a38e7b2e8da8c687a233e0dabaa16c0e96df";
-    /** Mob nametags have a level or a health bar; anything else with a mob's name in it is not a mob. */
-    private static final Pattern MOB_TAG = Pattern.compile("\\[Lv\\s?\\d+]|❤");
-    private static final Pattern DEAD_TAG = Pattern.compile("(?:^|\\s)0(?:/[\\d.,]+[kKmMbB]?)?❤");
 
     private static final class Marker {
         final String mob;
@@ -124,10 +120,10 @@ public final class CocoonMarkerClient {
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e.getCustomName() == null) continue;
             String name = Text.strip(e.getCustomName().getString());
-            String mob = DianaChat.mobIn(name);
-            if (mob == null || !MOB_TAG.matcher(name).find()) continue;
+            String mob = DianaChat.mobInTag(name);
+            if (mob == null) continue;
             // the tag floats above the mob's head; mark the ground instead
-            tags.put(e.getId(), new Tag(e.getId(), mob, e.position().add(0, -2, 0), DEAD_TAG.matcher(name).find(), now));
+            tags.put(e.getId(), new Tag(e.getId(), mob, e.position().add(0, -2, 0), DianaChat.isDeadTag(name), now));
         }
         tags.values().removeIf(t -> now - t.seen() > TAG_MEMORY_MS);
     }
@@ -184,7 +180,7 @@ public final class CocoonMarkerClient {
         double range = now - m.since < HATCH_MS * 2 ? FRESH_RANGE : WANDER_RANGE;
         Tag best = null;
         for (Tag t : tags.values()) {
-            if (!t.mob().equals(m.mob) || t.dead() || t.seen() != now || followed(t.id())) continue;
+            if (!t.mob().equals(m.mob) || t.dead() || t.seen() != now || isFollowing(t.id())) continue;
             if (t.pos().distanceToSqr(m.pos) < range * range
                     && (best == null || t.pos().distanceToSqr(m.pos) < best.pos().distanceToSqr(m.pos))) best = t;
         }
@@ -202,7 +198,8 @@ public final class CocoonMarkerClient {
         return null;
     }
 
-    private static boolean followed(int id) {
+    /** True if this nametag belongs to a hatched mob that one of your markers is on. */
+    static boolean isFollowing(int id) {
         for (Marker m : markers) if (m.tagId == id) return true;
         return false;
     }

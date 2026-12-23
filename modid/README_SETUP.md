@@ -109,6 +109,13 @@ lists every term you've tracked.
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.
 
+## Diana Mob Highlight (Events > Diana, on by default)
+
+Outlines your own Diana mobs in green while they're in view (never through walls). A mob is yours when the
+"Spawned by: <you>" line under its name has your name. With "Only Highlight My Mobs" off, other players' mobs get a grey
+outline. If a mob is outlined wrongly or not at all: turn on "Log Mob / Spawned By Lines (debug)" and send me the
+`[diana highlight]` lines from logs/latest.log.
+
 ## Cocooned Mob Marker (Events > Diana, on by default)
 
 When chat says "CAUGHT! You cocooned a ..." for a Diana mob, the spot gets a box, a beam and a label with the mob's

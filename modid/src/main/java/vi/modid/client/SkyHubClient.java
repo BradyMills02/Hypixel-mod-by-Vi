@@ -55,6 +55,7 @@ public class SkyHubClient implements ClientModInitializer {
         MiningProfitClient.register(Features.MINING_PROFIT);
         DianaClient.register(Features.DIANA);
         CocoonMarkerClient.register(Features.COCOON_MARKER);
+        DianaHighlightClient.register(Features.DIANA_HIGHLIGHT);
         HuntingClient.register(Features.SHARD_PLANNER, Features.HUNTING_TRACKER, Features.CHOCOLATE_SHOP);
         ChocolateShopClient.register(Features.CHOCOLATE_SHOP);
         SvenT5Client.register(Features.SVEN_T5);

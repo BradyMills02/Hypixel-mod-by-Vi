@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.7.0",
+    "title": "Your Diana mobs are outlined",
+    "lines": [
+      "Diana mobs that belong to you now have a green outline, so you can tell them from other players' mobs.",
+      "It only shows while the mob is in view, not through walls.",
+      "Settings are in Events > Diana > Diana Mob Highlight. You can also outline everyone's mobs (others are grey), or turn it off."
+    ]
+  },
+  {
     "version": "0.6.0",
     "title": "Find your cocooned Diana mobs again",
     "lines": [
