@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.5",
+    "title": "Crash fix",
+    "lines": [
+      "Copying a very large route or block scan no longer crashes the game. It is saved to a file instead."
+    ]
+  },
+  {
     "version": "0.6.4",
     "title": "Safer saved files",
     "lines": [

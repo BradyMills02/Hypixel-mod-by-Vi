@@ -14,11 +14,11 @@ import java.util.Map;
 
 /**
  * XP levels it costs to apply each enchantment tier, plus vanilla level-to-XP maths.
- * Data: enchants_xp_cost from NotEnoughUpdates-REPO (MIT, see assets/modbyvi/items/NEU_REPO_LICENSE.txt).
+ * Data: enchants_xp_cost from NotEnoughUpdates-REPO (MIT, see assets/modbyvi/data/ENCHANTS_NEU_REPO_LICENSE.txt).
  */
 public final class EnchantXp {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    private static final String RESOURCE = "/assets/modbyvi/items/enchants_xp_cost.json";
+    private static final String RESOURCE = "/assets/modbyvi/data/enchants_xp_cost.json";
     private static Map<String, int[]> costs;
 
     private EnchantXp() {}

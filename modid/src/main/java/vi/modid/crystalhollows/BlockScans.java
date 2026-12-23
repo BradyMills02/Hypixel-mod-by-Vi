@@ -1,5 +1,6 @@
 package vi.modid.crystalhollows;
 
+import vi.modid.core.Clipboard;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -151,7 +152,7 @@ public final class BlockScans implements CrystalHollowsState.Listener {
         }
         saved.put(key(name), scan);
         boolean written = save();
-        mc.keyboardHandler.setClipboard(json(List.of(scan)));
+        Clipboard.copy(json(List.of(scan))); // says so itself if it had to use a file
         restart();
         // You are standing on it, so there is no need to search this lobby for it.
         if (state.inCrystalHollows() && state.lobbyReady()) {

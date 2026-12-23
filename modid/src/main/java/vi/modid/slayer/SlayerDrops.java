@@ -51,6 +51,7 @@ final class SlayerDrops {
         if (!m.matches()) return null;
         String name = (m.group(1) != null ? m.group(1) : m.group(3)).trim();
         if (name.isEmpty() || OTHER_SOURCE.matcher(name).find()) return null;
+        if (m.group(2) != null && m.group(2).length() > 9) return null; // not a real amount
         return new Drop(name, m.group(2) != null ? Long.parseLong(m.group(2)) : 1);
     }
 }

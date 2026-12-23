@@ -129,7 +129,7 @@ public final class CrystalHollowsClient {
             return;
         }
         for (String line : lines) SkyHubClient.LOGGER.info("[tab dump] {}", line);
-        mc.keyboardHandler.setClipboard(String.join("\n", lines));
+        vi.modid.core.Clipboard.copy(String.join("\n", lines));
         Chat.say("Tab list copied, paste it into the chat");
     }
 }

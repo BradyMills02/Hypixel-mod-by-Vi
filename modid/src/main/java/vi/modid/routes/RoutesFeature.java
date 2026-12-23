@@ -1,5 +1,6 @@
 package vi.modid.routes;
 
+import vi.modid.core.Clipboard;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -219,7 +220,7 @@ public class RoutesFeature extends Feature {
     public void exportToClipboard() {
         Route r = activeRoute();
         if (r == null) { Chat.say("§cSelect a route first."); return; }
-        Minecraft.getInstance().keyboardHandler.setClipboard(RouteParser.toColeWeight(r));
+        if (!Clipboard.copy(RouteParser.toColeWeight(r))) return;
         Chat.say("Copied §e" + r.name + "§r (" + r.points.size() + " points) as ColeWeight JSON.");
     }
 
