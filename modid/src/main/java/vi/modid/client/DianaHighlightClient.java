@@ -25,19 +25,21 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Finds Diana mobs once a tick and outlines them for {@link DianaHighlightFeature}. A mob is yours when the
+ * Works out once a tick which Diana mobs should glow for {@link DianaHighlightFeature}; the two glow mixins only look
+ * the entity up in that map. A mob is yours when the
  * "Spawned by: Name" line stacked with its nametag has your name. If a mob has no such line, it still counts as yours
  * when it appeared next to you right after your own "You dug out a ..." message, or is the one you cocooned.
  */
 public final class DianaHighlightClient {
-    private static final int MINE = 0xFF55FF55, OTHERS = 0xFFAAAAAA;
-    private static final double RANGE = 64, DUG_RANGE = 8;
+    private static final int OTHERS = 0x666666;
+    private static final double RANGE = 64, DUG_RANGE = 8, TWIN_RANGE = 6;
     private static final long DUG_MS = 3_000;
 
-    private record Mob(Entity tag, Entity body, String name, boolean mine) {}
+    private record Mob(Entity body, String name, int rgb) {}
 
     private static DianaHighlightFeature feature;
     private static final List<Mob> mobs = new ArrayList<>();
+    private static Map<Integer, Integer> glowing = Map.of(); // entity id -> RGB
     /** Every Diana nametag loaded right now, so a new one can be told apart from one that was already there. */
     private static final Set<Integer> known = new HashSet<>();
     private static final Set<Integer> dug = new HashSet<>(), logged = new HashSet<>();
@@ -62,6 +64,7 @@ public final class DianaHighlightClient {
         if (!feature.isEnabled() || mc.player == null || mc.level == null
                 || !(SkyBlockLocation.is("Hub") || Features.DIANA.diggingInHub())) {
             known.clear(); dug.clear(); logged.clear();
+            glowing = Map.of();
             return;
         }
         Player me = mc.player;
@@ -85,6 +88,7 @@ public final class DianaHighlightClient {
         }
 
         Pattern myName = Pattern.compile("(?i)(?<!\\w)" + Pattern.quote(me.getName().getString()) + "(?!\\w)");
+        Map<Integer, Integer> glow = new HashMap<>();
         boolean justDug = dugMob != null && System.currentTimeMillis() - dugAt < DUG_MS;
         for (Map.Entry<Entity, String> en : tags.entrySet()) {
             Entity tag = en.getKey();
@@ -93,30 +97,36 @@ public final class DianaHighlightClient {
             String owner = ownerOf.get(tag);
             boolean mine = owner != null ? myName.matcher(owner).find()
                     : dug.contains(tag.getId()) || CocoonMarkerClient.isFollowing(tag.getId());
+            Entity body = bodyFor(mc, tag);
             if (feature.debug.get() && logged.add(tag.getId()))
-                SkyHubClient.LOGGER.info("[diana highlight] '{}' owner line='{}' mine={}", name(tag), owner, mine);
-            if (mine || !feature.onlyMine.get()) mobs.add(new Mob(tag, bodyFor(mc, tag), name(tag), mine));
+                SkyHubClient.LOGGER.info("[diana highlight] '{}' owner line='{}' mine={} body={}", name(tag), owner, mine, body);
+            if (body == null || (!mine && feature.onlyMine.get())) continue;
+            int rgb = mine ? DianaHighlightFeature.rgb(en.getValue()) : OTHERS;
+            // Only what you can already see glows. The vanilla outline would otherwise show through walls.
+            if (me.hasLineOfSight(body)) {
+                glow.put(body.getId(), rgb);
+                mobs.add(new Mob(body, name(tag), rgb));
+            }
+            // Siamese Lynxes are two cats, which can share one nametag
+            Entity twin = en.getValue().equals("Siamese Lynx") ? twinOf(mc, body) : null;
+            if (twin != null && me.hasLineOfSight(twin)) glow.putIfAbsent(twin.getId(), rgb);
         }
+        glowing = glow;
         known.removeIf(id -> mc.level.getEntity(id) == null);
         dug.retainAll(known);
         logged.retainAll(known);
     }
 
+    /** Used by the glow mixins: the outline colour (RGB) of this entity, or null if it shouldn't glow. */
+    public static Integer glowColour(Entity e) { return glowing.isEmpty() ? null : glowing.get(e.getId()); }
+
     private static void render(WorldRender.Frame frame) {
-        if (mobs.isEmpty() || !feature.isEnabled()) return;
-        WorldRender.Frame f = frame.occluded(); // hidden behind blocks: no seeing mobs through walls
+        if (mobs.isEmpty() || !feature.isEnabled() || !feature.showName.get()) return;
+        WorldRender.Frame f = frame.occluded(); // hidden behind blocks
         for (Mob m : mobs) {
-            if (m.tag().isRemoved()) continue;
-            int color = m.mine() ? MINE : OTHERS;
-            AABB box;
-            if (m.body() != null && !m.body().isRemoved()) box = m.body().getBoundingBox().inflate(0.15);
-            else {
-                Vec3 t = m.tag().position();
-                box = new AABB(t.x - 0.5, t.y - 2.0, t.z - 0.5, t.x + 0.5, t.y - 0.1, t.z + 0.5);
-            }
-            f.box(box, color, 3f);
-            if (feature.showName.get())
-                f.label(m.name(), new Vec3((box.minX + box.maxX) / 2, box.maxY + 0.9, (box.minZ + box.maxZ) / 2), 1.2f, color);
+            if (m.body().isRemoved()) continue;
+            AABB box = m.body().getBoundingBox();
+            f.label(m.name(), new Vec3((box.minX + box.maxX) / 2, box.maxY + 1.05, (box.minZ + box.maxZ) / 2), 1.2f, 0xFF000000 | m.rgb());
         }
     }
 
@@ -135,6 +145,18 @@ public final class DianaHighlightClient {
             double dy = tag.getY() - e.getY(), dh = Math.hypot(tag.getX() - e.getX(), tag.getZ() - e.getZ());
             if (dy < -0.5 || dy > 4.0 || dh > 1.5) continue;
             double d = dh + Math.abs(dy) * 0.25;
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+    }
+
+    /** The other cat of a Siamese Lynx pair: the nearest one close by, or null. */
+    private static Entity twinOf(Minecraft mc, Entity body) {
+        Entity best = null;
+        double bestD = TWIN_RANGE * TWIN_RANGE;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == body || e.getType() != body.getType() || !isMob(e)) continue;
+            double d = e.distanceToSqr(body);
             if (d < bestD) { bestD = d; best = e; }
         }
         return best;

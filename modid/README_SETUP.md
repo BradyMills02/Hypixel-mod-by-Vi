@@ -113,9 +113,17 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
 
 ## Diana Mob Highlight (Events > Diana, on by default)
 
-Outlines your own Diana mobs in green while they're in view (never through walls). A mob is yours when the
-"Spawned by: <you>" line under its name has your name. With "Only Highlight My Mobs" off, other players' mobs get a grey
-outline. If a mob is outlined wrongly or not at all: turn on "Log Mob / Spawned By Lines (debug)" and send me the
+Your own Diana mobs get a glowing outline around the model while they're in view (never through walls). The color shows
+how often burrows give that mob, common to rare:
+
+- White: Minos Hunter, Siamese Lynxes
+- Green: Stranded Nymph, Cretan Bull
+- Blue: Harpy, Gaia Construct
+- Purple: Minotaur, Minos Champion
+- Cyan (elusive): Sphinx, Minos Inquisitor, Manticore, King Minos
+
+A mob is yours when the "Spawned by: <you>" line under its name has your name. With "Only Highlight My Mobs" off, other
+players' mobs glow grey. If a mob is outlined wrongly or not at all: turn on "Log Mob / Spawned By Lines (debug)" and send me the
 `[diana highlight]` lines from logs/latest.log.
 
 ## Cocooned Mob Marker (Events > Diana, on by default)

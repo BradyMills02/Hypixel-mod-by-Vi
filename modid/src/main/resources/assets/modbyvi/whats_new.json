@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.10.0",
+    "title": "Diana mobs glow in a color for how rare they are",
+    "lines": [
+      "Your Diana mobs now have a glowing outline around their body instead of a box.",
+      "Common to rare: white for Minos Hunter and Siamese Lynxes, green for Stranded Nymph and Cretan Bull, blue for Harpy and Gaia Construct, purple for Minotaur and Minos Champion.",
+      "Cyan is for the elusive ones: Sphinx, Minos Inquisitor, Manticore and King Minos.",
+      "Other players' mobs stay grey if you turn on highlighting for everyone's."
+    ]
+  },
+  {
     "version": "0.9.0",
     "title": "Find your cocooned Diana mobs, and see which mobs are yours",
     "lines": [
