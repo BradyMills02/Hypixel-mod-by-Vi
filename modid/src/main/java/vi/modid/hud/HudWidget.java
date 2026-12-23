@@ -24,7 +24,7 @@ public final class HudWidget {
     public enum Where {
         ANYWHERE("Anywhere"),
         HUB("Hub", "hub"),
-        MINING("Mines", "dwarven mines", "crystal hollows", "mineshaft", "glacite"),
+        MINING("Mines", "gold mine", "deep caverns", "dwarven mines", "crystal hollows", "mineshaft", "glacite"),
         FORAGING("Galatea & Park", "galatea", "moonglade marsh", "torrhus canyon", "the park"),
         CRIMSON_ISLE("Crimson Isle", "crimson isle"),
         GARDEN("Garden", "garden"),

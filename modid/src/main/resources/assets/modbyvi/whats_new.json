@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.5.1",
+    "title": "Mining and slayer trackers count at the right time",
+    "lines": [
+      "Mining Profit only counts on mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows and Mineshafts.",
+      "Its timer also stops when you leave them, and its panel now shows in the Gold Mine and Deep Caverns.",
+      "The Slayer Loot timer pauses when you haven't killed a boss for 5 minutes, so your hourly numbers stay right.",
+      "Change the 5 minutes with \"Pause After No Boss Kill\" in the Slayer Loot Tracker's settings. 0 means never pause."
+    ]
+  },
+  {
     "version": "0.5.0",
     "title": "Hide a tracker's panel and keep counting",
     "lines": [

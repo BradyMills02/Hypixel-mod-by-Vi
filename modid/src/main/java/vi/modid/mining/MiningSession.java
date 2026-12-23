@@ -22,7 +22,7 @@ public final class MiningSession {
     private final Map<String, Long> rawByChain = new LinkedHashMap<>();
     private final Map<String, ItemDatabase.Chain> chains = new LinkedHashMap<>();
     private long activeMs, lastGain, lastTick;
-    private boolean started;
+    private boolean started, away;
 
     public MiningSession(ItemDatabase db) { this.db = db; }
 
@@ -40,12 +40,13 @@ public final class MiningSession {
         rawByChain.merge(m.chain().key, amount * m.tier().amount(), Long::sum);
     }
 
-    /** pauseAfterMs = 0 means never pause. */
-    public synchronized void tick(long now, long pauseAfterMs) {
+    /** pauseAfterMs = 0 means never pause for being idle. The clock never runs away from the mining islands. */
+    public synchronized void tick(long now, long pauseAfterMs, boolean onMiningIsland) {
+        away = !onMiningIsland;
         if (!started) return;
         long dt = Math.min(now - lastTick, 5_000);
         lastTick = now;
-        if (!isIdle(now, pauseAfterMs)) activeMs += dt;
+        if (!away && !isIdle(now, pauseAfterMs)) activeMs += dt;
     }
 
     private boolean isIdle(long now, long pauseAfterMs) {
@@ -80,6 +81,6 @@ public final class MiningSession {
         }
         lines.sort(Comparator.comparingDouble(Line::value).reversed());
         double perHour = activeMs >= 5_000 ? total / (activeMs / 3_600_000.0) : 0;
-        return new Snapshot(lines, total, perHour, activeMs, started && isIdle(now, pauseAfterMs), started);
+        return new Snapshot(lines, total, perHour, activeMs, started && (away || isIdle(now, pauseAfterMs)), started);
     }
 }

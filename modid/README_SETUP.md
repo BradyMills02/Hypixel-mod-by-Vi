@@ -33,6 +33,7 @@ How it works
   (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
   minus a Bazaar tax % (default 1.25, change it to match your perks).
+- Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
 - Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
 
 Fixing data without recompiling
@@ -466,6 +467,7 @@ confirmed in `logs/latest.log`).
 - **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
   sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
   `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
+  The timer behind the hourly numbers pauses after 5 minutes without a boss kill ("Pause After No Boss Kill", 0 = never).
 - **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
   and a full queue.
 - **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.

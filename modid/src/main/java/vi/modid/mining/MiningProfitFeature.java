@@ -28,7 +28,7 @@ public class MiningProfitFeature extends Feature {
 
     public MiningProfitFeature() {
         super("mining_profit", "Mining Profit Tracker",
-                "Tracks sack pickups, compacts them, shows profit per hour.", Category.MINING);
+                "Tracks sack pickups on the mining islands, compacts them, shows profit per hour.", Category.MINING);
     }
 
     public void init(Path configDir) { db.loadDefaults(configDir); }
@@ -42,10 +42,10 @@ public class MiningProfitFeature extends Feature {
 
     private long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
 
-    public void tick() {
+    public void tick(boolean onMiningIsland) {
         if (!isEnabled()) return;
         prices.tick();
-        session.tick(System.currentTimeMillis(), pauseMs());
+        session.tick(System.currentTimeMillis(), pauseMs(), onMiningIsland);
     }
 
     public MiningSession.Snapshot snapshot() {
