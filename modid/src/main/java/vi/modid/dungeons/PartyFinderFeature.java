@@ -1,5 +1,7 @@
 package vi.modid.dungeons;
 
+import vi.modid.core.SafeFiles;
+import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vi.modid.core.Setting;
@@ -44,7 +46,8 @@ public class PartyFinderFeature extends DungeonFeature {
         avoid.clear();
         if (!Files.exists(file)) return;
         try {
-            for (String line : Files.readAllLines(file)) {
+            // lenient decoding: one odd character must not lose the whole list
+            for (String line : new String(Files.readAllBytes(file), StandardCharsets.UTF_8).split("\\R")) {
                 String t = line.trim();
                 if (t.isEmpty() || t.startsWith("#")) continue;
                 int sp = t.indexOf(' ');
@@ -53,6 +56,7 @@ public class PartyFinderFeature extends DungeonFeature {
             }
         } catch (Exception e) {
             LOGGER.warn("Could not read {}", file, e);
+            SafeFiles.backUp(file, LOGGER);
         }
     }
 
@@ -61,7 +65,7 @@ public class PartyFinderFeature extends DungeonFeature {
         List<String> out = new ArrayList<>();
         out.add("# Party Finder avoid list for Lodestone. One player per line: name, then an optional note.");
         for (var e : avoid.entrySet()) out.add(e.getValue().isEmpty() ? e.getKey() : e.getKey() + " " + e.getValue());
-        try { Files.write(file, out); }
+        try { SafeFiles.write(file, String.join("\n", out) + "\n"); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 

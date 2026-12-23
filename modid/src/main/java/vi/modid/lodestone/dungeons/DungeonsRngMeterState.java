@@ -45,6 +45,8 @@ public final class DungeonsRngMeterState {
 				new TypeToken<LinkedHashMap<String, Entry>>() {
 				}.getType(), logger);
 		if (loaded != null) {
+			loaded.values().removeIf(java.util.Objects::isNull);
+			for (Entry e : loaded.values()) if (e.runDeltasSinceAnchor == null) e.runDeltasSinceAnchor = new ArrayList<>();
 			entries = loaded;
 			entries.values().removeIf(java.util.Objects::isNull);
 		}

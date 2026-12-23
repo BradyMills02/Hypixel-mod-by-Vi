@@ -68,7 +68,8 @@ public class DungeonSplitsFeature extends DungeonFeature {
     public long best(String floor, String split) {
         FloorStats f = floors.get(floor);
         if (f == null || f.best == null) return 0;
-        return f.best.getOrDefault(split, 0L);
+        Long t = f.best.get(split);
+        return t == null ? 0 : t;
     }
 
     private void resetAll() { floors.clear(); save(); }

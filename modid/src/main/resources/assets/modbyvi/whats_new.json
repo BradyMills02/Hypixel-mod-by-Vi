@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.4",
+    "title": "Safer saved files",
+    "lines": [
+      "Slayer best times, the Party Finder avoid list and shard data now survive a damaged file.",
+      "Odd values in saved files can no longer cause errors."
+    ]
+  },
+  {
     "version": "0.6.3",
     "title": "Stress test fixes",
     "lines": [

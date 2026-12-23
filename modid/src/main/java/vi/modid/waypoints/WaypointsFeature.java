@@ -78,7 +78,7 @@ public class WaypointsFeature extends Feature {
         Map<String, List<Waypoint>> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, List<Waypoint>>>() {}.getType(), LOGGER);
         if (m != null) byIsland.putAll(m);
         byIsland.values().removeIf(java.util.Objects::isNull);
-        for (List<Waypoint> l : byIsland.values()) l.removeIf(java.util.Objects::isNull);
+        for (List<Waypoint> l : byIsland.values()) l.removeIf(w -> w == null || w.name == null);
     }
 
     private void save() {
