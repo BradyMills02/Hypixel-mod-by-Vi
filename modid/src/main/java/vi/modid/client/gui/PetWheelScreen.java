@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class PetWheelScreen extends Screen {
     private static final int SLICES = PetWheelStore.PER_PAGE;
-    private static final int SLICE = 0xF01E1E2A, SLICE_HOT = 0xF02A3B4D, RING = 0xF8101018;
+    private static final int SLICE = 0x99181826, SLICE_HOT = 0xB0285578, RING = 0xB0101018;
 
     private final KeyMapping key;
     private final Ui ui = new Ui();
@@ -54,6 +54,12 @@ public class PetWheelScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    /** Only a light tint behind the wheel, without the usual blur, so the game stays in view. */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+        g.fill(0, 0, width, height, 0x30000008);
+    }
 
     @Override
     public void onClose() {
@@ -135,7 +141,7 @@ public class PetWheelScreen extends Screen {
             g.item(icons[i], 0, 0);
             g.pose().popMatrix();
             centred(g, pet.name, x, y + 5, room, Ui.WHITE);
-            centred(g, "Lv " + pet.level, x, y + 5 + ui.lineH(), room, Ui.GRAY);
+            centred(g, "Lv " + pet.level, x, y + 5 + ui.lineH(), room, Ui.LIGHT);
         }
 
         // the middle: what you have out
@@ -214,7 +220,7 @@ public class PetWheelScreen extends Screen {
 
     private static int colorAt(double x, double y, int outer, int inner, int s, int gap, int hot) {
         double r = Math.hypot(x, y);
-        if (r < inner) return 0xF8181824;
+        if (r < inner) return 0xE0181826; // darker so the crosshair does not show through
         if (r < inner + 3 * s || r > outer) return RING;
         double turn = (Math.atan2(x, -y) / (Math.PI * 2) + 1) % 1;
         double inSlice = turn * SLICES % 1, toLine = Math.min(inSlice, 1 - inSlice) * Math.PI * 2 / SLICES;
