@@ -1,0 +1,2 @@
+{"schemaVersion":1,"id":"modbyvi-smoke","version":"1","name":"smoke","environment":"*",
+"entrypoints":{"fabric-client-gametest":["smoke.Smoke"]}}

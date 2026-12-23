@@ -60,3 +60,13 @@ jar {
         rename { "LICENSE_modbyvi" }
     }
 }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "modbyvi-smoke"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
