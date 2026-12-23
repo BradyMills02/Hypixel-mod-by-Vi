@@ -106,7 +106,7 @@ public class PetWheelScreen extends Screen {
         ui.begin();
         cx = width / 2;
         cy = height / 2;
-        radius = Math.max(70, Math.min(height / 2 - 34, width / 2 - 56));
+        radius = Math.max(70, Math.min(height / 2 - 34, width / 2 - 56) * 87 / 100);
         hole = radius / 3;
 
         page = Math.min(page, pages() - 1);
