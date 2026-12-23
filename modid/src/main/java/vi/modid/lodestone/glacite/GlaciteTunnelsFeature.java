@@ -33,6 +33,8 @@ public class GlaciteTunnelsFeature extends Feature {
 	public PeriodTracker ore;
 	public PeriodTracker corpse;
 
+	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
 	public final Setting.Choice mode = add(new Setting.Choice("mode", "Profit Mode",
 			List.of("Session", "Daily", "Total"), "Daily"));
 	public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",

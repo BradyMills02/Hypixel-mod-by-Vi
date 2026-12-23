@@ -62,6 +62,8 @@ public class InfernoMinionsFeature extends Feature {
 	private Path expiryFile;
 	public final InfernoMinionGroup[] groups = new InfernoMinionGroup[8];
 
+	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
 	public final Setting.Choice mode = add(new Setting.Choice("mode", "Confirmed Profit Mode",
 			List.of("Session", "Daily", "Total"), "Daily"));
 	public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));

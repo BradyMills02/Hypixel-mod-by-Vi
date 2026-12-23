@@ -15,6 +15,9 @@ public class MinionProfitFeature extends Feature {
     /** Set by MinionProfitClient: reloads prices. Declared first so the Refresh button below can use it. */
     public Runnable onRefresh;
 
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
+    public final Setting.Bool showInferno = add(new Setting.Bool("show_inferno_panel", "Show Inferno Panel (off = hidden, still counts)", true));
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer", "NPC Sell"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));

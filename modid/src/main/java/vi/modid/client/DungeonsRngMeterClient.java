@@ -100,7 +100,7 @@ public final class DungeonsRngMeterClient {
 		// through the HypixelLocation check, matching Lodestone's own
 		// DungeonsRngMeterOverlay (shows in the Dungeon Hub or an active Catacombs run).
 		HudManager.register(new HudWidget("Dungeons RNG Meter", f.hudX, f.hudY, f.hudScale,
-				() -> f.isEnabled() && (HypixelLocation.isInDungeonHub() || HypixelLocation.isInDungeon()),
+				() -> f.isEnabled() && f.showPanel.get() && (HypixelLocation.isInDungeonHub() || HypixelLocation.isInDungeon()),
 				DungeonsRngMeterClient::content)
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.DUNGEON));
 	}

@@ -4,6 +4,8 @@ import vi.modid.core.Setting;
 
 /** Deaths this run: who died, how many times, and what killed them last. */
 public class DeathTrackerFeature extends DungeonFeature {
+    /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
+    public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Bool cause = add(new Setting.Bool("cause", "Show What Killed Them Last", true));
     public final Setting.Bool alwaysShow = add(new Setting.Bool("always_show", "Show Panel Before Anyone Dies", false));
     public final Setting.Bool endChat = add(new Setting.Bool("end_chat", "Chat Summary Of Deaths When The Run Ends", true));
