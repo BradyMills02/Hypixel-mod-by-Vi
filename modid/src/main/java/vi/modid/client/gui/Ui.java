@@ -3,6 +3,8 @@ package vi.modid.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +60,20 @@ public final class Ui {
     public int width(String s) { return (int) Math.ceil(Minecraft.getInstance().font.width(s) * small); }
 
     public void text(GuiGraphicsExtractor g, String s, int x, int y, int color) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(small, small);
+        g.text(Minecraft.getInstance().font, s, 0, 0, color);
+        g.pose().popMatrix();
+    }
+
+    /** Body text split into lines no wider than {@code maxW}. */
+    public List<FormattedCharSequence> wrap(String s, int maxW) {
+        return Minecraft.getInstance().font.split(Component.literal(s), (int) (Math.max(1, maxW) / small));
+    }
+
+    /** One line from {@link #wrap}. */
+    public void text(GuiGraphicsExtractor g, FormattedCharSequence s, int x, int y, int color) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(small, small);

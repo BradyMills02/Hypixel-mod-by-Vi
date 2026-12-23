@@ -7,23 +7,22 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import vi.modid.client.gui.Rounded;
+import vi.modid.client.gui.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The popup itself: a rounded dark card. Escape is the same as Remind Me Later. Colours match SkyHubScreen. */
+/** The popup itself, in the shared menu look. Escape and Close are the same as Remind Me Later. */
 class WhatsNewScreen extends Screen {
-    private static final int BG = 0xF8101018, HEADER_BG = 0xFF181822, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
-            LIGHT = 0xFFDDDDDD, DIVIDER = 0xFF33334A, CARD = 0xFF1E1E2A, BTN = 0xFF2E2E42, BTN_HOVER = 0xFF44445E;
-    private static final int HEADER_H = 46, BTN_W = 130, BTN_H = 22;
+    private static final int BTN_W = 130;
 
     /** One thing in the scrolling list: a version heading, or one change. */
     private record Block(String heading, List<FormattedCharSequence> rows, int height) {}
 
     private final List<WhatsNew.Entry> entries; // newest first
     private final Screen parent;
+    private final Ui ui = new Ui();
     private int scroll, maxScroll;
-    private int skipX, laterX, btnY, btnW;
 
     WhatsNewScreen(List<WhatsNew.Entry> entries, Screen parent) {
         super(Component.literal("What's New"));
@@ -39,24 +38,24 @@ class WhatsNewScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
+        ui.begin();
 
-        int pw = Math.min(width - 20, 380), ph = Math.min(height - 20, 270);
+        int pw = Math.min(width - 12, 400), ph = Math.min(height - 12, 290);
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        Rounded.fill(g, px - 1, py - 1, pw + 2, ph + 2, 17, DIVIDER); // thin edge
-        Rounded.fill(g, px, py, pw, ph, 16, BG);
-        Rounded.fill(g, px + 6, py + 6, pw - 12, HEADER_H - 6, 12, HEADER_BG);
-        String latest = "v" + entries.get(0).version();
-        g.text(font, "What's New", px + 18, py + 13, ACCENT);
-        g.text(font, latest, px + pw - 18 - font.width(latest), py + 13, ACCENT);
-        g.text(font, entries.get(0).title(), px + 18, py + 27, WHITE);
+        int left = px + Ui.PAD, right = px + pw - Ui.PAD;
+        int rowH = ui.lineH();
+        ui.panel(g, px, py, pw, ph);
 
-        btnY = py + ph - BTN_H - 9;
-        int top = py + HEADER_H + 7, bottom = btnY - 8;
+        ui.title(g, "What's New", left + 2, py + 9);
+        int closeX = ui.chipRight(g, mx, my, right, py + 5, "Close", this::onClose);
+        ui.textRight(g, "v" + entries.get(0).version(), closeX - 6, py + 9, Ui.GRAY);
+        ui.whole(g, entries.get(0).title(), left + 2, py + 23, right - left - 4, Ui.WHITE);
+        int line = py + 24 + rowH;
+        g.fill(left, line, right, line + 1, Ui.DIVIDER);
 
-        // Smaller body text. One screen pixel less per font pixel keeps the letters crisp.
-        int gui = Math.max(1, (int) minecraft.getWindow().getGuiScale());
-        float small = gui >= 3 ? (gui - 1f) / gui : 1f;
-        int rowH = (int) Math.ceil(10 * small) + 1;
+        int btnY = py + ph - Ui.CHIP_H - 7;
+        int top = line + 5, bottom = btnY - 6;
+        int rowRight = right - 7; // the scrollbar's room
 
         List<Block> blocks = new ArrayList<>();
         int total = 0;
@@ -64,64 +63,47 @@ class WhatsNewScreen extends Screen {
             if (entries.size() > 1) {
                 blocks.add(new Block("Version " + entry.version(), List.of(), rowH + 4));
             }
-            for (String line : entry.lines()) {
-                List<FormattedCharSequence> rows = font.split(Component.literal(line), (int) ((pw - 52) / small));
-                blocks.add(new Block(null, rows, rows.size() * rowH + 6));
+            for (String change : entry.lines()) {
+                List<FormattedCharSequence> rows = ui.wrap(change, rowRight - left - 22);
+                blocks.add(new Block(null, rows, rows.size() * rowH + 7));
             }
         }
         for (Block block : blocks) total += block.height();
         maxScroll = Math.max(0, total - (bottom - top));
         scroll = Math.max(0, Math.min(maxScroll, scroll));
 
-        g.enableScissor(px, top, px + pw, bottom);
+        g.enableScissor(left, top, rowRight, bottom);
         int y = top - scroll;
         for (Block block : blocks) {
             if (block.heading() != null) {
-                g.text(font, block.heading(), px + 16, y + 3, ACCENT);
+                ui.text(g, block.heading(), left + 2, y + 3, Ui.ACCENT);
             } else {
-                Rounded.fill(g, px + 10, y, pw - 26, block.height() - 3, 7, CARD);
-                Rounded.fill(g, px + 18, y + 3 + (rowH - 4) / 2, 3, 3, 2, ACCENT);
+                boolean hover = mx >= left && mx < rowRight && my >= Math.max(y, top)
+                        && my < Math.min(y + block.height() - Ui.GAP, bottom);
+                ui.card(g, left, y, rowRight - left, block.height() - Ui.GAP, hover);
+                Rounded.fill(g, left + 7, y + 2 + (rowH - 3) / 2, 3, 3, 2, Ui.ACCENT);
                 int ty = y + 3;
                 for (FormattedCharSequence row : block.rows()) {
-                    g.pose().pushMatrix();
-                    g.pose().translate(px + 27, ty);
-                    g.pose().scale(small, small);
-                    g.text(font, row, 0, 0, LIGHT);
-                    g.pose().popMatrix();
+                    ui.text(g, row, left + 16, ty, Ui.LIGHT);
                     ty += rowH;
                 }
             }
             y += block.height();
         }
         g.disableScissor();
+        ui.scrollbar(g, right - 4, top, bottom - top, total, scroll);
 
-        if (maxScroll > 0) { // scrollbar, only when there is more to read
-            int track = bottom - top, thumb = Math.max(14, track * track / total);
-            int ty = top + (track - thumb) * scroll / maxScroll;
-            Rounded.fill(g, px + pw - 11, top, 4, track, 2, DIVIDER);
-            Rounded.fill(g, px + pw - 11, ty, 4, thumb, 2, ACCENT);
-        }
-
-        btnW = Math.min(BTN_W, (pw - 30) / 2);
-        skipX = px + pw / 2 - btnW - 4;
-        laterX = px + pw / 2 + 4;
-        button(g, "Skip", skipX, mx, my);
-        button(g, "Remind Me Later", laterX, mx, my);
-    }
-
-    private void button(GuiGraphicsExtractor g, String text, int x, int mx, int my) {
-        boolean hover = mx >= x && mx < x + btnW && my >= btnY && my < btnY + BTN_H;
-        Rounded.fill(g, x, btnY, btnW, BTN_H, BTN_H / 2, hover ? BTN_HOVER : BTN);
-        g.text(font, text, x + (btnW - font.width(text)) / 2, btnY + 7, WHITE);
+        int btnW = Math.min(BTN_W, (pw - 30) / 2);
+        ui.chip(g, mx, my, px + pw / 2 - btnW - 2, btnY, btnW, "Skip", false, () -> {
+            WhatsNew.skip(entries.get(0).version());
+            onClose();
+        });
+        ui.chip(g, mx, my, px + pw / 2 + 2, btnY, btnW, "Remind Me Later", false, this::onClose);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mx = event.x(), my = event.y();
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && my >= btnY && my < btnY + BTN_H) {
-            if (mx >= skipX && mx < skipX + btnW) { WhatsNew.skip(entries.get(0).version()); onClose(); return true; }
-            if (mx >= laterX && mx < laterX + btnW) { onClose(); return true; }
-        }
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ui.click(event.x(), event.y())) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
