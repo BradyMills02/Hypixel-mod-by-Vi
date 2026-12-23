@@ -60,8 +60,12 @@ public final class PetWheelClient {
         feature.key.attach(openKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            PetWheelPassThrough.tick(mc);
             while (openKey.consumeClick()) {
-                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) PetWheelScreen.open(openKey);
+                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) {
+                    if (feature.equipFromWheel.get()) PetWheelPassThrough.open(openKey);
+                    else PetWheelScreen.open(openKey);
+                }
             }
         });
 
@@ -71,6 +75,7 @@ public final class PetWheelClient {
             int[] ticks = {0};
             ScreenEvents.afterTick(screen).register(t -> { if (ticks[0]++ % 5 == 0) read(menu); });
             ScreenEvents.afterExtract(screen).register(PetWheelClient::highlight);
+            PetWheelPassThrough.attach(menu);
         });
 
         ChatFeed.register((message, overlay) -> {
@@ -100,13 +105,13 @@ public final class PetWheelClient {
         player.connection.sendCommand("pets");
     }
 
-    private static List<String> lore(ItemStack stack) {
+    static List<String> lore(ItemStack stack) {
         return stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream()
                 .map(l -> Text.strip(l.getString())).toList();
     }
 
     /** Which pet this stack is, as the key it is saved under, or null if it is not one of your pets. */
-    private static String keyOf(ItemStack stack, PetText.Name name) {
+    static String keyOf(ItemStack stack, PetText.Name name) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null) {
             String info = data.copyTag().getStringOr("petInfo", "");
@@ -126,6 +131,7 @@ public final class PetWheelClient {
 
     private static void read(AbstractContainerScreen<?> menu) {
         boolean changed = false;
+        int page = PetText.page(menu.getTitle().getString());
         for (Slot slot : menu.getMenu().slots) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
@@ -135,6 +141,7 @@ public final class PetWheelClient {
             if (!PetText.isOwnedPet(lore)) continue;
             changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack),
                     PetText.skill(lore), name.favourite());
+            changed |= PetWheelStore.seenOnPage(keyOf(stack, name), page);
             if (PetText.isEquipped(lore)) PetWheelStore.setEquipped(name.name());
         }
         if (changed) PetWheelStore.save();

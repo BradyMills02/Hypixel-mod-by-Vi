@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.10.0",
+    "title": "Equip pets from the wheel (optional)",
+    "lines": [
+      "New setting on Pet Wheel: Equip From The Wheel. It is off unless you turn it on.",
+      "Your click on a slice is passed to that pet in the Pets menu. For a pet on another page the first click turns the page, then click again.",
+      "Hypixel does not say this is allowed. Turning it on is at your own risk."
+    ]
+  },
+  {
     "version": "0.9.0",
     "title": "Easier to add pets to your wheel",
     "lines": [
