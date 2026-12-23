@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0",
+    "title": "New look for every menu",
+    "lines": [
+      "The main menu, price alerts, item picker, fishing stats, crown sources, patch notes and Edit HUD match the Shard Planner.",
+      "Edit HUD only draws the panel you pick, hover or tick, so panels no longer pile on top of each other."
+    ]
+  },
+  {
     "version": "0.5.4",
     "title": "Better damage ranking",
     "lines": [
