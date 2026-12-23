@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.9.0",
+    "title": "Find your cocooned Diana mobs, and see which mobs are yours",
+    "lines": [
+      "When you cocoon a Diana mob, its spot is now marked with a box, a beam, the mob's name and how far away it is.",
+      "It counts down to the hatch, and stays there while you dig other burrows. It goes away when the mob dies.",
+      "Settings are in Events > Diana > Cocooned Mob Marker. You can mark only rare mobs, or turn it off.",
+      "Diana mobs that belong to you now have a green outline, so you can tell them from other players' mobs.",
+      "It only shows while the mob is in view, not through walls.",
+      "Settings are in Events > Diana > Diana Mob Highlight. You can also outline everyone's mobs (others are grey), or turn it off."
+    ]
+  },
+  {
     "version": "0.8.0",
     "title": "Pet Wheel",
     "lines": [
