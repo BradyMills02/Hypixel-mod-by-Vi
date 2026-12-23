@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.6.1",
+    "title": "Bug fixes",
+    "lines": [
+      "Inferno fuel timers are kept after a restart, and Reset All now resets the HUD.",
+      "A damaged settings file is backed up instead of being wiped.",
+      "Slayer loot, chocolate shop purchases and Party Finder counting are more accurate.",
+      "Forgetting fuel data no longer erases minion profit history.",
+      "Unfinished features are hidden, Dungeon Map has its own tab, and several things run lighter."
+    ]
+  },
+  {
     "version": "0.6.0",
     "title": "New look for every menu",
     "lines": [
