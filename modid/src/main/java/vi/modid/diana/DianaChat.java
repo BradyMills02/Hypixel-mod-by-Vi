@@ -21,7 +21,7 @@ public final class DianaChat {
     private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\([^)]*Magic Find\\)\\s*$");
     private static final Pattern DUG_OUT = Pattern.compile("^You dug out (?:an? )?(.+?)!?$");
     // "Uh oh! You dug out a Minos Hunter!", "Woah! You dug out a Minos Inquisitor!" (prefix varies)
-    private static final Pattern MOB_LINE = Pattern.compile("^(?!.*DROP!).*You dug out (?:a |an |the )?(.+?)!?$");
+    private static final Pattern MOB_LINE = Pattern.compile("^(?!.*DROP!)[A-Za-z ,'!?]{0,24}You dug out (?:a |an |the )?(.+?)!?$");
     /** Diana mobs, longest first so "Minos Champion" wins over shorter matches. Siamese Lynxes come as a pair. */
     public static final java.util.List<String> MOBS = java.util.List.of(
             "Minos Inquisitor", "Minos Champion", "Gaia Construct", "Stranded Nymph", "Siamese Lynx",

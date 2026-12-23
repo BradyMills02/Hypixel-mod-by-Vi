@@ -43,6 +43,8 @@ public final class ChatFeed {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (overlay) actionBarSeen++; else chatSeen++;
+            // real lines are far shorter; a huge one could overflow the pattern matching in a reader
+            if (message.getString().length() > 1000) return true;
             for (BiConsumer<Component, Boolean> r : READERS) {
                 try { r.accept(message, overlay); }
                 catch (RuntimeException e) { LOGGER.warn("[chat feed] a reader failed on '{}'", message.getString(), e); }

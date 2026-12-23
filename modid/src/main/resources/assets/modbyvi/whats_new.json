@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.3",
+    "title": "Stress test fixes",
+    "lines": [
+      "Other players typing Diana messages in chat no longer count on your tracker.",
+      "Fixed a few crashes from unusually long or large text.",
+      "Shard Planner text stays readable on small windows, and empty menu tabs are hidden."
+    ]
+  },
+  {
     "version": "0.6.2",
     "title": "Easier to read patch notes",
     "lines": [

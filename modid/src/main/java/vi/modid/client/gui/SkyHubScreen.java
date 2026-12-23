@@ -118,6 +118,7 @@ public class SkyHubScreen extends Screen {
         int step = Math.max(9, Math.min(16, (bottom - y) / rows));
         for (Category c : Category.values()) {
             boolean parent = c == selCategory;
+            if (!parent && FeatureRegistry.in(c, null).isEmpty()) continue; // nothing to show there
             boolean folds = !c.subcategories().isEmpty();
             int textY = tab(g, mx, my, x, y, w, step - 1, parent && selSub == null, () -> select(c, null));
             if (parent) Rounded.fill(g, x + 1, y + 2, 2, step - 5, 1, Ui.ACCENT);
@@ -128,6 +129,7 @@ public class SkyHubScreen extends Screen {
 
             // subcategory tabs only under the open category, so the sidebar fits as tabs are added
             for (String sub : parent ? c.subcategories() : List.<String>of()) {
+                if (!sub.equals(selSub) && FeatureRegistry.in(c, sub).isEmpty()) continue;
                 boolean picked = sub.equals(selSub);
                 int subY = tab(g, mx, my, x + 8, y, w - 8, step - 1, picked, () -> select(c, sub));
                 ui.whole(g, sub, x + 18, subY, w - 22, picked ? Ui.ACCENT : Ui.GRAY);

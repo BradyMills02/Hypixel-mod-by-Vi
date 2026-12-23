@@ -256,6 +256,11 @@ public class ShardBrowserScreen extends Screen {
     private void whole(GuiGraphicsExtractor g, String s, int x, int y, int maxW, int color) {
         int w = width(s);
         float scale = w <= maxW || w == 0 ? small : small * Math.max(1, maxW) / w;
+        if (scale < small * 0.8f) { // any smaller cannot be read: cut it instead, the full text is in the bottom line
+            scale = small * 0.8f;
+            while (!s.isEmpty() && font.width(s + "...") * scale > maxW) s = s.substring(0, s.length() - 1);
+            s += "...";
+        }
         g.pose().pushMatrix();
         g.pose().translate(x, y + (small - scale) * 4);
         g.pose().scale(scale, scale);
@@ -269,7 +274,10 @@ public class ShardBrowserScreen extends Screen {
         int shardsW = Math.max(width("96 / 96"), width("Shards"));
         int priceW = Math.max(width("999.99M"), Math.max(width("Insta to max"), width("Order next lvl")));
         int rank = x + 4, icon = rank + rankW + 3, name = icon + ICON + 4;
-        int order = x + w - 5 - priceW, insta = order - gap - priceW, shards = insta - gap - shardsW;
+        int order = x + w - 5 - priceW, insta = order - gap - priceW;
+        // on a small window only the price you are buying at is shown, so the names have room
+        if (w < 430) order = insta = x + w - 5 - priceW;
+        int shards = insta - gap - shardsW;
         int flex = Math.max(0, shards - gap - name);
         // the gain starts just past the longest name in the list, and always keeps a fair share of the room
         int nameW = Math.min(longestName() + 12, flex * 55 / 100);
@@ -310,8 +318,9 @@ public class ShardBrowserScreen extends Screen {
         text(g, "Shard", c.name(), top, GRAY);
         text(g, "You gain", c.gain(), top, GRAY);
         textRight(g, "Shards", c.shards() + c.shardsW(), top, GRAY);
-        textRight(g, "Insta" + target, c.insta() + c.priceW(), top, insta ? ACCENT : GRAY);
-        textRight(g, "Order" + target, c.order() + c.priceW(), top, insta ? GRAY : ACCENT);
+        boolean both = c.order() != c.insta();
+        if (both || insta) textRight(g, "Insta" + target, c.insta() + c.priceW(), top, insta ? ACCENT : GRAY);
+        if (both || !insta) textRight(g, "Order" + target, c.order() + c.priceW(), top, insta ? GRAY : ACCENT);
         top += lineH + 1;
 
         int step = ROW_H + ROW_GAP;
@@ -434,8 +443,9 @@ public class ShardBrowserScreen extends Screen {
         String instaText = maxed ? "Maxed" : ready ? "Ready" : price(r.instaCost());
         String orderText = maxed ? "Maxed" : ready ? "Ready" : price(r.orderCost());
         int bright = ready && !maxed ? ACCENT : maxed ? GRAY : WHITE;
-        textRight(g, instaText, c.insta() + c.priceW(), ty, insta ? bright : GRAY);
-        textRight(g, orderText, c.order() + c.priceW(), ty, insta ? GRAY : bright);
+        boolean both = c.order() != c.insta();
+        if (both || insta) textRight(g, instaText, c.insta() + c.priceW(), ty, insta ? bright : GRAY);
+        if (both || !insta) textRight(g, orderText, c.order() + c.priceW(), ty, insta ? GRAY : bright);
     }
 
     /** One command for one click. Hypixel opens the Bazaar over this screen. */
