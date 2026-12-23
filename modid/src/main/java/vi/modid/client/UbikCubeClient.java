@@ -1,5 +1,6 @@
 package vi.modid.client;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -146,6 +147,7 @@ public final class UbikCubeClient {
             if (o.has("ubik_reminded_at")) remindedAt = o.get("ubik_reminded_at").getAsLong();
         } catch (Exception e) {
             SkyHubClient.LOGGER.warn("Could not read {}", file, e);
+            SafeFiles.backUp(file, SkyHubClient.LOGGER);
         }
     }
 
@@ -154,8 +156,8 @@ public final class UbikCubeClient {
         JsonObject o = new JsonObject();
         o.addProperty("ubik_ready_at", readyAt);
         o.addProperty("ubik_reminded_at", remindedAt);
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(o, w);
+        try {
+            SafeFiles.write(file, GSON.toJson(o));
         } catch (Exception e) {
             SkyHubClient.LOGGER.warn("Could not save {}", file, e);
         }

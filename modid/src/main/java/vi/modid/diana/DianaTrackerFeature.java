@@ -1,5 +1,6 @@
 package vi.modid.diana;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -113,34 +114,25 @@ public class DianaTrackerFeature extends Feature {
         prices.init(configDir);
         file = configDir.resolve("skyhub_diana.json");
         Map<Integer, DianaStats> terms = new LinkedHashMap<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file)) {
-                Map<Integer, DianaStats> loaded = GSON.fromJson(r, new TypeToken<Map<Integer, DianaStats>>() {}.getType());
-                if (loaded != null) terms.putAll(loaded);
-            } catch (Exception e) {
-                LOGGER.warn("Could not read {}, starting fresh", file, e);
-            }
-        }
+        Map<Integer, DianaStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<Integer, DianaStats>>() {}.getType(), LOGGER);
+        if (loaded != null) terms.putAll(loaded);
+        terms.values().removeIf(java.util.Objects::isNull);
         tracker = new DianaTracker(terms);
 
         sinceFile = configDir.resolve("skyhub_diana_since.json");
-        DianaSince.Data sd = null;
-        if (Files.exists(sinceFile)) {
-            try (Reader r = Files.newBufferedReader(sinceFile)) { sd = GSON.fromJson(r, DianaSince.Data.class); }
-            catch (Exception e) { LOGGER.warn("Could not read {}", sinceFile, e); }
-        }
+        DianaSince.Data sd = SafeFiles.readJson(sinceFile, GSON, DianaSince.Data.class, LOGGER);
         since = new DianaSince(sd);
     }
 
     public void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(new TreeMap<>(tracker.terms()), w);
+        try {
+            SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.terms())));
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file, e);
         }
         if (sinceFile != null) {
-            try (Writer w = Files.newBufferedWriter(sinceFile)) { GSON.toJson(since.data(), w); }
+            try { SafeFiles.write(sinceFile, GSON.toJson(since.data())); }
             catch (Exception e) { LOGGER.warn("Could not save {}", sinceFile, e); }
         }
     }

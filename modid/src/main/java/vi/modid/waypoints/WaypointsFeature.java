@@ -1,5 +1,6 @@
 package vi.modid.waypoints;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -74,18 +75,15 @@ public class WaypointsFeature extends Feature {
 
     public void init(Path configDir) {
         file = configDir.resolve("skyhub_waypoints.json");
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            Map<String, List<Waypoint>> m = GSON.fromJson(r, new TypeToken<Map<String, List<Waypoint>>>() {}.getType());
-            if (m != null) byIsland.putAll(m);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
-        }
+        Map<String, List<Waypoint>> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, List<Waypoint>>>() {}.getType(), LOGGER);
+        if (m != null) byIsland.putAll(m);
+        byIsland.values().removeIf(java.util.Objects::isNull);
+        for (List<Waypoint> l : byIsland.values()) l.removeIf(java.util.Objects::isNull);
     }
 
     private void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(byIsland, w); }
+        try { SafeFiles.write(file, GSON.toJson(byIsland)); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 

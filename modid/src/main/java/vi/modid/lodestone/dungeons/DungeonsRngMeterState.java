@@ -1,5 +1,6 @@
 package vi.modid.lodestone.dungeons;
 
+import vi.modid.core.SafeFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,23 +41,18 @@ public final class DungeonsRngMeterState {
 	public void load(Path configDir, Logger logger) {
 		this.logger = logger;
 		this.file = configDir.resolve("skyhub_lodestone_dungeons_rng_meter.json");
-		try {
-			if (Files.exists(file)) {
-				Map<String, Entry> loaded = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8),
-						new TypeToken<LinkedHashMap<String, Entry>>() {
-						}.getType());
-				if (loaded != null) {
-					entries = loaded;
-				}
-			}
-		} catch (IOException e) {
-			logger.warn("Failed to load dungeons RNG meter state", e);
+		Map<String, Entry> loaded = SafeFiles.readJson(file, GSON,
+				new TypeToken<LinkedHashMap<String, Entry>>() {
+				}.getType(), logger);
+		if (loaded != null) {
+			entries = loaded;
+			entries.values().removeIf(java.util.Objects::isNull);
 		}
 	}
 
 	private void save() {
 		try {
-			Files.writeString(file, GSON.toJson(entries), StandardCharsets.UTF_8);
+			SafeFiles.write(file, GSON.toJson(entries));
 		} catch (IOException e) {
 			logger.warn("Failed to save dungeons RNG meter state", e);
 		}

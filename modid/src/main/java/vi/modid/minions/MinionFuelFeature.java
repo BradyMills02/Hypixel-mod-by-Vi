@@ -22,8 +22,8 @@ public class MinionFuelFeature extends Feature {
     public final Setting.Bool alert = add(new Setting.Bool("alert", "Chat Message When Fuel Runs Out", true));
     public final Setting.Bool sound = add(new Setting.Bool("sound", "Sound When Fuel Runs Out", true));
     public final Setting.Bool tooltip = add(new Setting.Bool("tooltip", "Run-Out Time On The Fuel Tooltip", true));
-    public final Setting.Action forget = add(new Setting.Action("forget", "Forget All Minions", "Clear",
-            MinionStore::clear));
+    public final Setting.Action forget = add(new Setting.Action("forget", "Forget All Fuel Data", "Clear",
+            MinionStore::clearFuel));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 30, 0, 100, 1));

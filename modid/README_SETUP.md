@@ -240,7 +240,7 @@ Fuel keeps burning while you're offline, so the countdown does too.
 - Chat message and sound when a minion runs out, wherever you are (also for minions that ran out while you were away).
 - Hover the fuel in a minion's menu to see when it runs out, as a day and time.
 - Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
-  fuel name, "Forget All Minions" (use it after you move minions around).
+  fuel name, "Forget All Fuel Data" (use it after you move minions around; profit history is kept).
 
 Display only: it reads the menu you opened and never clicks or moves anything.
 

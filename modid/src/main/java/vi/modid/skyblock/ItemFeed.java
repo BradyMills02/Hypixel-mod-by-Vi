@@ -1,5 +1,9 @@
 package vi.modid.skyblock;
 
+import java.util.function.BooleanSupplier;
+import java.util.IdentityHashMap;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -37,7 +41,11 @@ public final class ItemFeed {
     /** amount is negative only for sack compaction (raw items turned into their compacted form). */
     public interface Listener { void gained(String name, long amount, Source source); }
 
-    private static final List<Listener> LISTENERS = new ArrayList<>();
+    private record Entry(BooleanSupplier wanted, Listener listener) {}
+
+    private static final List<Entry> LISTENERS = new ArrayList<>();
+    /** uuid by the item's (immutable) custom data object, so the NBT is only copied once per item. */
+    private static final Map<CustomData, String> UUIDS = new IdentityHashMap<>();
     private static final long SETTLE_MS = 800;   // ignore changes this long after a menu closes
     private static final long HOLD_MS = 600;     // inventory gains wait this long before being reported
     private static final long REGAIN_MS = 60_000; // stackables lost this recently aren't new when they come back
@@ -59,7 +67,13 @@ public final class ItemFeed {
 
     private ItemFeed() {}
 
-    public static void listen(Listener l) { LISTENERS.add(l); }
+    /** wanted says whether this listener is switched on; with none on, nothing is read. */
+    public static void listen(BooleanSupplier wanted, Listener l) { LISTENERS.add(new Entry(wanted, l)); }
+
+    private static boolean anyWanted() {
+        for (Entry e : LISTENERS) if (e.wanted().getAsBoolean()) return true;
+        return false;
+    }
 
     public static void setDebug(boolean d) { debug = d; }
 
@@ -72,7 +86,7 @@ public final class ItemFeed {
             pause();
             return;
         }
-        if (!plain.startsWith("[Sacks]")) return;
+        if (!plain.startsWith("[Sacks]") || !anyWanted()) return;
         if (System.currentTimeMillis() - lastSackMenu < SACK_MENU_MS) { log("sack message ignored: sack menu was open"); return; }
         String hover = Text.allHoverText(message);
         if (hover == null) return;
@@ -120,6 +134,13 @@ public final class ItemFeed {
         }
         if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs
                 && cs.getTitle().getString().contains("Sack")) lastSackMenu = now;
+        if (!anyWanted()) { // nothing is tracking: forget the baseline, so turning one on starts from a fresh one
+            if (mc.gui.screen() != null) ignoreUntil = now + SETTLE_MS;
+            last = null;
+            PENDING.clear();
+            LOSSES.clear();
+            return;
+        }
         boolean quiet = mc.gui.screen() != null || last == null || now < ignoreUntil;
         if (mc.gui.screen() != null) ignoreUntil = now + SETTLE_MS;
         Map<String, Integer> counts = count(mc.player, quiet, now);
@@ -161,7 +182,7 @@ public final class ItemFeed {
             String name = Text.name(s);
             if (name.isEmpty() || name.startsWith("SkyBlock Menu")) continue;
             if (isBait(s)) continue; // refilling bait isn't loot
-            String uuid = Text.skyblockUuid(s);
+            String uuid = uuid(s);
             if (!uuid.isEmpty()) {
                 boolean fresh = SEEN_UUIDS.add(uuid);
                 if (fresh && !quiet) { log("inventory new unique item " + name); PENDING.add(new Pending(name, 1, now)); }
@@ -170,6 +191,13 @@ public final class ItemFeed {
             m.merge(name, s.getCount(), Integer::sum);
         }
         return m;
+    }
+
+    private static String uuid(ItemStack s) {
+        CustomData data = s.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return "";
+        if (UUIDS.size() > 500) UUIDS.clear(); // old objects are left behind every time the server resends an item
+        return UUIDS.computeIfAbsent(data, d -> Text.skyblockUuid(s));
     }
 
     public static boolean isBait(ItemStack s) {
@@ -182,8 +210,8 @@ public final class ItemFeed {
 
     private static void emit(String name, long amount, Source source) {
         if (amount == 0 || name.isEmpty()) return;
-        for (Listener l : LISTENERS) {
-            try { l.gained(name, amount, source); }
+        for (Entry e : LISTENERS) {
+            try { e.listener().gained(name, amount, source); }
             catch (RuntimeException ex) { SkyHubClient.LOGGER.warn("item feed listener failed", ex); }
         }
     }

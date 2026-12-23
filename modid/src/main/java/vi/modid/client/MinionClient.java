@@ -270,7 +270,7 @@ public final class MinionClient {
     }
 
     private static boolean changed(Minion a, Minion b, long now) {
-        return !a.name.equals(b.name) || !a.tier.equals(b.tier) || !a.fuel.equals(b.fuel) || a.fuelCount != b.fuelCount
+        return a.fuelForgotten || !a.name.equals(b.name) || !a.tier.equals(b.tier) || !a.fuel.equals(b.fuel) || a.fuelCount != b.fuelCount
                 || a.alerted != b.alerted || Math.abs(a.remaining(now) - b.remaining(now)) > 60_000;
     }
 

@@ -46,7 +46,7 @@ public final class ForagingClient {
             for (ForagingChat.Event e : events) feature.tracker().onEvent(e, System.currentTimeMillis());
         });
 
-        ItemFeed.listen((name, amount, source) -> {
+        ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
             long now = System.currentTimeMillis();
             if (amount > 0 && now - lastAxe < 60_000) feature.tracker().activity(now); // a gain while chopping keeps the clock going

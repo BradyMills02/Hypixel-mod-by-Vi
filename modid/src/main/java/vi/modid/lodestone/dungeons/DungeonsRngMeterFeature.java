@@ -40,7 +40,7 @@ public class DungeonsRngMeterFeature extends Feature {
 
 	public DungeonsRngMeterFeature() {
 		super("dungeons_rng_meter", "Dungeons RNG Meter",
-				"Estimates your Catacombs RNG Meter %% and warns you when to deselect -- ported from Lodestone Profit Tracker.",
+				"Estimates your Catacombs RNG Meter % and warns you when to deselect -- ported from Lodestone Profit Tracker.",
 				Category.DUNGEONS, "Loot");
 	}
 

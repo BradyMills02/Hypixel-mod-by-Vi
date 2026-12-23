@@ -1,5 +1,6 @@
 package vi.modid.hunting.planner;
 
+import vi.modid.core.SafeFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
@@ -34,11 +35,7 @@ public final class PlayerStats {
 
     private static Saved saved() {
         if (saved != null) return saved;
-        try {
-            if (Files.exists(file())) saved = new Gson().fromJson(Files.readString(file()), Saved.class);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file(), e);
-        }
+        saved = SafeFiles.readJson(file(), new Gson(), Saved.class, LOGGER);
         if (saved == null) saved = new Saved();
         return saved;
     }
@@ -67,7 +64,7 @@ public final class PlayerStats {
         }
         if (!changed) return;
         try {
-            Files.writeString(file(), new Gson().toJson(s));
+            SafeFiles.write(file(), new Gson().toJson(s));
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file(), e);
         }

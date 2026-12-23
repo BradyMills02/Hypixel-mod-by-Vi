@@ -1,13 +1,12 @@
 package vi.modid.minions;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -38,6 +37,8 @@ public final class MinionStore {
         /** True if Hypixel only showed whole days, so the time could be up to a day off. */
         public boolean coarse;
         public boolean alerted;
+        /** Set by "Forget All Fuel Data": left out of the fuel list until its menu is read again. */
+        public boolean fuelForgotten;
 
         // ---- profit (MinionProfitClient) ----
         /** What was in the minion's storage when we last looked: item name -> count. null = never looked. */
@@ -82,13 +83,9 @@ public final class MinionStore {
 
     public static void init(Path configDir) {
         file = configDir.resolve("skyhub_minions.json");
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            Map<String, Minion> m = GSON.fromJson(r, new TypeToken<Map<String, Minion>>() {}.getType());
-            if (m != null) DATA.putAll(m);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
-        }
+        Map<String, Minion> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Minion>>() {}.getType(), LOGGER);
+        if (m != null) DATA.putAll(m);
+        DATA.values().removeIf(java.util.Objects::isNull);
     }
 
     public static Minion get(String key) { return DATA.get(key); }
@@ -125,21 +122,30 @@ public final class MinionStore {
     /** All minions, the one running out soonest first; empty ones first of all, permanent fuel last. */
     public static List<Minion> sorted(long now) {
         List<Minion> out = new ArrayList<>(DATA.values());
+        out.removeIf(m -> m.fuelForgotten);
         out.sort(Comparator.comparingLong((Minion m) -> m.remaining(now)).thenComparing(Minion::shortName));
         return out;
     }
 
     public static List<Minion> all() { return new ArrayList<>(DATA.values()); }
 
-    public static void clear() {
-        DATA.clear();
+    /** Forgets every minion's fuel (profit history is kept). Each one is listed again once you open it. */
+    public static void clearFuel() {
+        for (Minion m : DATA.values()) {
+            m.fuel = "";
+            m.fuelCount = 0;
+            m.remainingAtRead = 0;
+            m.readAt = 0;
+            m.estimated = m.coarse = m.alerted = false;
+            m.fuelForgotten = true;
+        }
         save();
     }
 
     public static void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(DATA, w);
+        try {
+            SafeFiles.write(file, GSON.toJson(DATA));
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file, e);
         }
