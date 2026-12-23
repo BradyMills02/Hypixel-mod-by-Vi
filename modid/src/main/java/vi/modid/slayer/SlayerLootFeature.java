@@ -19,24 +19,21 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static vi.modid.hud.Panel.*;
 
 /**
- * Slayer Loot Tracker: drops from Hypixel's "RARE DROP!" style chat lines while a slayer quest is on the sidebar
- * (or for 30 s after the boss dies), priced from the Bazaar, with bosses per hour and coins per hour.
+ * Slayer Loot Tracker: drops from Hypixel's "RARE DROP!" style chat lines right around a slayer boss kill
+ * (see {@link SlayerDrops}), priced from the Bazaar, with bosses per hour and coins per hour.
  *
  * Only chat drop lines count, never inventory changes, so moving items or swapping armour can't add loot.
  * Drop line wording (e.g. "RARE DROP! Foul Flesh (+120% ✯ Magic Find)") is from memory; the debug toggle logs them.
  */
 public class SlayerLootFeature extends Feature {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    static final Pattern DROP = Pattern.compile(
-            "^(?:RARE|VERY RARE|CRAZY RARE|INSANE|PRAY TO RNGESUS|RNGESUS INCARNATE|EXTRAORDINARILY RARE)?\\s*DROP!\\s+"
-            + "(?:\\((.+?)\\)|(?:(\\d+)x\\s+)?(.+?))\\s*(?:\\(\\+?[\\d,.]+%\\s*✯?\\s*Magic Find\\))?$");
     private static final Pattern KILL = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$");
 
     public final Setting.Bool showCoins = add(new Setting.Bool("show_coins", "Show Coin Values", true));
@@ -48,6 +45,7 @@ public class SlayerLootFeature extends Feature {
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Slayer Drop Lines (debug)", false));
 
     private final ItemPricer pricer = new ItemPricer();
+    private final SlayerDrops filter = new SlayerDrops();
     private final Map<String, Long> drops = new LinkedHashMap<>();
     private int bosses;
     private long sessionStart, lastKill;
@@ -80,24 +78,22 @@ public class SlayerLootFeature extends Feature {
     }
 
     void onChat(String s) {
-        if (s.contains(":") && !s.contains("DROP!")) return; // player chat
         long now = System.currentTimeMillis();
         if (KILL.matcher(s).matches()) {
             if (now - lastKill > 5_000) { bosses++; if (sessionStart == 0) sessionStart = now; }
             lastKill = now;
+            addDrops(filter.accept(s, questOnSidebar, now), now);
             return;
         }
-        if (!s.contains("DROP!")) return;
-        if (debug.get()) LOGGER.info("[slayer loot] '{}' (quest on sidebar: {})", s, questOnSidebar);
-        if (!questOnSidebar && now - lastKill > 30_000) return; // drop not from a slayer boss
-        Matcher m = DROP.matcher(s);
-        if (!m.matches()) return;
-        String name = m.group(1) != null ? m.group(1) : m.group(3);
-        long n = m.group(2) != null ? Long.parseLong(m.group(2)) : 1;
-        name = name.trim();
-        if (name.isEmpty()) return;
-        if (sessionStart == 0) sessionStart = now;
-        drops.merge(name, n, Long::sum);
+        if (debug.get() && s.contains("DROP!")) LOGGER.info("[slayer loot] '{}' (quest on sidebar: {})", s, questOnSidebar);
+        addDrops(filter.accept(s, questOnSidebar, now), now);
+    }
+
+    private void addDrops(List<SlayerDrops.Drop> found, long now) {
+        for (SlayerDrops.Drop d : found) {
+            if (sessionStart == 0) sessionStart = now;
+            drops.merge(d.name(), d.count(), Long::sum);
+        }
     }
 
     private double value(String name, long n) {
@@ -105,7 +101,7 @@ public class SlayerLootFeature extends Feature {
         return p.known() ? p.each() * n : 0;
     }
 
-    public void resetSession() { drops.clear(); bosses = 0; sessionStart = 0; lastKill = 0; }
+    public void resetSession() { drops.clear(); filter.clear(); bosses = 0; sessionStart = 0; lastKill = 0; }
 
     private HudWidget.Content panel(boolean preview) {
         if (icon == null) icon = new ItemStack(Items.GOLD_INGOT);

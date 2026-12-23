@@ -1,0 +1,56 @@
+package vi.modid.slayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Decides which drop lines came from a slayer boss. Other things also say "RARE DROP!" (mobs, fishing, mining,
+ * dungeons), so a line only counts right around a boss kill. Plain Java, so it can be tried without the game.
+ */
+final class SlayerDrops {
+    static final Pattern DROP = Pattern.compile(
+            "^(?:RARE|VERY RARE|CRAZY RARE|INSANE|PRAY TO RNGESUS|RNGESUS INCARNATE|EXTRAORDINARILY RARE)?\\s*DROP!\\s+"
+            + "(?:\\((.+?)\\)|(?:(\\d+)x\\s+)?(.+?))\\s*(?:\\(\\+?[\\d,.]+%\\s*✯?\\s*Magic Find\\))?$");
+    private static final Pattern DIED = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$|^SLAYER QUEST COMPLETE!?$");
+    /** Fishing, mining and digging wording: an item name never has these words. */
+    private static final Pattern OTHER_SOURCE = Pattern.compile("(?i)\\b(?:you|your|caught|found|dug)\\b");
+    /** The drop lines can arrive just before or just after the kill line. */
+    static final long BEFORE_KILL_MS = 2_000, AFTER_KILL_MS = 10_000;
+
+    record Drop(String name, long count) {}
+    private record Held(Drop drop, long at) {}
+
+    private final List<Held> held = new ArrayList<>();
+    private long diedAt = Long.MIN_VALUE / 2;
+
+    /** The drops to count now that this chat line has arrived. */
+    List<Drop> accept(String line, boolean questOnSidebar, long now) {
+        held.removeIf(h -> now - h.at() > BEFORE_KILL_MS);
+        if (DIED.matcher(line).matches()) {
+            diedAt = now;
+            List<Drop> out = held.stream().map(Held::drop).toList();
+            held.clear();
+            return out;
+        }
+        Drop d = parse(line);
+        if (d == null) return List.of();
+        if (now - diedAt <= AFTER_KILL_MS) return List.of(d);
+        if (questOnSidebar) held.add(new Held(d, now)); // counts only if the boss dies in a moment
+        return List.of();
+    }
+
+    void clear() {
+        held.clear();
+        diedAt = Long.MIN_VALUE / 2;
+    }
+
+    static Drop parse(String line) {
+        Matcher m = DROP.matcher(line);
+        if (!m.matches()) return null;
+        String name = (m.group(1) != null ? m.group(1) : m.group(3)).trim();
+        if (name.isEmpty() || OTHER_SOURCE.matcher(name).find()) return null;
+        return new Drop(name, m.group(2) != null ? Long.parseLong(m.group(2)) : 1);
+    }
+}

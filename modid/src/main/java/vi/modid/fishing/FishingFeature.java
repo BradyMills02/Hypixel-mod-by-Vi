@@ -158,13 +158,29 @@ public class FishingFeature extends Feature {
     /** The pile the HUD panels show right now: the current area/type, session or all-time. */
     public Summary current() {
         String key = tracker.bucket();
-        return summarize(key, showingTotal() ? tracker.total(key) : tracker.session(key));
+        FishingStats s = showingTotal() ? tracker.total(key) : tracker.session(key);
+        long now = System.currentTimeMillis();
+        // the HUD asks every frame; pricing once a second is enough. A reset or view change gives a new stats object.
+        if (cached == null || cached.stats() != s || !cached.key().equals(key) || now - cachedAt >= 1000) {
+            cached = summarize(key, s);
+            cachedAt = now;
+        }
+        return cached;
     }
+
+    private Summary cached;
+    private long cachedAt;
+    private final Map<String, Double> baitPrices = new java.util.HashMap<>();
+    private long baitPricesAt;
 
     /** Price of one bait (for the bait cost line), 0 if unknown. */
     public double baitPrice(String bait) {
-        ItemPricer.Price p = pricer.price(bait, false, 0, false);
-        return p.known() ? p.each() : 0;
+        long now = System.currentTimeMillis();
+        if (now - baitPricesAt >= 1000) { baitPrices.clear(); baitPricesAt = now; }
+        return baitPrices.computeIfAbsent(bait, b -> {
+            ItemPricer.Price p = pricer.price(b, false, 0, false);
+            return p.known() ? p.each() : 0.0;
+        });
     }
 
     // ------------------------------------------------------------------ buttons

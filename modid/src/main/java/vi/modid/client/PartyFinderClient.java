@@ -148,6 +148,10 @@ public final class PartyFinderClient {
                     b.append("§f").append(e.getKey()).append(" §7").append(e.getValue()[0]).append(" ").append(e.getValue()[1]);
                     have.add(e.getValue()[0]);
                 }
+                // you are in the party too, even though no join line was seen for you
+                var me = Minecraft.getInstance().player;
+                String mine = feature.myClass.get();
+                if (!mine.equals("Any") && me != null && !joined.containsKey(me.getName().getString())) have.add(mine);
                 List<String> missing = new ArrayList<>();
                 for (String c : PartyFinderFeature.CLASSES) if (!have.contains(c)) missing.add(c);
                 if (!missing.isEmpty()) b.append(" §8| missing ").append(String.join(", ", missing));

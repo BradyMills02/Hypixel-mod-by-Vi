@@ -191,11 +191,30 @@ public class DianaTrackerFeature extends Feature {
         public double perHour(double v) { return DianaStats.perHour(v, activeMs); }
     }
 
-    public Summary sessionSummary() { return summarize("Session", tracker.session()); }
+    /** The HUD asks every frame; pricing once a second is enough. A reset gives a new stats object. */
+    private static final class Cache {
+        DianaStats stats;
+        Summary summary;
+        long at;
+    }
+
+    private final Cache sessionCache = new Cache(), termCache = new Cache();
+
+    public Summary sessionSummary() { return cached(sessionCache, "Session", tracker.session()); }
 
     public Summary termSummary() {
         long now = System.currentTimeMillis();
-        return summarize("Year " + SkyBlockTime.electionYear(now) + " Term", tracker.term(now));
+        return cached(termCache, "Year " + SkyBlockTime.electionYear(now) + " Term", tracker.term(now));
+    }
+
+    private Summary cached(Cache c, String label, DianaStats s) {
+        long now = System.currentTimeMillis();
+        if (c.stats != s || now - c.at >= 1000) {
+            c.stats = s;
+            c.summary = summarize(label, s);
+            c.at = now;
+        }
+        return c.summary;
     }
 
     private Summary summarize(String label, DianaStats s) {

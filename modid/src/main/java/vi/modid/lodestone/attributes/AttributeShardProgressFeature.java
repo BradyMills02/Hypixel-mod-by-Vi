@@ -14,7 +14,8 @@ import vi.modid.hunting.planner.PlayerStats;
 /**
  * Auto-discovers Attribute siphon progress from the real Attribute Menu and shows it as
  * an extra tooltip line on shard items -- ported from Lodestone Profit Tracker. No
- * settings beyond enable/disable; all the real logic lives in {@link
+ * settings beyond enable/disable, which only controls the tooltip line: the menu scan, siphon
+ * reading and stats also feed the Shard Planner, which is always on. All the real logic lives in {@link
  * AttributeShardProgress}/{@link AttributeMenuScanner}/{@link AttributeShardTooltip}.
  */
 public class AttributeShardProgressFeature extends Feature {
@@ -22,8 +23,9 @@ public class AttributeShardProgressFeature extends Feature {
 
 	public AttributeShardProgressFeature() {
 		super("attribute_shard_progress", "Attribute Shard Progress",
-				"Open the real Attribute Menu once and every attribute's siphon progress is saved -- hover any shard "
-						+ "afterward to see how many more it needs. Ported from Lodestone Profit Tracker.",
+				"Hover any shard to see how many more it needs, once you have opened the Attribute Menu. Switching this "
+						+ "off hides that line. Progress is still read and saved because the Shard Planner uses it. "
+						+ "Ported from Lodestone Profit Tracker.",
 				Category.HUNTING);
 	}
 
