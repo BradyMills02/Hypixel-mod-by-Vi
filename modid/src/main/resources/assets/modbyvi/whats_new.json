@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.0",
+    "title": "Easier to add pets to your wheel",
+    "lines": [
+      "The Add Pet list has a search bar.",
+      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these."
+    ]
+  },
+  {
     "version": "0.8.0",
     "title": "Pet Wheel",
     "lines": [

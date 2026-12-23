@@ -27,6 +27,8 @@ public final class PetWheelStore {
     public static final class Pet {
         public String key, name, skin;
         public int level;
+        public String skill = "";
+        public boolean favourite;
     }
 
     public static final class Wheel {
@@ -60,6 +62,7 @@ public final class PetWheelStore {
         if (loaded.wheels == null) loaded.wheels = new ArrayList<>();
         if (loaded.equipped == null) loaded.equipped = "";
         loaded.pets.values().removeIf(p -> p == null || p.name == null || p.key == null);
+        for (Pet p : loaded.pets.values()) if (p.skill == null) p.skill = "";
         loaded.wheels.removeIf(Objects::isNull);
         for (Wheel w : loaded.wheels) {
             if (w.name == null) w.name = "Wheel";
@@ -107,9 +110,10 @@ public final class PetWheelStore {
     }
 
     /** Records a pet seen in the menu. Returns true if anything changed. */
-    public static boolean seen(String key, String name, int level, String skin) {
+    public static boolean seen(String key, String name, int level, String skin, String skill, boolean favourite) {
         Pet p = data.pets.get(key);
-        if (p != null && p.level == level && name.equals(p.name) && Objects.equals(skin, p.skin)) return false;
+        if (p != null && p.level == level && name.equals(p.name) && Objects.equals(skin, p.skin)
+                && skill.equals(p.skill) && p.favourite == favourite) return false;
         if (p == null) {
             p = new Pet();
             p.key = key;
@@ -117,6 +121,8 @@ public final class PetWheelStore {
         }
         p.name = name;
         p.level = level;
+        p.skill = skill;
+        p.favourite = favourite;
         if (skin != null) p.skin = skin;
         return true;
     }

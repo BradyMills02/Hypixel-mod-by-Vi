@@ -133,7 +133,8 @@ public final class PetWheelClient {
             if (name == null) continue;
             List<String> lore = lore(stack);
             if (!PetText.isOwnedPet(lore)) continue;
-            changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack));
+            changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack),
+                    PetText.skill(lore), name.favourite());
             if (PetText.isEquipped(lore)) PetWheelStore.setEquipped(name.name());
         }
         if (changed) PetWheelStore.save();
