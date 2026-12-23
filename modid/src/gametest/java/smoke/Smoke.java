@@ -14,7 +14,7 @@ public class Smoke implements FabricClientGameTest {
         c.waitTicks(40);
         c.takeScreenshot("s1-first-screen");
         try (TestSingleplayerContext sp = c.worldBuilder().create()) {
-            sp.getClientLevel().waitForChunksRender();
+            c.waitTicks(60);
             var s = sp.getServer();
             c.runOnClient(m -> {
                 System.out.println("SMOKE player=" + m.player.getName().getString());
