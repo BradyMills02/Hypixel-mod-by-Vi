@@ -14,6 +14,9 @@ import vi.modid.fishing.SeaCreatureData;
 import vi.modid.skyblock.ItemPricer;
 import vi.modid.skyblock.Text;
 
+import vi.modid.client.gui.Ui.Kind;
+import vi.modid.client.gui.Ui.Line;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,25 +27,16 @@ import java.util.Map;
  * creature's share and rate, bait used, trophies, treasure and loot. Opened from Fishing > Fishing Tracker.
  */
 public class FishingStatsScreen extends Screen {
-    private static final int BG = 0xF0101018, HEADER_BG = 0xFF181822, ROW_BG = 0xFF1E1E2A, ACCENT = 0xFF4FC3F7,
-            WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA, GOLD = 0xFFFFD54F, GREEN = 0xFF81C784, RED = 0xFFFF7070,
-            BTN = 0xFF2E2E42, BTN_HOVER = 0xFF3A3A55, DIVIDER = 0xFF33334A;
-    private static final int LINE_H = 12;
     private static final String ALL = "All areas";
+    private static final int GOLD = 0xFFFFD54F, GREEN = 0xFF81C784;
 
     private static boolean showTotal;
     private static String selected; // bucket key or ALL; null = current bucket
 
     private final FishingFeature feature;
     private final Screen parent;
-    private final List<Button> buttons = new ArrayList<>();
-    private int scroll, contentHeight, viewHeight;
-
-    private record Button(int x1, int y1, int x2, int y2, Runnable action) {
-        boolean contains(double x, double y) { return x >= x1 && x < x2 && y >= y1 && y < y2; }
-    }
-
-    private record Line(String[] cells, int[] colors, int bg) {}
+    private final Ui ui = new Ui();
+    private int scroll;
 
     public FishingStatsScreen(FishingFeature feature, Screen parent) {
         super(Component.literal("Fishing Stats"));
@@ -94,59 +88,34 @@ public class FishingStatsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
-        buttons.clear();
-        int pw = Math.min(width - 20, 520), ph = Math.min(height - 20, 340);
+        ui.begin();
+        int pw = Math.min(width - 12, 560), ph = Math.min(height - 12, 380);
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        g.fill(px, py, px + pw, py + ph, BG);
-        g.fill(px, py, px + pw, py + 26, HEADER_BG);
-        g.text(font, "Fishing Stats", px + 10, py + 9, ACCENT);
+        ui.panel(g, px, py, pw, ph);
+        int left = px + Ui.PAD, right = px + pw - Ui.PAD;
+        ui.title(g, "Fishing Stats", left + 2, py + 9);
+        ui.chipRight(g, mx, my, right, py + 5, "Back", this::onClose);
 
-        int bx = px + pw - 10;
-        bx = button(g, mx, my, bx, py + 5, "Back", this::onClose);
-        bx = button(g, mx, my, bx - 4, py + 5, showTotal ? "All-Time" : "Session", () -> { showTotal = !showTotal; scroll = 0; });
-        bx = button(g, mx, my, bx - 4, py + 5, ">", () -> step(1));
+        // session or all-time on the left, the area picker on the right
+        int y = py + 23, x = left;
+        for (boolean total : new boolean[] {false, true}) {
+            String label = total ? "All-Time" : "Session";
+            int w = ui.chipWidth(label);
+            ui.chip(g, mx, my, x, y, w, label, showTotal == total, () -> { showTotal = total; scroll = 0; });
+            x += w + Ui.GAP;
+        }
+        int next = ui.chipRight(g, mx, my, right, y, ">", () -> step(1));
         String key = current();
-        int kw = font.width(key);
-        g.text(font, key, bx - 6 - kw, py + 9, WHITE);
-        button(g, mx, my, bx - 12 - kw, py + 5, "<", () -> step(-1));
+        int room = Math.max(1, next - x - ui.chipWidth("<") - 20);
+        int keyW = Math.min(ui.width(key), room), keyX = next - 6 - keyW;
+        ui.whole(g, key, keyX, ui.textY(y, Ui.CHIP_H), room, Ui.WHITE);
+        ui.chipRight(g, mx, my, keyX - 6, y, "<", () -> step(-1));
 
-        List<Line> lines = build(summary());
-        int top = py + 32, bottom = py + ph - 6;
-        viewHeight = bottom - top;
-        contentHeight = lines.size() * LINE_H;
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - viewHeight)));
-        int right = px + pw - 14;
-        int[] cols = {px + 12, right - 280, right - 200, right - 120, right - 50, right};
-
-        g.enableScissor(px, top, px + pw, bottom);
-        int y = top - scroll;
-        for (Line l : lines) {
-            if (y + LINE_H > top - LINE_H && y < bottom) {
-                if (l.bg() != 0) g.fill(px + 6, y - 2, px + pw - 6, y + LINE_H - 2, l.bg());
-                for (int i = 0; i < l.cells().length && i < cols.length; i++) {
-                    String c = l.cells()[i];
-                    if (c == null || c.isEmpty()) continue;
-                    int x = i == 0 ? cols[0] : cols[i] - font.width(c);
-                    g.text(font, c, x, y, l.colors()[Math.min(i, l.colors().length - 1)]);
-                }
-            }
-            y += LINE_H;
-        }
-        g.disableScissor();
-        if (contentHeight > viewHeight) {
-            int barH = Math.max(12, viewHeight * viewHeight / contentHeight);
-            int barY = top + (viewHeight - barH) * scroll / Math.max(1, contentHeight - viewHeight);
-            g.fill(px + pw - 4, barY, px + pw - 2, barY + barH, DIVIDER);
-        }
-    }
-
-    private int button(GuiGraphicsExtractor g, int mx, int my, int rightX, int y, String label, Runnable action) {
-        int w = font.width(label) + 12, x1 = rightX - w;
-        boolean hover = mx >= x1 && mx < rightX && my >= y && my < y + 16;
-        g.fill(x1, y, rightX, y + 16, hover ? BTN_HOVER : BTN);
-        g.text(font, label, x1 + 6, y + 4, WHITE);
-        buttons.add(new Button(x1, y, rightX, y + 16, action));
-        return x1;
+        y += Ui.CHIP_H + 3;
+        g.fill(left, y, right, y + 1, Ui.DIVIDER);
+        int bottom = py + ph - 5 - ui.lineH();
+        scroll = ui.table(g, mx, my, build(summary()), left, right, y + 4, bottom, scroll);
+        ui.whole(g, "The arrows change the area. Scroll to see more.", left + 2, bottom + 3, right - left - 4, Ui.GRAY);
     }
 
     // ------------------------------------------------------------ content
@@ -155,75 +124,75 @@ public class FishingStatsScreen extends Screen {
         List<Line> out = new ArrayList<>();
         FishingStats s = sum.stats();
         if (!s.started()) {
-            out.add(text("Nothing tracked here yet" + (showTotal ? "." : " this session."), GRAY));
-            out.add(text("Use < > to look at other areas, or switch Session / All-Time.", GRAY));
+            out.add(text("Nothing tracked here yet" + (showTotal ? "." : " this session."), Ui.GRAY));
+            out.add(text("Use < > to look at other areas, or switch Session / All-Time.", Ui.GRAY));
             return out;
         }
         long sc = s.creatureTotal();
         out.add(text(String.format(Locale.ROOT, "%s fishing  |  %,d casts  |  profit %s (%s)",
-                Text.duration(s.activeMs), s.casts, Text.coins(sum.profit()), orDash(Text.rate(sum.profit(), s.activeMs, true))), WHITE));
+                Text.duration(s.activeMs), s.casts, Text.coins(sum.profit()), orDash(Text.rate(sum.profit(), s.activeMs, true))), Ui.WHITE));
         out.add(blank());
 
         // sea creatures
-        out.add(row(new String[]{"Sea Creatures", "Caught", "Share", "Per hour", "1 per casts"}, ACCENT, ROW_BG));
+        out.add(head("Sea Creatures", "Caught", "Share", "Per hour", "1 per casts"));
         List<Map.Entry<String, Long>> cl = sorted(s.creatures);
         for (var e : cl) {
             SeaCreatureData.SeaCreature c = SeaCreatureData.byName(e.getKey());
-            int color = c != null ? Text.rarityColor(c.rarity()) : WHITE;
-            out.add(new Line(new String[]{"  " + e.getKey(), Text.count(e.getValue()), pct(e.getValue(), sc),
+            int color = c != null ? Text.rarityColor(c.rarity()) : Ui.WHITE;
+            out.add(card(new String[]{e.getKey(), Text.count(e.getValue()), pct(e.getValue(), sc),
                     orDash(Text.rate(e.getValue(), s.activeMs, false)), s.casts > 0 ? String.format(Locale.ROOT, "%.1f", (double) s.casts / e.getValue()) : ""},
-                    new int[]{color, WHITE, GRAY, GRAY, GRAY}, 0));
+                    new int[]{color, Ui.WHITE, Ui.GRAY, Ui.GRAY, Ui.GRAY}));
         }
-        if (cl.isEmpty()) out.add(text("  (none yet)", GRAY));
+        if (cl.isEmpty()) out.add(text("(none yet)", Ui.GRAY));
         else {
-            out.add(new Line(new String[]{"  Total", Text.count(sc), s.casts > 0 ? pct(sc, s.casts) + " of casts" : "",
+            out.add(card(new String[]{"Total", Text.count(sc), s.casts > 0 ? pct(sc, s.casts) + " of casts" : "",
                     orDash(Text.rate(sc, s.activeMs, false)), s.doubleHooks > 0 ? s.doubleHooks + " double" : ""},
-                    new int[]{WHITE, WHITE, GRAY, GRAY, GRAY}, 0));
+                    new int[]{Ui.WHITE, Ui.WHITE, Ui.GRAY, Ui.GRAY, Ui.GRAY}));
         }
         out.add(blank());
 
         // bait
-        out.add(row(new String[]{"Bait", "Used", "Per hour", "Per creature", "Cost"}, ACCENT, ROW_BG));
+        out.add(head("Bait", "Used", "Per hour", "Per creature", "Cost"));
         for (var e : sorted(s.bait)) {
             double cost = feature.baitPrice(e.getKey()) * e.getValue();
-            out.add(new Line(new String[]{"  " + e.getKey(), Text.count(e.getValue()), orDash(Text.rate(e.getValue(), s.activeMs, false)),
+            out.add(card(new String[]{e.getKey(), Text.count(e.getValue()), orDash(Text.rate(e.getValue(), s.activeMs, false)),
                     sc > 0 ? String.format(Locale.ROOT, "%.2f", (double) e.getValue() / sc) : "", cost > 0 ? Text.coins(cost) : ""},
-                    new int[]{Text.rarityColor(ItemPricer.tier(e.getKey())), WHITE, GRAY, GRAY, RED}, 0));
+                    new int[]{Text.rarityColor(ItemPricer.tier(e.getKey())), Ui.WHITE, Ui.GRAY, Ui.GRAY, Ui.RED}));
         }
-        if (s.bait.isEmpty()) out.add(text("  (no bait used - keep bait in your last hotbar slot)", GRAY));
+        if (s.bait.isEmpty()) out.add(text("(no bait used, keep bait in your last hotbar slot)", Ui.GRAY));
         out.add(blank());
 
         // trophies
         if (!s.trophies.isEmpty()) {
-            out.add(row(new String[]{"Trophies", "Tier", "Caught", "Per hour", ""}, ACCENT, ROW_BG));
+            out.add(head("Trophies", "Tier", "Caught", "Per hour", ""));
             for (var e : sorted(s.trophies)) {
                 String[] k = e.getKey().split("\\|");
-                out.add(new Line(new String[]{"  " + k[0], k.length > 1 ? k[1] : "", Text.count(e.getValue()), orDash(Text.rate(e.getValue(), s.activeMs, false)), ""},
-                        new int[]{WHITE, tierColor(k.length > 1 ? k[1] : ""), WHITE, GRAY}, 0));
+                out.add(card(new String[]{k[0], k.length > 1 ? k[1] : "", Text.count(e.getValue()), orDash(Text.rate(e.getValue(), s.activeMs, false)), ""},
+                        new int[]{Ui.WHITE, tierColor(k.length > 1 ? k[1] : ""), Ui.WHITE, Ui.GRAY}));
             }
             out.add(blank());
         }
 
         // treasure
         if (s.treasureCatches > 0) {
-            out.add(row(new String[]{"Treasure", "Times", "", "", ""}, ACCENT, ROW_BG));
-            out.add(new Line(new String[]{"  Coins", s.coins > 0 ? Text.coins(s.coins) : "", "", "", ""}, new int[]{GOLD, GOLD}, 0));
-            for (var e : sorted(s.treasure)) out.add(new Line(new String[]{"  " + e.getKey(), Text.count(e.getValue())}, new int[]{WHITE, WHITE}, 0));
+            out.add(head("Treasure", "Times", "", "", ""));
+            out.add(card(new String[]{"Coins", s.coins > 0 ? Text.coins(s.coins) : "", "", "", ""}, new int[]{GOLD, GOLD}));
+            for (var e : sorted(s.treasure)) out.add(card(new String[]{e.getKey(), Text.count(e.getValue())}, new int[]{Ui.WHITE, Ui.WHITE}));
             for (String t : new String[]{"OUTSTANDING", "GREAT", "GOOD"}) {
                 long n = s.treasureTiers.getOrDefault(t, 0L);
-                if (n > 0) out.add(new Line(new String[]{"  " + Text.titleCase(t) + " catches", Text.count(n), pct(n, s.treasureCatches)}, new int[]{tierColor(t), WHITE, GRAY}, 0));
+                if (n > 0) out.add(card(new String[]{Text.titleCase(t) + " catches", Text.count(n), pct(n, s.treasureCatches)}, new int[]{tierColor(t), Ui.WHITE, Ui.GRAY}));
             }
             out.add(blank());
         }
 
         // loot
-        out.add(row(new String[]{"Loot", "Amount", "", "", "Value"}, ACCENT, ROW_BG));
+        out.add(head("Loot", "Amount", "", "", "Value"));
         for (ItemLine l : sum.items()) {
-            out.add(new Line(new String[]{"  " + l.name(), Text.count(l.count()), "", "", l.priced() ? Text.coins(l.value()) + (l.npc() ? " npc" : "") : "n/a"},
-                    new int[]{Text.rarityColor(ItemPricer.tier(l.name())), WHITE, GRAY, GRAY, l.priced() ? GOLD : RED}, 0));
+            out.add(card(new String[]{l.name(), Text.count(l.count()), "", "", l.priced() ? Text.coins(l.value()) + (l.npc() ? " npc" : "") : "n/a"},
+                    new int[]{Text.rarityColor(ItemPricer.tier(l.name())), Ui.WHITE, Ui.GRAY, Ui.GRAY, l.priced() ? GOLD : Ui.RED}));
         }
-        if (sum.items().isEmpty()) out.add(text("  (nothing yet)", GRAY));
-        out.add(new Line(new String[]{"  Profit", "", "", orDash(Text.rate(sum.profit(), s.activeMs, true)), Text.coins(sum.profit())}, new int[]{GREEN, GREEN, GRAY, GRAY, GREEN}, 0));
+        if (sum.items().isEmpty()) out.add(text("(nothing yet)", Ui.GRAY));
+        out.add(card(new String[]{"Profit", "", "", orDash(Text.rate(sum.profit(), s.activeMs, true)), Text.coins(sum.profit())}, new int[]{GREEN, GREEN, Ui.GRAY, Ui.GRAY, GREEN}));
         return out;
     }
 
@@ -243,21 +212,24 @@ public class FishingStatsScreen extends Screen {
             case "SILVER" -> 0xFFC0C0C0;
             case "BRONZE" -> 0xFFCD7F32;
             case "GOOD" -> 0xFF55FF55;
-            default -> WHITE;
+            default -> Ui.WHITE;
         };
     }
 
-    private static Line text(String s, int color) { return new Line(new String[]{s}, new int[]{color}, 0); }
-    private static Line blank() { return new Line(new String[0], new int[]{WHITE}, 0); }
-    private static Line row(String[] cells, int color, int bg) { return new Line(cells, new int[]{color}, bg); }
+    private static Line text(String s, int color) { return new Line(Kind.TEXT, new String[]{s}, new int[]{color}); }
+    private static Line blank() { return new Line(Kind.BLANK, new String[0], new int[]{Ui.WHITE}); }
+    private static Line card(String[] cells, int[] colors) { return new Line(Kind.CARD, cells, colors); }
+
+    /** A section's name and its column headings. */
+    private static Line head(String... cells) {
+        return new Line(Kind.PLAIN, cells, new int[]{Ui.ACCENT, Ui.GRAY});
+    }
 
     // ------------------------------------------------------------ input
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            for (Button b : buttons) if (b.contains(event.x(), event.y())) { b.action().run(); return true; }
-        }
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ui.click(event.x(), event.y())) return true;
         return super.mouseClicked(event, doubleClick);
     }
 

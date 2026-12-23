@@ -28,6 +28,8 @@ public final class Ui {
     private Font font;
     /** Text scale for body text: one screen pixel less per font pixel at GUI scale 3 and up. */
     private float small = 1f;
+    /** Clicks registered between {@link #clip} and {@link #unclip} only count inside these edges. */
+    private int clipTop = Integer.MIN_VALUE, clipBottom = Integer.MAX_VALUE;
 
     /** Call first every frame. */
     public void begin() {
@@ -36,7 +38,15 @@ public final class Ui {
         int gui = Math.max(1, (int) mc.getWindow().getGuiScale());
         small = gui >= 3 ? (gui - 1f) / gui : 1f;
         hits.clear();
+        unclip();
     }
+
+    public void clip(int top, int bottom) {
+        clipTop = top;
+        clipBottom = bottom;
+    }
+
+    public void unclip() { clip(Integer.MIN_VALUE, Integer.MAX_VALUE); }
 
     /** Height to give one line of body text. */
     public int lineH() { return (int) Math.ceil(10 * small) + 1; }
@@ -104,9 +114,21 @@ public final class Ui {
         boolean over = mx >= x && mx < x + w && my >= y && my < y + CHIP_H;
         Rounded.fill(g, x, y, w, CHIP_H, 6, over ? BTN_HOVER : selected ? TAB_SEL : BTN);
         if (selected) Rounded.fill(g, x + 5, y + CHIP_H - 2, w - 10, 2, 1, ACCENT);
-        text(g, label, x + (w - width(label)) / 2, y + (CHIP_H - (int) (8 * small)) / 2, selected ? ACCENT : WHITE);
-        hits.add(new Hit(x, y, w, CHIP_H, action));
+        text(g, label, x + (w - width(label)) / 2, textY(y, CHIP_H), selected ? ACCENT : WHITE);
+        clickable(x, y, w, CHIP_H, action);
     }
+
+    /** A chip with its own text colour, for things like Delete. */
+    public void chipTinted(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, String label, int color,
+                           Runnable action) {
+        boolean over = mx >= x && mx < x + w && my >= y && my < y + CHIP_H;
+        Rounded.fill(g, x, y, w, CHIP_H, 6, over ? BTN_HOVER : BTN);
+        text(g, label, x + (w - width(label)) / 2, textY(y, CHIP_H), color);
+        clickable(x, y, w, CHIP_H, action);
+    }
+
+    /** Where body text goes to sit in the middle of a box. */
+    public int textY(int y, int h) { return y + (h - (int) (8 * small)) / 2; }
 
     /** A chip as wide as its label whose right edge is {@code right}; returns the x where it starts. */
     public int chipRight(GuiGraphicsExtractor g, int mx, int my, int right, int y, String label, Runnable action) {
@@ -117,7 +139,8 @@ public final class Ui {
 
     /** Makes any area clickable, for rows. */
     public void clickable(int x, int y, int w, int h, Runnable action) {
-        hits.add(new Hit(x, y, w, h, action));
+        int top = Math.max(y, clipTop), bottom = Math.min(y + h, clipBottom);
+        if (bottom > top) hits.add(new Hit(x, top, w, bottom - top, action));
     }
 
     /** Runs whatever is under a left click. Returns false when nothing is. */
@@ -139,5 +162,89 @@ public final class Ui {
         int thumb = Math.min(view, Math.max(14, view * view / total));
         Rounded.fill(g, x, top, 4, view, 2, DIVIDER);
         Rounded.fill(g, x, top + (view - thumb) * Math.max(0, Math.min(max, scroll)) / max, 4, thumb, 2, ACCENT);
+    }
+
+    /** How a table line looks: TEXT spans the width; PLAIN, CARD and STRONG are split into columns. */
+    public enum Kind { TEXT, PLAIN, CARD, STRONG, BLANK }
+
+    /** A table line: the first cell is left-aligned, the rest right-aligned. The last colour repeats. */
+    public record Line(Kind kind, String[] cells, int[] colors) {
+        private int color(int i) { return colors[Math.min(i, colors.length - 1)]; }
+    }
+
+    private int height(Kind kind) {
+        return switch (kind) {
+            case TEXT -> lineH();
+            case BLANK -> 6;
+            default -> lineH() + 5;
+        };
+    }
+
+    /**
+     * A scrolling table whose number columns are as wide as their widest cell, the name column taking the rest.
+     * Draws its own scrollbar just inside {@code right} and returns the scroll, held within range.
+     */
+    public int table(GuiGraphicsExtractor g, int mx, int my, List<Line> lines, int left, int right, int top, int bottom,
+                     int scroll) {
+        int view = bottom - top;
+        if (view <= 0) return 0;
+        int total = 0, columns = 1;
+        for (Line l : lines) {
+            total += height(l.kind());
+            if (l.kind() != Kind.TEXT) columns = Math.max(columns, l.cells().length);
+        }
+        scroll = Math.max(0, Math.min(scroll, total - view));
+
+        int rowRight = right - 7, gap = 10, inner = rowRight - left - 12;
+        int[] widths = new int[columns];
+        for (Line l : lines) {
+            if (l.kind() == Kind.TEXT) continue;
+            for (int i = 1; i < l.cells().length; i++) widths[i] = Math.max(widths[i], width(l.cells()[i]));
+        }
+        int numbers = 0, gaps = 0;
+        for (int i = 1; i < columns; i++) {
+            numbers += widths[i];
+            if (widths[i] > 0) gaps += gap;
+        }
+        // on a very narrow panel the numbers give way, so the names keep some room
+        double squeeze = numbers == 0 ? 1 : Math.min(1, Math.max(1, inner - gaps - 90) / (double) numbers);
+        for (int i = 1; i < columns; i++) widths[i] = (int) (widths[i] * squeeze);
+        int[] ends = new int[columns];
+        int end = rowRight - 6;
+        for (int i = columns - 1; i > 0; i--) {
+            ends[i] = end;
+            if (widths[i] > 0) end -= widths[i] + gap;
+        }
+        int nameW = end - left - 6;
+
+        g.enableScissor(left, top, right, bottom);
+        int y = top - scroll;
+        for (Line l : lines) {
+            int h = height(l.kind());
+            if (y < bottom && y + h > top && l.kind() != Kind.BLANK) {
+                boolean card = l.kind() == Kind.CARD || l.kind() == Kind.STRONG;
+                if (card) {
+                    boolean hover = mx >= left && mx < rowRight && my >= Math.max(y, top) && my < Math.min(y + h - 2, bottom);
+                    Rounded.fill(g, left, y, rowRight - left, h - 2, 4,
+                            hover ? CARD_HOVER : l.kind() == Kind.STRONG ? TAB_SEL : CARD);
+                }
+                int ty = textY(y, l.kind() == Kind.TEXT ? h : h - 2);
+                if (l.kind() == Kind.TEXT) {
+                    whole(g, l.cells()[0], left + 2, ty, rowRight - left - 4, l.color(0));
+                } else {
+                    for (int i = 0; i < l.cells().length; i++) {
+                        String c = l.cells()[i];
+                        if (c.isEmpty()) continue;
+                        if (i == 0) whole(g, c, left + 6, ty, nameW, l.color(0));
+                        else if (width(c) <= widths[i]) textRight(g, c, ends[i], ty, l.color(i));
+                        else whole(g, c, ends[i] - widths[i], ty, widths[i], l.color(i));
+                    }
+                }
+            }
+            y += h;
+        }
+        g.disableScissor();
+        scrollbar(g, right - 4, top, view, total, scroll);
+        return scroll;
     }
 }
