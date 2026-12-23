@@ -50,6 +50,8 @@ If nothing shows up when you mine
 
 ## New on this branch
 
+- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Saved in `config/skyhub_pet_wheel.json`.
+
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.

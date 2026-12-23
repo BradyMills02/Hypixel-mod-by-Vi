@@ -100,6 +100,7 @@ public class SkyHubClient implements ClientModInitializer {
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         CrystalHollowsClient.register(category);
+        PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
 

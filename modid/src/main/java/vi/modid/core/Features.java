@@ -82,6 +82,7 @@ public final class Features {
     public static PriceTooltipFeature PRICE_TOOLTIP;
     public static MiningInfoFeature MINING_INFO;
     public static PetDisplayFeature PET_DISPLAY;
+    public static vi.modid.pets.PetWheelFeature PET_WHEEL;
     public static PestAlertFeature PEST_ALERT;
     public static PestSwapFeature PEST_SWAP;
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
@@ -197,6 +198,10 @@ public final class Features {
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
+        PET_WHEEL = FeatureRegistry.register(new vi.modid.pets.PetWheelFeature(() -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
+        }));
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 

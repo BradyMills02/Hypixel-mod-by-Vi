@@ -1,8 +1,10 @@
 [
   {
     "version": "0.8.0",
-    "title": "Your mate's tracker changes",
+    "title": "Pet Wheel",
     "lines": [
+      "New: press R for a wheel of pets for the island you are on. Pick one and it is lit up in your Pets menu for you to click, or press R again for the normal menu.",
+      "Edit your wheels in Items & Pets: names, islands and which pets. Open /pets first so it learns them.",
       "Mining Profit only counts on mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows and Mineshafts.",
       "Its timer also stops when you leave them, and its panel now shows in the Gold Mine and Deep Caverns.",
       "The Slayer Loot timer pauses when you haven't killed a boss for 5 minutes, so your hourly numbers stay right.",
