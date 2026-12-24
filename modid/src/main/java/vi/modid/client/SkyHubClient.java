@@ -31,6 +31,7 @@ public class SkyHubClient implements ClientModInitializer {
         var configDir = FabricLoader.getInstance().getConfigDir();
         ConfigManager.init(configDir);
         Features.MINING_PROFIT.init(configDir);
+        Features.HUNTING_TRACKER.init(configDir);
         Features.DIANA.init(configDir);
         Features.FISHING.init(configDir);
         Features.FORAGING.init(configDir);

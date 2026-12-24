@@ -4,6 +4,10 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.lodestone.sacks.SackLedger;
+import vi.modid.tracker.ResetArm;
+import vi.modid.tracker.TrackerFiles;
+import vi.modid.tracker.TrackerUi;
+import vi.modid.tracker.Views;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -18,7 +22,9 @@ public class MiningProfitFeature extends Feature {
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
-    public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
+    public final Setting.Slider idle = add(TrackerUi.idleSlider());
+    public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
+    public final ResetArm resetArm = new ResetArm();
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));
     public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));
     public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 30, 0, 100, 1));
@@ -32,7 +38,10 @@ public class MiningProfitFeature extends Feature {
                 "Tracks sack pickups on the mining islands, compacts them, shows profit per hour.", Category.MINING);
     }
 
-    public void init(Path configDir) { db.loadDefaults(configDir); }
+    public void init(Path configDir) {
+        db.loadDefaults(configDir);
+        TrackerFiles.bind(session.log, configDir.resolve("skyhub_mining_periods.json"), MiningSession.Pile.class);
+    }
 
     public void resetSession() { session.reset(); }
 
@@ -41,17 +50,15 @@ public class MiningProfitFeature extends Feature {
         for (SackLedger.Change e : items) session.addItem(e.name(), e.amount(), now);
     }
 
-    private long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
-
     public void tick(boolean onMiningIsland) {
         if (!isEnabled()) return;
         prices.tick();
-        session.tick(System.currentTimeMillis(), pauseMs(), onMiningIsland);
+        session.tick(System.currentTimeMillis(), TrackerUi.ms(idle), onMiningIsland);
     }
 
     public MiningSession.Snapshot snapshot() {
-        return session.snapshot(prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
-                System.currentTimeMillis(), pauseMs());
+        return session.snapshot(view.get(), prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
+                System.currentTimeMillis());
     }
 
     public boolean pricesLoaded() { return prices.isLoaded(); }

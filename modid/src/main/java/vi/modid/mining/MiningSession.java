@@ -1,5 +1,7 @@
 package vi.modid.mining;
 
+import vi.modid.tracker.PeriodLog;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -15,64 +17,50 @@ import java.util.Map;
 public final class MiningSession {
     public record Line(String name, long count, double value, boolean priced) {}
 
-    public record Snapshot(List<Line> lines, double total, double perHour,
-                           long activeMs, boolean paused, boolean started) {}
+    public record Snapshot(List<Line> lines, double total, long activeMs, boolean paused, boolean started) {}
+
+    public static final class Pile extends PeriodLog.Pile {
+        public Map<String, Long> raw = new LinkedHashMap<>(); // raw units, by the name of the chain's lowest tier
+
+        @Override public void fixNulls() {
+            if (raw == null) raw = new LinkedHashMap<>();
+            raw.values().removeIf(java.util.Objects::isNull);
+        }
+    }
 
     private final ItemDatabase db;
-    private final Map<String, Long> rawByChain = new LinkedHashMap<>();
-    private final Map<String, ItemDatabase.Chain> chains = new LinkedHashMap<>();
-    private long activeMs, lastGain, lastTick;
-    private long sinceGain; // time since the last gain: joins activeMs at the next one, dropped if it ends in a pause
-    private boolean started, away;
+    public final PeriodLog<Pile> log = new PeriodLog<>(Pile::new);
+    private boolean away;
 
     public MiningSession(ItemDatabase db) { this.db = db; }
 
     public synchronized void addItem(String displayName, long amount, long now) {
         ItemDatabase.Match m = db.find(displayName);
+        String base = m.chain().tiers.get(0).name();
+        long units = amount * m.tier().amount();
         if (amount < 0) {
             // turned into a higher form, or a higher form that turned out not to be new (see SackLedger)
-            Long have = rawByChain.get(m.chain().key);
-            if (have != null) rawByChain.put(m.chain().key, Math.max(0, have + amount * m.tier().amount()));
+            log.add(p -> p.raw.computeIfPresent(base, (k, have) -> Math.max(0, have + units)));
             return;
         }
-        if (!started) { started = true; lastTick = now; }
-        lastGain = now;
-        activeMs += sinceGain;
-        sinceGain = 0;
-        chains.putIfAbsent(m.chain().key, m.chain());
-        rawByChain.merge(m.chain().key, amount * m.tier().amount(), Long::sum);
+        log.activity(now);
+        log.add(p -> p.raw.merge(base, units, Long::sum));
     }
 
-    /**
-     * pauseAfterMs = 0 means never pause for being idle. When it does pause, the idle minutes before it don't count,
-     * like in the Glacite tracker. The clock never runs away from the mining islands.
-     */
-    public synchronized void tick(long now, long pauseAfterMs, boolean onMiningIsland) {
+    /** idleMs = 0 means never pause for being idle. The clock never runs away from the mining islands. */
+    public synchronized void tick(long now, long idleMs, boolean onMiningIsland) {
         away = !onMiningIsland;
-        if (!started) return;
-        long dt = Math.min(now - lastTick, 5_000);
-        lastTick = now;
-        if (isIdle(now, pauseAfterMs)) sinceGain = 0;
-        else if (!away) sinceGain += dt;
+        log.tick(now, idleMs, onMiningIsland);
     }
 
-    private boolean isIdle(long now, long pauseAfterMs) {
-        return pauseAfterMs > 0 && now - lastGain > pauseAfterMs;
-    }
+    public synchronized void reset() { log.resetSession(); }
 
-    public synchronized void reset() {
-        rawByChain.clear();
-        chains.clear();
-        activeMs = sinceGain = lastGain = lastTick = 0;
-        started = false;
-    }
-
-    public synchronized Snapshot snapshot(BazaarPrices prices, boolean sellOffer, double taxFraction,
-                                          long now, long pauseAfterMs) {
+    public synchronized Snapshot snapshot(String view, BazaarPrices prices, boolean sellOffer, double taxFraction, long now) {
+        Pile pile = log.get(view);
         List<Line> lines = new ArrayList<>();
         double total = 0;
-        for (var e : rawByChain.entrySet()) {
-            List<ItemDatabase.Tier> tiers = chains.get(e.getKey()).tiers;
+        for (var e : pile.raw.entrySet()) {
+            List<ItemDatabase.Tier> tiers = db.find(e.getKey()).chain().tiers;
             long left = e.getValue();
             for (int i = tiers.size() - 1; i >= 0 && left > 0; i--) {
                 ItemDatabase.Tier t = tiers.get(i);
@@ -87,9 +75,8 @@ public final class MiningSession {
             }
         }
         lines.sort(Comparator.comparingDouble(Line::value).reversed());
-        boolean idle = isIdle(now, pauseAfterMs);
-        long active = activeMs + (idle ? 0 : sinceGain);
-        double perHour = active >= 5_000 ? total / (active / 3_600_000.0) : 0;
-        return new Snapshot(lines, total, perHour, active, started && (away || idle), started);
+        long active = log.activeMs(view, now);
+        boolean started = !pile.raw.isEmpty();
+        return new Snapshot(lines, total, active, started && (away || log.paused(now)), started);
     }
 }
