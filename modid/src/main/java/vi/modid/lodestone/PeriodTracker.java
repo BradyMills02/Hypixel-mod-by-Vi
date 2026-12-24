@@ -3,6 +3,8 @@ package vi.modid.lodestone;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -26,6 +28,7 @@ public final class PeriodTracker {
 	public enum Mode {SESSION, DAILY, TOTAL}
 
 	private static final Gson GSON = new GsonBuilder().create();
+	private static final long SAVE_EVERY_MS = 30_000;
 
 	public static final class ItemCount {
 		public double count;
@@ -44,16 +47,25 @@ public final class PeriodTracker {
 		Period daily = new Period();
 		Period total = new Period();
 		String dailyDate = "";
+		long savedAtMillis; // 0 in older files, which were written at every item
+
+		Period[] all() {
+			return new Period[]{session, daily, total};
+		}
 	}
 
 	private final Path file;
 	private final Logger logger;
 	private Data data = new Data();
+	private boolean dirty;
+	private long lastSave;
 
 	public PeriodTracker(Path file, Logger logger) {
 		this.file = file;
 		this.logger = logger;
 		load();
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(this::saveOnExit));
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveOnExit());
 	}
 
 	private void load() {
@@ -67,6 +79,7 @@ public final class PeriodTracker {
 			}
 		}
 		long now = System.currentTimeMillis();
+		skipClosedTime(now);
 		if (data.session.periodStartMillis == 0) {
 			data.session.periodStartMillis = now;
 		}
@@ -76,15 +89,41 @@ public final class PeriodTracker {
 		checkDailyRollover(now);
 	}
 
+	/** The clocks carry on where they stood when the game was closed. */
+	private void skipClosedTime(long now) {
+		long closedAt = data.savedAtMillis;
+		if (closedAt == 0) {
+			for (Period p : data.all()) {
+				closedAt = Math.max(closedAt, p.lastActivityMillis);
+			}
+		}
+		for (Period p : data.all()) {
+			if (p.lastActivityMillis > 0 && now > closedAt) {
+				p.periodStartMillis += now - closedAt;
+				p.lastActivityMillis += now - closedAt;
+			}
+		}
+	}
+
 	private static boolean usable(Period p) {
 		return p != null && p.items != null && !p.items.containsValue(null);
 	}
 
 	public void save() {
+		dirty = false;
+		lastSave = System.currentTimeMillis();
+		data.savedAtMillis = lastSave;
 		try {
 			SafeFiles.write(file, GSON.toJson(data));
 		} catch (IOException e) {
 			logger.warn("Failed to save {}", file, e);
+		}
+	}
+
+	/** Even with nothing new, so the time the clocks stopped is known. */
+	private void saveOnExit() {
+		if (dirty || data.session.lastActivityMillis > 0 || data.daily.lastActivityMillis > 0 || data.total.lastActivityMillis > 0) {
+			save();
 		}
 	}
 
@@ -96,15 +135,19 @@ public final class PeriodTracker {
 		}
 	}
 
-	/** Call every tick so a daily rollover happens even with no new activity. */
+	/** Call every tick so a daily rollover happens even with no new activity, and new items reach the disk now and then. */
 	public void tick() {
-		checkDailyRollover(System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		checkDailyRollover(now);
+		if (dirty && now - lastSave >= SAVE_EVERY_MS) {
+			save();
+		}
 	}
 
 	public void addDelta(String name, double amount, long idleAfterMs) {
 		long now = System.currentTimeMillis();
 		checkDailyRollover(now);
-		for (Period p : new Period[]{data.session, data.daily, data.total}) {
+		for (Period p : data.all()) {
 			if (p.lastActivityMillis > 0 && idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
 				p.pausedAccumulatedMillis += now - p.lastActivityMillis;
 			}
@@ -118,7 +161,7 @@ public final class PeriodTracker {
 			ic.count = Math.max(0, ic.count + amount);
 			ic.lastUpdatedAtMillis = now;
 		}
-		save();
+		dirty = true;
 	}
 
 	public Map<String, ItemCount> items(Mode mode) {
