@@ -8,6 +8,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 import com.google.gson.Gson;
 import org.slf4j.Logger;
@@ -38,6 +40,7 @@ public final class InfernoFuelLog {
 		int slot;
 		long start, end;
 		double coins;
+		Map<String, Double> unpriced; // Bazaar id -> amount it was made of, until prices have loaded to work out the coins
 	}
 
 	/** Fuel burnt before from is already added up in coins and days, the burns cover the rest. */
@@ -89,7 +92,7 @@ public final class InfernoFuelLog {
 		double days = oldSum(old, PeriodTracker.Mode.TOTAL, "days"), coins = oldSum(old, PeriodTracker.Mode.TOTAL, "fuel");
 		for (int slot = 0; slot < expiry.length; slot++) {
 			long length = expiry[slot] - now;
-			add(slot, now, length, days > 0 ? coins / days * length / DAY : 0, now);
+			add(slot, now, length, days > 0 ? coins / days * length / DAY : 0, null, now);
 		}
 		save(now); // so this happens only once
 	}
@@ -110,7 +113,12 @@ public final class InfernoFuelLog {
 		return sum == null ? 0 : sum.count;
 	}
 
-	public void add(int slot, long start, long length, double coins, long now) {
+	/** items: what the fuel is made of. {@link #price} turns that into coins. */
+	public void add(int slot, long start, long length, Map<String, Double> items, long now) {
+		add(slot, start, length, 0, items, now);
+	}
+
+	private void add(int slot, long start, long length, double coins, Map<String, Double> unpriced, long now) {
 		if (length <= 0) {
 			return;
 		}
@@ -119,9 +127,28 @@ public final class InfernoFuelLog {
 		b.start = start;
 		b.end = start + length;
 		b.coins = coins;
+		b.unpriced = unpriced;
 		data.burns.add(b);
 		data.burns.sort(Comparator.comparingLong(x -> x.start));
 		save(now);
+	}
+
+	/** Prices the fuel that is still waiting for it. Call it once prices have loaded. each: Bazaar id -> coins. */
+	public void price(ToDoubleFunction<String> each, long now) {
+		boolean any = false;
+		for (Burn b : data.burns) {
+			if (b.unpriced == null) {
+				continue;
+			}
+			for (var item : b.unpriced.entrySet()) {
+				b.coins += each.applyAsDouble(item.getKey()) * item.getValue();
+			}
+			b.unpriced = null;
+			any = true;
+		}
+		if (any) {
+			save(now);
+		}
 	}
 
 	/** Takes this much time off the end of a slot's fuel. Returns what that fuel cost. */
@@ -133,7 +160,10 @@ public final class InfernoFuelLog {
 				continue;
 			}
 			long cut = Math.min(length, b.end - b.start);
-			double coins = b.coins * cut / (b.end - b.start);
+			double share = (double) cut / (b.end - b.start), coins = b.coins * share;
+			if (b.unpriced != null) {
+				b.unpriced.replaceAll((id, amount) -> amount * (1 - share));
+			}
 			refund += coins;
 			length -= cut;
 			b.coins -= coins;

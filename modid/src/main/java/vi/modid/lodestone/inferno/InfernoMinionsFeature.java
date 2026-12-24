@@ -146,6 +146,7 @@ public class InfernoMinionsFeature extends Feature {
 			return;
 		}
 		prices.tick();
+		priceFuel();
 		confirmed.tick();
 		syncGroupsFromSettings();
 	}
@@ -186,7 +187,15 @@ public class InfernoMinionsFeature extends Feature {
 		long base = Math.max(now, g.fuelExpiresAtMillis);
 		g.fuelExpiresAtMillis = base + days * InfernoFuelLog.DAY;
 		saveExpiry();
-		fuelLog.add(index, base, days * InfernoFuelLog.DAY, InfernoMath.fuelCostForDays(g, days, prices), now);
+		fuelLog.add(index, base, days * InfernoFuelLog.DAY, InfernoMath.fuelItems(g, days), now);
+		priceFuel();
+	}
+
+	/** Fuel added before the prices had loaded gets its cost as soon as they have. */
+	private void priceFuel() {
+		if (prices.isLoaded()) {
+			fuelLog.price(prices::buyOrder, System.currentTimeMillis());
+		}
 	}
 
 	/** {@code /lodestone inferno unfuel <slot> <days>} -- the exact inverse of {@link #refuel}/

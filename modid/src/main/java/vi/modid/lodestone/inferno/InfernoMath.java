@@ -228,21 +228,16 @@ public final class InfernoMath {
 	}
 
 	/**
-	 * Real coin cost of fuelling one group for {@code days} days at its current tier/fuel/
-	 * craftFuel/capsaicin settings, priced at buy-order same as every other cost line. Scaled by
-	 * {@code group.count} -- {@link #calc} returns per-minion rates, so a slot's fuel bill must be
-	 * multiplied by how many minions are actually in it.
+	 * Bazaar id -> amount it takes to fuel one group for {@code days} days at its current fuel/
+	 * craftFuel/capsaicin settings. Scaled by {@code group.count} -- {@link #calc} returns
+	 * per-minion rates, so a slot's fuel bill must be multiplied by how many minions are in it.
 	 */
-	public static double fuelCostForDays(InfernoMinionGroup group, int days, BazaarPrices prices) {
-		if (group.fuel == InfernoFuel.NONE || group.count <= 0 || days <= 0) {
-			return 0;
+	public static Map<String, Double> fuelItems(InfernoMinionGroup group, int days) {
+		Map<String, Double> items = new LinkedHashMap<>();
+		if (group.count > 0 && days > 0) {
+			calc(group, 0).fuelCostQtyPerDay().forEach((id, perDay) -> items.put(id, perDay * group.count * days));
 		}
-		CalcResult c = calc(group, 0);
-		double perMinionPerDay = 0;
-		for (var entry : c.fuelCostQtyPerDay().entrySet()) {
-			perMinionPerDay += prices.buyOrder(entry.getKey()) * entry.getValue();
-		}
-		return perMinionPerDay * group.count * days;
+		return items;
 	}
 
 	public static long fuelRemainingMillis(InfernoMinionGroup group, long nowMillis) {
