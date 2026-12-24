@@ -45,8 +45,8 @@ public class ForagingFeature extends Feature {
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
-    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 0, 0, 100, 1));
-    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 35, 0, 100, 1));
+    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 100, 0, 100, 1)); // Fishing Profit is on the left
+    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 100, 0, 100, 1));
     public final Setting.Slider hudScale = inLayout(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", this::refreshPrices));
     public final Setting.Action history = add(new Setting.Action("history", "All-Time Per Island", "Print to Chat", this::printTotals));
