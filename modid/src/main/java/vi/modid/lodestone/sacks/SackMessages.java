@@ -30,7 +30,7 @@ import vi.modid.skyblock.Text;
 public final class SackMessages {
 	private static final Pattern ADDED_LINE = Pattern.compile("^\\s*\\+\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
 	private static final Pattern REMOVED_LINE = Pattern.compile("^\\s*-\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
-	private static final Pattern SUPERCRAFT = Pattern.compile("^You Supercrafted (.+) x([\\d,]+)!$");
+	private static final Pattern SUPERCRAFT = Pattern.compile("^You Supercrafted (.+?)(?: x([\\d,]+))?!$"); // no "x1" when it is one
 	private static final Pattern LEADING_NON_LETTER = Pattern.compile("^[^\\p{L}]+");
 	private static final Pattern TRAILING_NON_LETTER = Pattern.compile("[^\\p{L}]+$");
 
@@ -85,7 +85,7 @@ public final class SackMessages {
 		Matcher m = SUPERCRAFT.matcher(Text.strip(plainText));
 		if (m.matches()) {
 			try {
-				consumer.accept(normalizeName(m.group(1)), Long.parseLong(m.group(2).replace(",", "")));
+				consumer.accept(normalizeName(m.group(1)), m.group(2) == null ? 1 : Long.parseLong(m.group(2).replace(",", "")));
 			} catch (NumberFormatException ignored) {
 			}
 		}

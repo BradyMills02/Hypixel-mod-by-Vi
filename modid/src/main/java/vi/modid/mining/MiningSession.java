@@ -29,7 +29,7 @@ public final class MiningSession {
     public synchronized void addItem(String displayName, long amount, long now) {
         ItemDatabase.Match m = db.find(displayName);
         if (amount < 0) {
-            // compaction inside the sacks: raw items turned into their enchanted form (the gain is in the same message)
+            // turned into a higher form, or a higher form that turned out not to be new (see SackLedger)
             Long have = rawByChain.get(m.chain().key);
             if (have != null) rawByChain.put(m.chain().key, Math.max(0, have + amount * m.tier().amount()));
             return;
