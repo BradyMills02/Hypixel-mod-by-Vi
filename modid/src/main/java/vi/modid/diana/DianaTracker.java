@@ -18,6 +18,8 @@ public final class DianaTracker {
     public static final long CROWN_MAX = 1_000_000_000L;
     /** Rare drops and sack items only count if Diana activity happened this recently. */
     static final long DIANA_WINDOW_MS = 120_000;
+    /** A [Sacks] line can come in this long after you got the items, so it still counts after you leave the Hub. */
+    static final long LATE_SACK_MS = 30_000;
     /** A RARE DROP chat line and the later [Sacks] line for the same item are one drop, not two. */
     static final long SACK_DEDUPE_MS = 90_000;
     /** A crown gain this soon after a "Wow! You dug out X coins!" line came from that treasure burrow. */
@@ -31,6 +33,7 @@ public final class DianaTracker {
     private final Map<String, Long> crownLast = new HashMap<>();
     private final Map<String, Deque<Long>> recentDrops = new HashMap<>();
     private long lastActivity, lastTick, lastCoinLine;
+    private long leftAt; // when you left the island you dug on, 0 = still there
     private String currentCrown;
     private long currentCrownCoins;
     private boolean dirty;
@@ -63,9 +66,12 @@ public final class DianaTracker {
         }
     }
 
+    /** You left the island: Diana is over until you dig again. */
+    public synchronized void left(long now) { if (lastActivity != 0 && leftAt == 0) leftAt = now; }
+
     /** One line of a [Sacks] hover message. */
     public synchronized void onSackItem(String name, long amount, long now) {
-        if (!dianaRecently(now)) return;
+        if (!claimsSacks(now)) return;
         if (amount < 0) {
             // the sacks turned these into an enchanted item (in the same message), so they are not counted twice
             String used = name.replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
@@ -126,7 +132,7 @@ public final class DianaTracker {
     // ---- state --------------------------------------------------------------------------
 
     public synchronized boolean isPaused(long now, long pauseAfterMs) {
-        return lastActivity == 0 || now - lastActivity > pauseAfterMs;
+        return lastActivity == 0 || leftAt != 0 || now - lastActivity > pauseAfterMs;
     }
 
     public synchronized DianaStats session() { return session; }
@@ -144,9 +150,13 @@ public final class DianaTracker {
 
     public synchronized boolean dianaRecentlyNow(long now) { return dianaRecently(now); }
 
-    private boolean dianaRecently(long now) { return lastActivity != 0 && now - lastActivity <= DIANA_WINDOW_MS; }
+    private boolean dianaRecently(long now) { return leftAt == 0 && claimsSacks(now); }
 
-    private void activity(long now) { lastActivity = now; }
+    private boolean claimsSacks(long now) {
+        return lastActivity != 0 && now - lastActivity <= DIANA_WINDOW_MS && (leftAt == 0 || now - leftAt <= LATE_SACK_MS);
+    }
+
+    private void activity(long now) { lastActivity = now; leftAt = 0; }
 
     private void each(long now, java.util.function.Consumer<DianaStats> f) {
         session.touch(now);

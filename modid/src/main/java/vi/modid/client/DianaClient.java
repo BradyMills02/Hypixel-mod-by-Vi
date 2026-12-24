@@ -43,7 +43,9 @@ public final class DianaClient {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             feature.tick();
-            if (feature.isEnabled() && mc.player != null && ++ticks % 5 == 0) readHelmet(mc);
+            if (mc.player == null || ++ticks % 5 != 0) return;
+            feature.onIsland(FishingClient.island()); // also with the tracker off: Mining Profit asks if you're digging
+            if (feature.isEnabled()) readHelmet(mc);
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
