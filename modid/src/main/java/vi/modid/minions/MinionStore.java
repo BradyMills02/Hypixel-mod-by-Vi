@@ -98,6 +98,12 @@ public final class MinionStore {
         /** How long we've been watching this minion's storage. */
         public long watchedMs() { return lastStorage == null ? 0 : Math.max(0, storageReadAt - profitSince); }
 
+        /** When its menu was last read, 0 if that was forgotten. */
+        long lastOpened() { return Math.max(readAt, storageReadAt); }
+
+        /** False if its menu was only opened while the fuel tracker was off, so we can't tell what is in it. */
+        public boolean fuelRead() { return readAt > 0; }
+
         public boolean hasFuel() { return !fuel.isEmpty(); }
         public boolean infinite() { return hasFuel() && remainingAtRead == MinionFuel.INFINITE; }
 
@@ -159,15 +165,21 @@ public final class MinionStore {
 
     public static boolean isEmpty() { return DATA.isEmpty(); }
 
-    /** All minions, the one running out soonest first; empty ones first of all, permanent fuel last. */
+    /** All minions, the one running out soonest first; empty ones first of all, permanent fuel and unread ones last. */
     public static List<Minion> sorted(long now) {
         List<Minion> out = new ArrayList<>(DATA.values());
         out.removeIf(m -> m.fuelForgotten);
-        out.sort(Comparator.comparingLong((Minion m) -> m.remaining(now)).thenComparing(Minion::shortName));
+        out.sort(Comparator.comparing((Minion m) -> !m.fuelRead()).thenComparingLong(m -> m.remaining(now)).thenComparing(Minion::shortName));
         return out;
     }
 
     public static List<Minion> all() { return new ArrayList<>(DATA.values()); }
+
+    /** Forgets one minion completely, fuel and profit. If it is still there, opening it starts again from nothing. */
+    static void forget(String key) {
+        DATA.remove(key);
+        save();
+    }
 
     /** Forgets every minion's fuel (profit history is kept). Each one is listed again once you open it. */
     public static void clearFuel() {

@@ -367,6 +367,7 @@ public final class MinionClient {
     }
 
     private static String left(Minion m, long now) {
+        if (!m.fuelRead()) return "unknown"; // open it once to find out
         if (!m.hasFuel()) return "no fuel";
         if (m.infinite()) return "∞";
         long l = m.remaining(now);
@@ -390,7 +391,7 @@ public final class MinionClient {
             long l = m.remaining(now);
             if (!m.hasFuel() && !feature.showEmpty.get()) continue;
             if (m.infinite() && !feature.showInfinite.get()) continue;
-            if (feature.onlyLow.get() && l >= warn) continue;
+            if (feature.onlyLow.get() && (l >= warn || !m.fuelRead())) continue;
             if (shown >= max) { hidden++; continue; }
             shown++;
             String label = m.shortName() + (feature.showCoords.get() ? "  " + m.x + "," + m.y + "," + m.z : "");
