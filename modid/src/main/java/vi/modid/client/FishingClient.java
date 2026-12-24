@@ -39,6 +39,7 @@ public final class FishingClient {
     private static final Map<String, Long> lastBaitUse = new HashMap<>();
     private static boolean trophyArmor;
     private static String lastIsland = "";                        // the last island we were sure about
+    private static boolean tabShowsArea;
     private static String pileArea = "Unknown", autoType = "Water"; // where and what you last fished
 
     private FishingClient() {}
@@ -112,10 +113,10 @@ public final class FishingClient {
      */
     static boolean isRod(ItemStack s) { return Text.itemTypeIs(s, "FISHING ROD", "FISHING WEAPON"); }
 
-    /** The island you're on: the tab list's name, else Hypixel's own location, "" while neither is known. */
+    /** The island you're on, "" while it isn't known. A tab list that never shows it is replaced by Hypixel's own location. */
     static String island() {
-        if (!SkyBlockLocation.island().isEmpty()) return SkyBlockLocation.islandKey();
-        String map = vi.modid.lodestone.HypixelLocation.currentMap();
+        if (!SkyBlockLocation.island().isEmpty()) { tabShowsArea = true; return SkyBlockLocation.islandKey(); }
+        String map = tabShowsArea ? null : vi.modid.lodestone.HypixelLocation.currentMap(); // empty for a moment after a warp
         return map == null ? "" : map;
     }
 
@@ -162,7 +163,7 @@ public final class FishingClient {
         boolean loading = SkyBlockLocation.island().isEmpty() && !pileArea.equals("Unknown"); // the tab list is empty just after a warp
         if (!loading && !feature.tracker().hasLeft()) {
             pileArea = SkyBlockLocation.islandKey();
-            autoType = feature.resolveType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
+            autoType = feature.autoType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
                     now - lastTrophyFish < TROPHY_MEMORY_MS, now - lastTrophyFrog < TROPHY_MEMORY_MS);
         }
         feature.tracker().setBucket(FishingTracker.key(pileArea, FishingFeature.AUTO.equals(type) ? autoType : type));

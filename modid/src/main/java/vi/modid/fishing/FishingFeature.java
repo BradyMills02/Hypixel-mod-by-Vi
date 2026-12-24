@@ -123,16 +123,13 @@ public class FishingFeature extends Feature {
     public void cycleType() { type.cycle(); vi.modid.core.ConfigManager.save(); }
 
     /**
-     * Picks the fishing type for new catches.
-     *  - A type chosen in the settings (or by clicking the panel) always wins.
-     *  - Auto: Trophy Fish when lava fishing on the Crimson Isle with Trophy Hunter / Ember armor or after a trophy fish
-     *    in the last 10 minutes; Trophy Frogs on the Lotus Atoll after a trophy frog in the last 10 minutes;
-     *    otherwise Water or Lava from where your bobber is.
+     * The fishing type Auto picks for new catches (a type chosen in the settings or by clicking the panel wins over it):
+     * Trophy Fish when lava fishing on the Crimson Isle with Trophy Hunter / Ember armor or after a trophy fish
+     * in the last 10 minutes; Trophy Frogs on the Lotus Atoll after a trophy frog in the last 10 minutes;
+     * otherwise Water or Lava from where your bobber is.
      */
-    public String resolveType(boolean lava, boolean crimsonIsle, boolean lotusAtoll, boolean trophyArmor,
-                              boolean recentTrophyFish, boolean recentTrophyFrog) {
-        String chosen = type.get();
-        if (!AUTO.equals(chosen)) return chosen;
+    public String autoType(boolean lava, boolean crimsonIsle, boolean lotusAtoll, boolean trophyArmor,
+                           boolean recentTrophyFish, boolean recentTrophyFrog) {
         if (crimsonIsle && lava && (trophyArmor || recentTrophyFish)) return "Trophy Fish";
         if (lotusAtoll && !lava && recentTrophyFrog) return "Trophy Frogs";
         return lava ? "Lava" : "Water";
