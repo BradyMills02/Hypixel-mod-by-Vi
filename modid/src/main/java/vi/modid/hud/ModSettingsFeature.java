@@ -14,7 +14,7 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Action resetHud = add(new Setting.Action("reset_hud", "HUD Positions & Sizes", "Reset All",
             HudManager::resetAll).askFirst());
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
-            "Tracker Panels Only Show With Inventory Open (Fishing, Foraging, Minions)", false));
+            "Tracker Panels Only Show With Inventory Open", false));
     public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
 
     public ModSettingsFeature() {

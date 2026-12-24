@@ -34,7 +34,7 @@ How it works
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
   minus a Bazaar tax % (default 1.25, change it to match your perks).
 - Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
-- Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
+- Profit/hr only counts time while you're gaining items (see "Tracker panels" below).
 
 Fixing data without recompiling
 - config/skyhub_mining_items.json holds only your own changes; the built-in list is loaded first, so fixes to it
@@ -90,7 +90,7 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
 What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
-- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows or drops, and when you leave the Hub.
+- **Time** actually spent doing Diana. It pauses after "Pause When Idle" minutes with no burrows or drops, and when you leave the Hub.
 - **Burrows** dug, and burrows/hour.
 - **Crown coins**: coins eaten by your Crown of Avarice while you're digging, read from the crown's own counter
   (`collected_coins` on the item). Each crown is tracked by its item UUID, so swapping crowns mid-session
@@ -159,10 +159,13 @@ use the real instant-sell price, so those numbers will read a bit lower (and cor
 Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Items & Pets > Rare Drop
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
-**Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
-top of it. Their header tags are buttons: click **Session / Total** to switch. On the Fishing Profit panel, click the
-**type** tag (e.g. "Auto: Water") to switch fishing type: Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
-The same choices are in the feature settings.
+**Tracker panels** (Mining, Glacite, Hunting, Slayer, Diana, Fishing, Foraging, Inferno Minions). The grey word under a
+panel says what it shows: **Session**, **Daily** (starts again at midnight) or **Total** (Diana also **Event**, the mayor
+term). Open your inventory (or any chest/menu) and click the word to switch. On Session there is also a red **Reset
+Session** line: click it, then click **Confirm Reset** within 4 seconds. Daily and Total are kept. **Pause When Idle
+(min)** in each tracker's settings stops the timer when nothing new has arrived for that long (0 = never, and Inferno
+Minions starts at 0). On the Fishing Profit panel, click the **type** tag (e.g. "Auto: Water") to switch fishing type:
+Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
 
 **Fishing Tracker** keeps a separate pile for every *area + fishing type* (e.g. "Crimson Isle | Trophy Fish",
 "Galatea | Water"), each for the session and for all time (`config/skyhub_fishing.json`).
@@ -361,7 +364,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   fishing panels are up.
 - **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
-- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+- **Peek mode** (Mod Settings): the tracker panels only show while an inventory is open.
 - **Show Panel** (in each tracker's settings): off hides that panel but the tracker keeps counting. Fishing and Diana have
   one switch per panel. Edit HUD still shows hidden panels so you can move them.
 
@@ -471,7 +474,7 @@ confirmed in `logs/latest.log`).
 - **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
   sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
   `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
-  The timer behind the hourly numbers pauses after 5 minutes without a boss kill ("Pause After No Boss Kill", 0 = never).
+  The timer behind the hourly numbers pauses when there is no kill, drop or boss fight for "Pause When Idle" minutes.
 - **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
   and a full queue.
 - **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.
