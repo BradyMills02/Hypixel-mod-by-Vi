@@ -34,19 +34,6 @@ public final class PetText {
         return lore.stream().anyMatch(l -> l.contains("to despawn"));
     }
 
-    private static final Pattern PAGE = Pattern.compile("\\((\\d+)/\\d+\\)");
-
-    /** Which page a Pets menu title says it is, 1 when it does not say. */
-    public static int page(String title) {
-        Matcher m = PAGE.matcher(title);
-        return m.find() && m.group(1).length() < 4 ? Integer.parseInt(m.group(1)) : 1;
-    }
-
-    /** True only for a pet whose click would summon it. */
-    public static boolean canSummon(List<String> lore) {
-        return lore.stream().anyMatch(l -> l.contains("to summon")) && !isEquipped(lore);
-    }
-
     private static final Pattern SKILL = Pattern.compile("^([A-Z][a-z]+) (?:Pet|Mount|Morph)\\b.*");
 
     /** The skill a pet levels, from the "Mining Pet" line in its lore, or "" if it has none. */
