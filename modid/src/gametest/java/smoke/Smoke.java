@@ -71,7 +71,7 @@ public class Smoke implements FabricClientGameTest {
             c.waitTicks(5);
             c.getInput().pressKey(InputConstants.KEY_R);
             c.waitTicks(10);
-            c.runOnClient(m -> System.out.println("SMOKE R -> " + m.gui.screen() + " equipFromWheel=" + vi.modid.core.Features.PET_WHEEL.equipFromWheel.get()));
+            c.runOnClient(m -> System.out.println("SMOKE R -> " + m.gui.screen()));
             c.takeScreenshot("s8-pet-wheel");
             c.runOnClient(m -> m.setScreenAndShow(null));
             c.waitTicks(100);
