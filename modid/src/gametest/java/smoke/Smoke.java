@@ -35,30 +35,43 @@ public class Smoke implements FabricClientGameTest {
             s.runCommand("tellraw @a \"CAUGHT! You cocooned a Empyrean Harpy!\"");
             c.waitTicks(20);
             c.takeScreenshot("s3-cocoon");
-            c.getInput().pressKey(InputConstants.KEY_RSHIFT);
-            c.waitTicks(10);
-            c.runOnClient(m -> System.out.println("SMOKE rshift -> " + m.gui.screen()));
-            c.takeScreenshot("s4-menu");
-            c.runOnClient(m -> {
-                try {
-                    var cat = SkyHubScreen.class.getDeclaredField("selCategory"); cat.setAccessible(true);
-                    var sub = SkyHubScreen.class.getDeclaredField("selSub"); sub.setAccessible(true);
-                    var f = vi.modid.core.Features.COCOON_MARKER;
-                    for (Category k : Category.values()) for (String n : k.subcategories())
-                        if (n.contains("Diana")) { cat.set(null, k); sub.set(null, n); }
-                    System.out.println("SMOKE tab " + cat.get(null) + " / " + sub.get(null));
-                } catch (Exception e) { throw new RuntimeException(e); }
-            });
-            c.waitTicks(5);
-            c.takeScreenshot("s5-diana-settings");
             c.runOnClient(m -> m.setScreenAndShow(new HudEditorScreen()));
             c.waitTicks(10);
             c.takeScreenshot("s6-edit-hud");
-            c.runOnClient(m -> m.setScreenAndShow(new PetWheelEditScreen(null, null)));
+            c.runOnClient(m -> m.setScreenAndShow(null));
+            c.getInput().pressKey(InputConstants.KEY_E);
             c.waitTicks(10);
-            c.takeScreenshot("s7-pet-wheel-edit");
-            c.runOnClient(m -> vi.modid.client.gui.PetWheelScreen.open(null));
+            c.takeScreenshot("s3b-inventory");
+            c.runOnClient(m -> m.player.closeContainer());
+            String pet = "{Slot:%db,id:\"minecraft:%s\",count:1,components:{\"minecraft:custom_name\":\"%s\",\"minecraft:lore\":[\"%s Pet\",\"Left-click to summon!\"]}}";
+            s.runCommand("setblock 0 -60 -3 minecraft:chest{CustomName:\"Pets\",Items:["
+                    + pet.formatted(10, "honeycomb", "[Lvl 100] Bee", "Farming") + ","
+                    + pet.formatted(11, "iron_ingot", "[Lvl 80] Scatha", "Mining") + ","
+                    + pet.formatted(12, "feather", "\u2b50 [Lvl 90] Griffin", "Combat") + "]}");
+            c.waitTicks(5);
+            s.runOnServer(srv -> {
+                var p = srv.getPlayerList().getPlayers().get(0);
+                p.openMenu((net.minecraft.world.level.block.entity.ChestBlockEntity) p.level().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, -3)));
+            });
+            c.waitTicks(20);
+            c.takeScreenshot("s4-pets-menu");
+            c.runOnClient(m -> m.player.closeContainer());
+            c.waitTicks(5);
+            c.runOnClient(m -> {
+                var e = new PetWheelEditScreen(null, null);
+                try { var f = PetWheelEditScreen.class.getDeclaredField("adding"); f.setAccessible(true);
+                    m.setScreenAndShow(e); f.set(e, true); } catch (Exception x) { throw new RuntimeException(x); }
+            });
             c.waitTicks(10);
+            c.takeScreenshot("s7-add-pet");
+            c.getInput().typeChars("sca");
+            c.waitTicks(5);
+            c.takeScreenshot("s7b-add-pet-search");
+            c.runOnClient(m -> m.setScreenAndShow(null));
+            c.waitTicks(5);
+            c.getInput().pressKey(InputConstants.KEY_R);
+            c.waitTicks(10);
+            c.runOnClient(m -> System.out.println("SMOKE R -> " + m.gui.screen() + " equipFromWheel=" + vi.modid.core.Features.PET_WHEEL.equipFromWheel.get()));
             c.takeScreenshot("s8-pet-wheel");
             c.runOnClient(m -> m.setScreenAndShow(null));
             c.waitTicks(100);
