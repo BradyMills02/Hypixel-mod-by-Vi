@@ -28,10 +28,12 @@ public final class FishingClient {
     private static final Pattern TROPHY_ARMOR = Pattern.compile("^(?:(?:BRONZE|SILVER|GOLD|DIAMOND)_HUNTER|EMBER)_(?:HELMET|CHESTPLATE|LEGGINGS|BOOTS)$");
     private static final long TROPHY_MEMORY_MS = 10 * 60_000;
     private static final long CAST_BAIT_LINK_MS = 4_000;
+    private static final int LAND_WAIT_TICKS = 60; // a bobber that isn't in water or lava by now won't be
 
     private static FishingFeature feature;
     private static int ticks, lastHookId = -1, hookTicks;
-    private static boolean lava, rodHook;
+    private static boolean lava;
+    private static boolean castWaiting; // thrown but not counted yet: what it lands in decides the fishing type
     private static long lastCast, lastTrophyFish, lastTrophyFrog, lastRodHeld;
     private static Map<String, Long> lastBait;
     private static final Map<String, Long> lastBaitUse = new HashMap<>();
@@ -59,6 +61,8 @@ public final class FishingClient {
 
         ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
+            var wood = vi.modid.core.Features.FORAGING; // chopped since your last cast: the Foraging Tracker counts it
+            if (wood != null && wood.active() && wood.tracker().lastActivity() > feature.tracker().lastActivity()) return;
             feature.tracker().onItem(name, amount, source == ItemFeed.Source.SACK, System.currentTimeMillis(), feature.pauseMs());
         });
 
@@ -82,35 +86,14 @@ public final class FishingClient {
 
     private static void tick(Minecraft mc) {
         feature.tick();
-        if (!feature.isEnabled() || mc.player == null) { lastHookId = -1; lastBait = null; return; }
+        if (!feature.isEnabled() || mc.player == null) { lastHookId = -1; castWaiting = false; lastBait = null; return; }
         long now = System.currentTimeMillis();
         ticks++;
 
         boolean rod = isRod(mc.player.getMainHandItem());
         if (rod) lastRodHeld = now;
 
-        // casts: every new bobber entity is a cast, if a real rod threw it
-        FishingHook hook = mc.player.fishing;
-        if (hook != null) {
-            if (hook.getId() != lastHookId) {
-                lastHookId = hook.getId();
-                hookTicks = 0;
-                rodHook = rod;
-                if (rod) {
-                    lastCast = now;
-                    feature.tracker().activity(now);
-                    updateBucket();
-                    feature.tracker().onCast(now);
-                }
-            }
-            // once the bobber has settled, see whether it's in lava or water
-            if (rodHook && ++hookTicks >= 10) {
-                if (hook.isInLava()) lava = true;
-                else if (hook.isInWater()) lava = false;
-            }
-        } else {
-            lastHookId = -1;
-        }
+        watchBobber(mc.player.fishing, rod, now);
 
         if (ticks % 10 == 0) {
             trophyArmor = false;
@@ -119,7 +102,7 @@ public final class FishingClient {
             }
             watchIsland(now);
             updateBucket();
-            readBait(mc, now);
+            if (!castWaiting || mc.gui.screen() != null) readBait(mc, now); // bait goes with the cast, into the same pile
         }
     }
 
@@ -134,6 +117,34 @@ public final class FishingClient {
         if (!SkyBlockLocation.island().isEmpty()) return SkyBlockLocation.islandKey();
         String map = vi.modid.lodestone.HypixelLocation.currentMap();
         return map == null ? "" : map;
+    }
+
+    /**
+     * Casts: every new bobber entity is a cast, if a real rod threw it. It counts once it has settled in water or lava,
+     * so the first cast after switching between the two goes into the right pile.
+     */
+    private static void watchBobber(FishingHook hook, boolean rod, long now) {
+        if (hook == null) { countCast(now); lastHookId = -1; return; } // reeled in
+        if (hook.getId() != lastHookId) {
+            countCast(now); // reeled in and thrown again within one tick
+            lastHookId = hook.getId();
+            hookTicks = 0;
+            castWaiting = rod;
+            if (rod) lastCast = now;
+        }
+        if (!castWaiting || ++hookTicks < 10) return;
+        boolean inLava = hook.isInLava();
+        if (inLava || hook.isInWater()) { lava = inLava; countCast(now); }
+        else if (hookTicks >= LAND_WAIT_TICKS) countCast(now);
+    }
+
+    /** Counts the cast that was waiting, if there is one. */
+    private static void countCast(long now) {
+        if (!castWaiting) return;
+        castWaiting = false;
+        feature.tracker().activity(now);
+        updateBucket();
+        feature.tracker().onCast(now);
     }
 
     /** Going to another island ends the fishing. */

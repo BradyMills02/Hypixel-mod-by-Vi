@@ -48,6 +48,8 @@ public final class ForagingClient {
 
         ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
+            var fish = vi.modid.core.Features.FISHING; // cast your rod since you last chopped: the Fishing Tracker counts it
+            if (fish != null && fish.active() && fish.tracker().lastActivity() > feature.tracker().lastActivity()) return;
             long now = System.currentTimeMillis();
             if (amount > 0 && now - lastAxe < 60_000) feature.tracker().activity(now); // a gain while chopping keeps the clock going
             feature.tracker().onItem(name, amount, now, feature.pauseMs());

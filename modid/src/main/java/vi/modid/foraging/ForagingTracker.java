@@ -56,6 +56,8 @@ public final class ForagingTracker {
         dirty = true;
     }
 
+    /** When you last chopped, 0 = not yet. */
+    public synchronized long lastActivity() { return lastActivity; }
     public synchronized boolean isPaused(long now, long pauseAfterMs) { return lastActivity == 0 || now - lastActivity > pauseAfterMs; }
     public synchronized boolean recently(long now, long windowMs) { return lastActivity != 0 && now - lastActivity <= windowMs; }
 

@@ -90,6 +90,8 @@ public final class FishingTracker {
     // ------------------------------------------------------------------ state
 
     public synchronized boolean isPaused(long now, long pauseAfterMs) { return leftAt != 0 || !fishingRecently(now, pauseAfterMs); }
+    /** When you last cast or caught something, 0 = not yet. */
+    public synchronized long lastActivity() { return lastActivity; }
     /** Cast or caught something in this time, wherever you are now. */
     public synchronized boolean fishingRecently(long now, long windowMs) { return lastActivity != 0 && now - lastActivity <= windowMs; }
     /** True while sack lines are fishing loot. */
