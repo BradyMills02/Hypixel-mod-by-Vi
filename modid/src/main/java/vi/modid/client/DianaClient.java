@@ -50,17 +50,17 @@ public final class DianaClient {
             if (feature.isEnabled()) readHelmet(mc);
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.saveOnExit());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Diana Loot", f.lootX, f.lootY, f.lootScale,
-                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview))
+                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Stats", f.statsX, f.statsY, f.statsScale,
                 () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Crown of Avarice", f.crownX, f.crownY, f.crownScale,
-                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview))
+                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 

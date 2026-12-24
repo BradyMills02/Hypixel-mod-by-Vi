@@ -19,14 +19,15 @@ public final class Panel {
     public static final int WHITE = 0xFFFFFFFF, GRAY = 0xFF9A9A9A, LABEL = 0xFFBBBBBB, ORANGE = 0xFFFFAA00,
             GREEN = 0xFF55FF55, RED = 0xFFFF5555, AQUA = 0xFF55FFFF, BLUE = 0xFF4FC3F7, GOLD = 0xFFFFD54F,
             PURPLE = 0xFFAA55FF, LIME = 0xFF8BC34A;
-    private static final int DIVIDER = 0x50FFFFFF;
+    private static final int DIVIDER = 0x50FFFFFF, BAR_BG = 0xFF3A3A3A;
     private static final int PAD = 5, GAP = 10, LINE_H = 11, HEADER_H = 18, MAX_COLS = 4;
 
-    private sealed interface Row permits Cells, Divider, Note, Link {}
+    private sealed interface Row permits Cells, Divider, Note, Link, Bar {}
     private record Cells(String[] text, int[] color) implements Row {}
     private record Divider() implements Row {}
     private record Note(String text, int color) implements Row {}
     private record Link(String text, int color, Runnable onClick) implements Row {}
+    private record Bar(double fraction, String right, int color) implements Row {}
     private record Tag(String text, int color, Runnable onClick) {}
 
     private final String title;
@@ -54,6 +55,9 @@ public final class Panel {
 
     /** A line of text that can be clicked over inventories (underlined under the mouse). */
     public Panel link(String text, int color, Runnable onClick) { rows.add(new Link(text, color, onClick)); return this; }
+
+    /** A progress bar with a short text on its right. */
+    public Panel bar(double fraction, String right, int color) { rows.add(new Bar(fraction, right, color)); return this; }
 
     public Panel divider() {
         if (!rows.isEmpty() && !(rows.get(rows.size() - 1) instanceof Divider)) rows.add(new Divider());
@@ -129,6 +133,12 @@ public final class Panel {
                         g.text(font, l.text(), PAD, y, l.color());
                         if (buttons && HudManager.hovered(PAD, y - 1, PAD + lw, y + LINE_H - 1))
                             g.fill(PAD, y + 9, PAD + lw, y + 10, l.color());
+                    } else if (r instanceof Bar b) {
+                        int rw = font.width(b.right());
+                        int end = w - PAD - rw - 6;
+                        g.fill(PAD, y + 2, end, y + 6, BAR_BG);
+                        g.fill(PAD, y + 2, PAD + (int) ((end - PAD) * Math.max(0, Math.min(1, b.fraction()))), y + 6, b.color());
+                        g.text(font, b.right(), w - PAD - rw, y, WHITE);
                     } else if (r instanceof Note n) {
                         g.text(font, n.text(), PAD, y, n.color());
                     } else if (r instanceof Cells c) {
