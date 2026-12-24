@@ -3,9 +3,11 @@ package vi.modid.client;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.diana.SkyBlockItems;
+import vi.modid.items.ItemBreakdown;
 import vi.modid.items.PriceTooltipFeature;
 import vi.modid.mining.BazaarPrices;
 import vi.modid.skyblock.ItemPricer;
@@ -41,7 +43,8 @@ public final class PriceTooltipClient {
 
         if (feature.bazaar.get()) {
             BazaarPrices bz = ItemPricer.bazaar();
-            double buy = bz.price(id, true), sell = bz.price(id, false);
+            String bzId = ItemBreakdown.bazaarId(stack.get(DataComponents.CUSTOM_DATA).copyTag());
+            double buy = bz.price(bzId, true), sell = bz.price(bzId, false);
             if (buy > 0 || sell > 0) {
                 lines.add(Component.empty());
                 added = true;
