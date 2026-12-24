@@ -80,8 +80,11 @@ public final class ForagingClient {
         }
     }
 
-    /** A foraging axe: SkyBlock ends its lore with "... AXE". Farming tools and swords that look like an axe do not. */
-    static boolean isAxe(ItemStack s) { return Text.itemTypeIs(s, "AXE"); }
+    /**
+     * A foraging axe: SkyBlock ends its lore with "... AXE". Farming tools and swords that look like an axe do not.
+     * Huntaxes do too, but they are weapons for hitting mobs: their lore says "Hunting Tool".
+     */
+    static boolean isAxe(ItemStack s) { return Text.itemTypeIs(s, "AXE") && !Text.lore(s).contains("Hunting Tool"); }
 
     // ------------------------------------------------------------------ HUD
 
