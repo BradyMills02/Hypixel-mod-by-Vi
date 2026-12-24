@@ -21,6 +21,8 @@ public final class TrophyChecklistClient {
     private static TrophyChecklistFeature feature;
     private static FishingFeature fishing;
     private static ItemStack icon;
+    private static HudWidget.Content cached;
+    private static long cachedAt;
 
     private TrophyChecklistClient() {}
 
@@ -46,6 +48,8 @@ public final class TrophyChecklistClient {
     }
 
     private static HudWidget.Content panel(boolean preview) {
+        long now = System.currentTimeMillis();
+        if (!preview && cached != null && now - cachedAt < 1000) return cached; // counting once a second is enough
         if (icon == null) icon = new ItemStack(Items.TROPICAL_FISH);
         Map<String, Long> c = preview ? Map.of() : counts();
         Panel p = new Panel("Trophy Fish", GOLD, icon).tag("B / S / G / D", null);
@@ -66,6 +70,8 @@ public final class TrophyChecklistClient {
         }
         p.divider();
         p.line("Every tier", LABEL, "", WHITE, complete + "/" + TrophyChecklistFeature.FISH.size(), AQUA);
-        return p.build();
+        HudWidget.Content built = p.build();
+        if (!preview) { cached = built; cachedAt = now; }
+        return built;
     }
 }

@@ -118,8 +118,18 @@ public class ForagingFeature extends Feature {
     /** What the panel shows: the island you're on (or were last on), session or all-time. */
     public Summary current() {
         String island = tracker.island().isEmpty() ? lastIsland : tracker.island();
-        return summarize(island, showingTotal() ? tracker.total(island) : tracker.session(island));
+        ForagingStats s = showingTotal() ? tracker.total(island) : tracker.session(island);
+        long now = System.currentTimeMillis();
+        // the HUD asks every frame; pricing once a second is enough. A reset, another view or island is another stats object.
+        if (cached == null || cached.stats() != s || now - cachedAt >= 1000) {
+            cached = summarize(island, s);
+            cachedAt = now;
+        }
+        return cached;
     }
+
+    private Summary cached;
+    private long cachedAt;
 
     public Summary summarize(String island, ForagingStats s) {
         boolean offer = "Sell Offer".equals(priceMode.get());
