@@ -28,11 +28,10 @@ import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
 
 /**
- * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook,
- * HUD overlay showing the always-recomputed projected build math side by side with the
- * confirmed (real drops) total. Only Legendary fuel produces Chili Pepper, same as the
- * other 5 rare drops the projected math accounts for -- see the Feature's class doc for
- * which of those 5 this port's confirmed side doesn't track yet.
+ * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook, commands
+ * and the HUD overlay with the profit from real drops. Only Legendary fuel produces Chili
+ * Pepper, same as 5 other rare drops -- see the Feature's class doc for why those aren't
+ * tracked yet.
  */
 public final class InfernoMinionsClient {
 	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,

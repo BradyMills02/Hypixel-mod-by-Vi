@@ -22,9 +22,8 @@ import vi.modid.mining.BazaarPrices;
 
 /**
  * Inferno Minion profit tracker, ported from Lodestone Profit Tracker: 8 fixed minion
- * slots (count/tier/fuel/upgrades each), the full projected-profit math ({@link
- * InfernoMath}, including the pooled Very Crude Gabagool self-fuel accounting), plus a
- * confirmed/actual side tracked from real drops.
+ * slots (count/tier/fuel/upgrades each), profit counted from real drops, minus the fuel
+ * the slots burn ({@link InfernoFuelLog} says how that becomes a profit per day).
  *
  * <p><b>One real scope cut from the original, called out rather than silently
  * missing</b>: the original tracks Inferno Vertex/Apex/Reaper Pepper/Gabagool the
@@ -32,8 +31,7 @@ import vi.modid.mining.BazaarPrices;
  * in the minion's own GUI, which needs a hovered-slot mixin accessor this repo doesn't
  * have yet. This port's confirmed side only tracks what already has a real chat signal
  * without that extra machinery: Chili Pepper (a genuine Combat Sack item, Legendary fuel
- * only). The projected math still covers every drop type regardless -- only the
- * *confirmed* tracker is narrower for now.
+ * only). The rest can be added by hand with {@code /lodestone inferno edit}.
  */
 public class InfernoMinionsFeature extends Feature {
 	public static final Logger LOGGER = LoggerFactory.getLogger("skyhub-lodestone-inferno");
@@ -88,7 +86,8 @@ public class InfernoMinionsFeature extends Feature {
 
 	public InfernoMinionsFeature() {
 		super("inferno_minions", "Inferno Minion Profit Tracker",
-				"Projected + confirmed profit from your configured Inferno Minion slots -- ported from Lodestone Profit Tracker.",
+				"Profit per day from your Inferno Minions: the Chili Peppers that go into your sacks, minus the fuel that burnt. "
+						+ "Set up your slots below and press Refuel each time you add fuel.",
 				Category.PRIVATE_ISLAND, "Minions");
 		for (int i = 0; i < 8; i++) {
 			groups[i] = new InfernoMinionGroup();

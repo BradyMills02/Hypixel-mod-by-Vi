@@ -1,26 +1,19 @@
 package vi.modid.lodestone.inferno;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
-import vi.modid.mining.BazaarPrices;
-
 /**
- * Inferno Minion profit math, ported verbatim from Lodestone Profit Tracker's
- * {@code InfernoMath} (itself ported from the "Skyblock Hub" Electron app's
- * {@code data.js}/{@code math.js}, cross-checked there against the wiki). Same tier
- * times, fuel multipliers, buff bonuses, and drop rates. Parameterized with this repo's
- * {@link BazaarPrices} instead of a static price service -- {@code instantBuy(id)} (the
- * cheapest sell offer) is used for every revenue line and {@code buyOrder(id)} (the best
- * buy order) for every cost line, the same sell-offer/buy-order split the original was
- * built with, just expressed against this repo's own pricing method names.
+ * What an Inferno Minion slot makes and burns in a day, ported verbatim from Lodestone Profit
+ * Tracker's {@code InfernoMath} (itself ported from the "Skyblock Hub" Electron app's
+ * {@code data.js}/{@code math.js}, cross-checked there against the wiki). Same tier times, fuel
+ * multipliers, buff bonuses, and drop rates. Only amounts, no prices: the tracker uses the fuel
+ * part ({@link #fuelItems}) and counts real drops instead of expected ones.
  *
- * <p>Production and self-craft fuel consumption of Very Crude Gabagool are both priced
- * in full as two separate, honest numbers (not netted against each other) -- this was an
- * explicit later correction on the original project after its first "pooled" version was
- * found to hide the real cost, so this ports the corrected version, not the older one.
+ * <p>Production and self-craft fuel consumption of Very Crude Gabagool are two separate, honest
+ * numbers (not netted against each other) -- this was an explicit later correction on the original
+ * project after its first "pooled" version was found to hide the real cost, so this ports the
+ * corrected version, not the older one.
  */
 public final class InfernoMath {
 	private InfernoMath() {
@@ -147,84 +140,6 @@ public final class InfernoMath {
 		}
 
 		return new CalcResult(items, vcMadePerDay, vcNeededPerDay, crudeMadePerDay, drops, fuelCostQtyPerDay, setupQty, chiliPerDay);
-	}
-
-	public record PricedLine(String bazaarId, double qty, double unitPrice, double total) {
-	}
-
-	public record BuildResult(
-			int totalMinions, double vcMadeTotal, double vcNeededTotal, double vcSpare,
-			List<PricedLine> revenueLines, List<PricedLine> costLines, List<PricedLine> setupLines,
-			double revenue, double cost, double setup, double profitPerDay, double chiliPerDay) {
-	}
-
-	public static BuildResult build(List<InfernoMinionGroup> groups, BazaarPrices prices) {
-		int totalMinions = 0;
-		for (InfernoMinionGroup g : groups) {
-			totalMinions += g.count;
-		}
-		double risingCelsiusCount = Math.min(totalMinions, RISING_CELSIUS_CAP_COUNT);
-
-		double vcMadeTotal = 0, vcNeededTotal = 0, chiliPerDay = 0;
-		Map<String, Double> revenueQty = new LinkedHashMap<>();
-		Map<String, Double> costQty = new LinkedHashMap<>();
-		Map<String, Long> setupQtyTotal = new LinkedHashMap<>();
-
-		for (InfernoMinionGroup g : groups) {
-			if (g.count <= 0) {
-				continue;
-			}
-			CalcResult c = calc(g, risingCelsiusCount);
-			vcMadeTotal += c.vcMadePerDay() * g.count;
-			vcNeededTotal += c.vcNeededPerDay() * g.count;
-			chiliPerDay += c.chiliPerDay() * g.count;
-			for (var drop : c.dropsPerDay().entrySet()) {
-				revenueQty.merge(drop.getKey(), drop.getValue() * g.count, Double::sum);
-			}
-			for (var fuelCost : c.fuelCostQtyPerDay().entrySet()) {
-				costQty.merge(fuelCost.getKey(), fuelCost.getValue() * g.count, Double::sum);
-			}
-			for (var setupItem : c.setupQty().entrySet()) {
-				setupQtyTotal.merge(setupItem.getKey(), setupItem.getValue() * g.count, Long::sum);
-			}
-		}
-
-		double vcSpare = vcMadeTotal - vcNeededTotal;
-		List<PricedLine> revenueLines = priceLines(revenueQty, prices, true);
-		List<PricedLine> costLines = priceLines(costQty, prices, false);
-		List<PricedLine> setupLines = priceSetupLines(setupQtyTotal, prices);
-		double revenue = sum(revenueLines);
-		double cost = sum(costLines);
-		double setup = sum(setupLines);
-
-		return new BuildResult(totalMinions, vcMadeTotal, vcNeededTotal, vcSpare,
-				revenueLines, costLines, setupLines, revenue, cost, setup, revenue - cost, chiliPerDay);
-	}
-
-	private static List<PricedLine> priceLines(Map<String, Double> qtyById, BazaarPrices prices, boolean selling) {
-		List<PricedLine> lines = new ArrayList<>();
-		for (var entry : qtyById.entrySet()) {
-			double unit = selling ? prices.instantBuy(entry.getKey()) : prices.buyOrder(entry.getKey());
-			lines.add(new PricedLine(entry.getKey(), entry.getValue(), unit, unit * entry.getValue()));
-		}
-		return lines;
-	}
-
-	private static List<PricedLine> priceSetupLines(Map<String, Long> qtyById, BazaarPrices prices) {
-		List<PricedLine> lines = new ArrayList<>();
-		for (var entry : qtyById.entrySet()) {
-			double unit = prices.buyOrder(entry.getKey());
-			lines.add(new PricedLine(entry.getKey(), entry.getValue(), unit, unit * entry.getValue()));
-		}
-		return lines;
-	}
-
-	private static double sum(List<PricedLine> lines) {
-		double total = 0;
-		for (PricedLine line : lines) {
-			total += line.total();
-		}
-		return total;
 	}
 
 	/**

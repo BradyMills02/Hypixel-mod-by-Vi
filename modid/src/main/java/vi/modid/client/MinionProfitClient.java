@@ -132,7 +132,22 @@ public final class MinionProfitClient {
 
     // ------------------------------------------------------------------ prices + panel
 
-    private static double each(String item) {
+    private static final long PRICES_FOR_MS = 1000;
+    private static final Map<String, Double> EACH = new HashMap<>();
+    private static long pricedAt;
+
+    /** Coins for one of this item. The panels ask for it many times a frame, so it is looked up once a second. */
+    private static double each(String item) { return EACH.computeIfAbsent(item, MinionProfitClient::lookUp); }
+
+    /** Call it before building a panel, never during: a price that changes halfway through a sort breaks the sort. */
+    private static void refreshPrices() {
+        long now = System.currentTimeMillis();
+        if (now - pricedAt < PRICES_FOR_MS) return;
+        pricedAt = now;
+        EACH.clear();
+    }
+
+    private static double lookUp(String item) {
         String mode = feature.priceMode.get();
         if (mode.equals("NPC Sell")) {
             var info = ItemPricer.items().find(item);
@@ -193,6 +208,7 @@ public final class MinionProfitClient {
 
     /** The panel while a minion's menu is open: just that minion, its coins, rate and every drop it made. */
     private static HudWidget.Content openedPanel() {
+        refreshPrices();
         Panel p = new Panel("Minion Profit", GOLD, icon());
         String key = MinionClient.openMinionKey();
         Minion m = key == null ? null : MinionStore.get(key);
@@ -254,6 +270,7 @@ public final class MinionProfitClient {
             return p.build();
         }
 
+        refreshPrices();
         Map<String, List<Row>> groups = new LinkedHashMap<>();
         for (String g : GROUP_ORDER) groups.put(g, new ArrayList<>());
         double totalRate = 0;
