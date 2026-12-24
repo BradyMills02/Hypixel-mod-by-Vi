@@ -138,9 +138,8 @@ public class SkyHubClient implements ClientModInitializer {
     private static final String[] HELP = {
             "/lodestone - open the menu",
             "/lodestone whatsnew - what changed in each version",
-            "/lodestone alerts - your Bazaar price alerts",
-            "/lodestone inferno - Inferno minion fuel",
-            "/lodestone jungle - show the jungle cheese waypoints",
+                        "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
+            "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
             "/lodestone scan <name> - save the blocks around you as a place",
             "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
 

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.10.2",
+    "title": "Pet Wheel safety fix",
+    "lines": [
+      "Equip From The Wheel: one click could reach the pets menu twice. Fixed.",
+      "Holding the wheel key no longer reopens the wheel, and a moved pet no longer flips pages forever.",
+      "Slayer kills per hour counts long fights. Reset buttons ask Sure? first, and /lodestone help lists commands.",
+      "The menu key can be changed in Lodestone Settings, and Delete clears a key."
+    ]
+  },
+  {
     "version": "0.10.1",
     "title": "Bug fixes",
     "lines": [

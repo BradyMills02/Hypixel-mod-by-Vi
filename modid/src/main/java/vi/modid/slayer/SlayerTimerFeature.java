@@ -54,6 +54,9 @@ public class SlayerTimerFeature extends Feature {
 
     public long activeMs() { return activeMs; }
 
+    /** The quest moved on (or the boss is alive), so you are not idle. */
+    public void noteActivity(long now) { lastEvent = now; }
+
     public SlayerTimerFeature() {
         super("slayer_timer", "Slayer Boss Timer",
                 "Spawn-to-kill time for every slayer boss, best per boss, session average, bosses/hour and a spawn alert.",

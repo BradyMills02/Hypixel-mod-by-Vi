@@ -50,6 +50,7 @@ public final class PetWheelClient {
 
     private static PetWheelFeature feature;
     private static KeyMapping openKey;
+    private static boolean waitRelease; // the wheel key has not been let go since it was last used
     private static String wanted; // key of the pet to point out
     private static long wantedUntil;
 
@@ -64,10 +65,15 @@ public final class PetWheelClient {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             PetWheelPassThrough.tick(mc);
+            boolean down = isDown(openKey);
+            if (!down) waitRelease = false;
+            else if (mc.gui.screen() != null) waitRelease = true;
             while (openKey.consumeClick()) {
+                if (waitRelease) continue;
                 if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null && onHypixel(mc)) {
                     if (feature.equipFromWheel.get()) PetWheelPassThrough.open(openKey);
                     else PetWheelScreen.open(openKey);
+                    waitRelease = isDown(openKey);
                 }
             }
         });
@@ -89,6 +95,11 @@ public final class PetWheelClient {
             PetWheelStore.Pet w = wanted == null ? null : PetWheelStore.pet(wanted);
             if (w != null && w.name.equals(now)) wanted = null;
         });
+    }
+
+    private static boolean isDown(KeyMapping key) {
+        var bound = KeyMappingHelper.getBoundKeyOf(key);
+        return bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
     }
 
     /** By address, or because SkyBlock's tab list is there (some players join through another address). */
@@ -192,6 +203,8 @@ public final class PetWheelClient {
             else if (title.equals("Previous Page")) previous = slot;
         }
         int page = PetText.page(menu.getTitle().getString());
+        boolean loaded = menu.getMenu().slots.stream().anyMatch(s -> PetText.item(Text.name(s.getItem())) != null);
+        if (found == null && loaded && pet.page == page) pet.page = 0;
         Slot arrow = pet.page > 0 && pet.page < page && previous != null ? previous : next != null ? next : previous;
         Slot light = found != null ? found : arrow;
         String note = found != null ? "Click the lit " + pet.name + " to equip it"

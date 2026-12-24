@@ -295,6 +295,7 @@ public class SkyHubScreen extends Screen {
                     confirmUntil = System.currentTimeMillis() + 4_000;
                     return;
                 }
+                if (sure && System.currentTimeMillis() < confirmUntil - 3_500) return; // a double click
                 confirming = null;
                 a.run();
             });
@@ -396,7 +397,7 @@ public class SkyHubScreen extends Screen {
         if (listening != null) {
             if (key == InputConstants.KEY_DELETE) listening.bind(InputConstants.UNKNOWN);
             else if (key != InputConstants.KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
-            swallowChar = key != InputConstants.KEY_ESCAPE;
+            swallowChar = key != InputConstants.KEY_ESCAPE && key != InputConstants.KEY_DELETE;
             listening = null;
             return true;
         }

@@ -153,6 +153,7 @@ public final class PetWheelPassThrough {
             pickedUntil = System.currentTimeMillis() + AFTER_PICK_MS;
             return;
         }
+        if (pet.page == page) pet.page = 0; // it has moved since it was last seen
         Slot arrow = pet.page > 0 && pet.page < page ? previous : next != null ? next : previous;
         if (arrow == null) {
             Chat.say(pet.name + " is not in your Pets menu.");

@@ -115,6 +115,7 @@ public final class SlayerTimerClient {
             if (!joined.equals(lastLoggedSidebar)) { lastLoggedSidebar = joined; SkyHubClient.LOGGER.info("[slayer timer] sidebar {}", joined); }
         }
         if (!name.isEmpty()) boss = name;
+        if (!status.equals(progress) || bossSpawn > 0) feature.noteActivity(now);
         progress = status;
         if (!questActive) { questActive = true; questStart = now; } // joined mid-quest
         if (status.toLowerCase(Locale.ROOT).contains("slay the boss") && bossSpawn == 0) {
