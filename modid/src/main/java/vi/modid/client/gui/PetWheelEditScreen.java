@@ -13,8 +13,10 @@ import vi.modid.pets.PetWheelStore;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Set up the wheels: their names, the islands each shows on, and which pets are on it in what order. */
@@ -27,6 +29,7 @@ public class PetWheelEditScreen extends Screen {
     private PetWheelStore.Wheel wheel;
     private boolean adding, showIslands, naming;
     private int scroll, maxScroll;
+    private String search = ""; // narrows the "Add pet" list
 
     public PetWheelEditScreen(Screen parent, PetWheelStore.Wheel start) {
         super(Component.literal("Edit Pet Wheels"));
@@ -61,6 +64,7 @@ public class PetWheelEditScreen extends Screen {
         wheel = w;
         adding = false;
         naming = false;
+        search = "";
         scroll = 0;
     }
 
@@ -130,19 +134,37 @@ public class PetWheelEditScreen extends Screen {
             return;
         }
 
-        String heading = adding ? "Click a pet to add it:" : "Pets on this wheel (6 to a page):";
-        ui.text(g, heading, left + 2, y + 3, Ui.GRAY);
-        ui.chipRight(g, mx, my, right, y, adding ? "Done" : "+ Add pet", () -> { adding = !adding; scroll = 0; });
+        if (adding) { // typing goes into the search box
+            int sw = Math.min(200, pw / 2);
+            Rounded.fill(g, left, y, sw, Ui.CHIP_H, 5, naming ? Ui.DIVIDER : Ui.ACCENT);
+            Rounded.fill(g, left + 1, y + 1, sw - 2, Ui.CHIP_H - 2, 4, Ui.CARD);
+            ui.whole(g, search.isEmpty() ? "Type to search..." : search + "_", left + 5, y + 3, sw - 10,
+                    search.isEmpty() ? Ui.GRAY : Ui.WHITE);
+        } else {
+            ui.text(g, "Pets on this wheel (6 to a page):", left + 2, y + 3, Ui.GRAY);
+        }
+        ui.chipRight(g, mx, my, right, y, adding ? "Done" : "+ Add pet", () -> {
+            adding = !adding;
+            search = "";
+            scroll = 0;
+        });
         y += Ui.CHIP_H + 4;
 
         List<String> keys = new ArrayList<>();
         if (adding) {
-            for (String key : PetWheelStore.pets().keySet()) if (!wheel.pets.contains(key)) keys.add(key);
-            keys.sort((a, b) -> {
-                PetWheelStore.Pet p = PetWheelStore.pet(a), q = PetWheelStore.pet(b);
-                int byName = p.name.compareToIgnoreCase(q.name);
-                return byName != 0 ? byName : q.level - p.level;
-            });
+            String find = search.trim().toLowerCase(Locale.ROOT);
+            for (Map.Entry<String, PetWheelStore.Pet> e : PetWheelStore.pets().entrySet()) {
+                if (wheel.pets.contains(e.getKey())) continue;
+                PetWheelStore.Pet p = e.getValue();
+                if ((p.name + " " + p.skill).toLowerCase(Locale.ROOT).contains(find)) keys.add(e.getKey());
+            }
+            // favourites first, then by skill (unknown last), then A to Z, highest level first
+            keys.sort(Comparator.comparing(PetWheelStore::pet, Comparator
+                    .comparing((PetWheelStore.Pet p) -> !p.favourite)
+                    .thenComparing(p -> p.skill.isEmpty())
+                    .thenComparing(p -> p.skill)
+                    .thenComparing(p -> p.name, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(p -> -p.level)));
         } else {
             keys.addAll(wheel.pets);
         }
@@ -151,7 +173,8 @@ public class PetWheelEditScreen extends Screen {
         scroll = Math.max(0, Math.min(maxScroll, scroll));
         if (keys.isEmpty()) {
             ui.whole(g, PetWheelStore.pets().isEmpty() ? "No pets learned yet. Open /pets and look through every page."
-                    : adding ? "Every pet you have is already on this wheel." : "Nothing on this wheel yet.",
+                    : !adding ? "Nothing on this wheel yet."
+                    : search.isEmpty() ? "Every pet you have is already on this wheel." : "No pet matches that.",
                     left + 2, y + 4, right - left - 4, Ui.LIGHT);
             return;
         }
@@ -166,7 +189,9 @@ public class PetWheelEditScreen extends Screen {
             ui.card(g, left, ry, rowRight - left, ROW - 2, adding && whole && mx >= left && mx < rowRight
                     && my >= ry && my < ry + ROW - 2);
             g.item(icons.computeIfAbsent(key, k -> PetWheelClient.icon(pet)), left + 3, ry + 1);
-            String label = pet == null ? "Unknown pet" : pet.name + "  Lv " + pet.level;
+            String label = pet == null ? "Unknown pet"
+                    : (pet.favourite ? "\u2605 " : "") + pet.name + "  Lv " + pet.level
+                            + (pet.skill.isEmpty() ? "" : "  " + pet.skill);
             ui.whole(g, label, left + 24, ry + 5, rowRight - left - 140, Ui.WHITE);
             if (!whole) continue;
             if (adding) {
@@ -202,6 +227,11 @@ public class PetWheelEditScreen extends Screen {
             wheel.name += event.codepointAsString();
             return true;
         }
+        if (!naming && adding && !showIslands && event.isAllowedChatCharacter() && search.length() < 24) {
+            search += event.codepointAsString();
+            scroll = 0;
+            return true;
+        }
         return super.charTyped(event);
     }
 
@@ -216,6 +246,16 @@ public class PetWheelEditScreen extends Screen {
                 naming = false;
                 return true;
             }
+        }
+        if (!naming && adding && !search.isEmpty() && event.key() == InputConstants.KEY_BACKSPACE) {
+            search = search.substring(0, search.length() - 1);
+            scroll = 0;
+            return true;
+        }
+        if (!naming && adding && !search.isEmpty() && event.key() == InputConstants.KEY_ESCAPE) {
+            search = "";
+            scroll = 0;
+            return true;
         }
         return super.keyPressed(event);
     }
