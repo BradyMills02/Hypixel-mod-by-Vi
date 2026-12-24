@@ -28,11 +28,10 @@ import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
 
 /**
- * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook,
- * HUD overlay showing the always-recomputed projected build math side by side with the
- * confirmed (real drops) total. Only Legendary fuel produces Chili Pepper, same as the
- * other 5 rare drops the projected math accounts for -- see the Feature's class doc for
- * which of those 5 this port's confirmed side doesn't track yet.
+ * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook, commands
+ * and the HUD overlay with the profit from real drops. Only Legendary fuel produces Chili
+ * Pepper, same as 5 other rare drops -- see the Feature's class doc for why those aren't
+ * tracked yet.
  */
 public final class InfernoMinionsClient {
 	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
@@ -169,7 +168,7 @@ public final class InfernoMinionsClient {
 		if (preview) {
 			rows.add(new Row(feature.mode.get(), "812K/day", WHITE, GREEN));
 			rows.add(new Row("Revenue", "1.20M", WHITE, GREEN));
-			rows.add(new Row("Cost", "400K", WHITE, RED));
+			rows.add(new Row("Fuel used", "400K", WHITE, RED));
 			rows.add(new Row("Slot 1 (Legendary)", "23h 10m", WHITE, GREEN));
 			return fixedContent(mc, rows);
 		}
@@ -190,23 +189,13 @@ public final class InfernoMinionsClient {
 			double unit = feature.prices.instantBuy(bazaarIdFor(e.getKey()));
 			confirmedTotal += e.getValue().count * unit;
 		}
-		double fuelCost = 0, daysFueled = 0;
-		var spentEntry = feature.fuelSpent.items(confirmedMode).get("fuel");
-		if (spentEntry != null) {
-			fuelCost = spentEntry.count;
-		}
-		var daysEntry = feature.fuelSpent.items(confirmedMode).get("days");
-		if (daysEntry != null) {
-			daysFueled = daysEntry.count;
-		}
-		double netProfit = confirmedTotal - fuelCost;
-		double perDay = daysFueled > 0 ? netProfit / daysFueled : 0;
+		long now = System.currentTimeMillis();
+		double perDay = feature.fuelLog.perDay(confirmedMode, confirmedTotal, now);
 
 		rows.add(new Row(feature.mode.get(), Text.coins(perDay) + "/day", WHITE, perDay >= 0 ? GREEN : RED));
 		rows.add(new Row("Revenue", Text.coins(confirmedTotal), WHITE, GREEN));
-		rows.add(new Row("Cost", Text.coins(fuelCost), WHITE, RED));
+		rows.add(new Row("Fuel used", Text.coins(feature.fuelLog.fuelUsed(confirmedMode, now)), WHITE, RED));
 
-		long now = System.currentTimeMillis();
 		for (int i = 0; i < feature.groups.length; i++) {
 			InfernoMinionGroup g = feature.groups[i];
 			if (g.count <= 0) {

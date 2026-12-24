@@ -60,6 +60,9 @@ public final class MinionClient {
     private static BlockPos lastTarget;
     private static long lastTargetAt;
 
+    // the minion you are at until the screen closes, also while you are in one of its own menus (upgrades, skins...)
+    private static String visitKey, visitName;
+
     // the minion menu that's open now
     private static String openTitle = "";
     private static String openKey;
@@ -67,6 +70,7 @@ public final class MinionClient {
     private static boolean dirty;
     private static String lastLog = "";
     private static int ticks, openedAt;
+    private static long openedMs;
     private static String invFuelName = "";
     private static int invFuelCount = -1;
     private static final java.util.Set<String> unreadLogged = new java.util.HashSet<>();
@@ -99,11 +103,13 @@ public final class MinionClient {
         boolean profitOn = MinionProfitClient.enabled();
         if ((!fuelOn && !profitOn) || mc.player == null || mc.level == null) {
             closeMenu();
+            visitKey = null;
             return;
         }
         ticks++;
         Screen screen = mc.gui.screen();
         if (screen == null) {
+            visitKey = null;
             if (mc.hitResult instanceof EntityHitResult ehr && isArmorStand(ehr.getEntity())) {
                 lastTarget = ehr.getEntity().blockPosition();
                 lastTargetAt = System.currentTimeMillis();
@@ -119,13 +125,17 @@ public final class MinionClient {
             if (!title.equals(openTitle)) {
                 closeMenu();
                 openTitle = title;
-                openKey = findMinion(mc);
+                if (visitKey == null || !m.group(1).equals(visitName)) visitKey = findMinion(mc);
+                visitName = m.group(1);
+                openKey = visitKey;
                 openedAt = ticks;
+                openedMs = System.currentTimeMillis();
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[minion fuel] opened '{}' -> minion at {}", title, openKey);
             }
-            // wait half a second so Hypixel has filled the menu in before we read it
-            if (openKey != null && ticks - openedAt >= 10 && ticks % 5 == 0 && menuLoaded(cs)) {
-                if (fuelOn) read(cs, m.group(1), m.group(2));
+            if (openKey != null && menuLoaded(cs)) {
+                // wait half a second so Hypixel has filled the menu in before we read the fuel
+                if (fuelOn && ticks - openedAt >= 10 && ticks % 5 == 0) read(cs, m.group(1), m.group(2));
+                // but watch the storage from the first moment, or a quick Collect All empties it unseen
                 if (profitOn && MinionProfitClient.read(cs, openKey, m.group(1), m.group(2))) dirty = true;
             }
         }
@@ -134,6 +144,7 @@ public final class MinionClient {
     }
 
     private static void closeMenu() {
+        if (openKey != null && MinionProfitClient.closed(openKey, openedMs)) dirty = true;
         if (dirty) MinionStore.save();
         dirty = false;
         openTitle = "";
@@ -356,6 +367,7 @@ public final class MinionClient {
     }
 
     private static String left(Minion m, long now) {
+        if (!m.fuelRead()) return "unknown"; // open it once to find out
         if (!m.hasFuel()) return "no fuel";
         if (m.infinite()) return "∞";
         long l = m.remaining(now);
@@ -379,7 +391,7 @@ public final class MinionClient {
             long l = m.remaining(now);
             if (!m.hasFuel() && !feature.showEmpty.get()) continue;
             if (m.infinite() && !feature.showInfinite.get()) continue;
-            if (feature.onlyLow.get() && l >= warn) continue;
+            if (feature.onlyLow.get() && (l >= warn || !m.fuelRead())) continue;
             if (shown >= max) { hidden++; continue; }
             shown++;
             String label = m.shortName() + (feature.showCoords.get() ? "  " + m.x + "," + m.y + "," + m.z : "");

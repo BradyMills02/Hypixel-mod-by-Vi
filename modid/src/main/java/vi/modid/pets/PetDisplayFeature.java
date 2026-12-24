@@ -4,7 +4,7 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 
-/** Your active pet and its level progress from the tab list's "Pet:" widget, in a small HUD panel. */
+/** Your active pet and its level progress, in a small HUD panel. */
 public class PetDisplayFeature extends Feature {
     public final Setting.Bool alertLevel = add(new Setting.Bool("alert_level", "Alert When Your Pet Levels Up", true));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
@@ -15,7 +15,8 @@ public class PetDisplayFeature extends Feature {
 
     public PetDisplayFeature() {
         super("pet_display", "Active Pet Display",
-                "Shows your active pet and its XP progress (read from the tab list's Pet widget), with a level-up alert.",
+                "Shows your active pet and its XP progress, with a level-up alert. The XP comes from the tab list's Pet widget "
+                        + "(turn it on with /widget). Without it you still see the pet you last equipped.",
                 Category.ITEMS_PETS);
     }
 
