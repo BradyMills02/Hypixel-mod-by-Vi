@@ -20,7 +20,7 @@ import vi.modid.skyblock.Text;
 /** Minecraft-facing glue for the Diana tracker: chat hook, helmet reader, HUD overlay. */
 public final class DianaClient {
     private static final String CROWN_ID = "CROWN_OF_AVARICE";
-    private static final SackLedger LEDGER = new SackLedger();
+    private static final SackLedger LEDGER = new SackLedger(false);
 
     private static DianaTrackerFeature feature;
     private static int ticks;

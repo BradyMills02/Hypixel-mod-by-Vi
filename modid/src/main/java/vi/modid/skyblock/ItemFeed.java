@@ -59,7 +59,7 @@ public final class ItemFeed {
     private static final Set<String> SEEN_UUIDS = new HashSet<>();
     private static final Map<String, Loss> LOSSES = new HashMap<>();
 
-    private static final SackLedger LEDGER = new SackLedger();
+    private static final SackLedger LEDGER = new SackLedger(false);
     private static final long SACK_MENU_MS = 10_000; // putting items into sacks from a sack menu isn't loot
     private static final long WORLD_SETTLE_MS = 3_500; // inventory loads in pieces after changing lobby
 

@@ -28,7 +28,7 @@ public final class MiningProfitClient {
 
     private MiningProfitClient() {}
 
-    private static final SackLedger LEDGER = new SackLedger();
+    private static final SackLedger LEDGER = new SackLedger(false);
 
     private record Row(String left, String right, int leftColor, int rightColor) {}
 

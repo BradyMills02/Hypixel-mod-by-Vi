@@ -13,7 +13,8 @@ import vi.modid.skyblock.Text;
  * Works out what the "[Sacks]" messages really mean for a tracker. Items that turn into a higher form of themselves
  * count once, and items you sell or take out are left alone:
  * <ul>
- * <li><b>Compacted in one message</b> ("+3 Enchanted Coal", "-480 Coal"): both are passed on, which evens out.</li>
+ * <li><b>Compacted in one message</b> ("+3 Enchanted Coal", "-480 Coal"): both are passed on, which evens out. With
+ * onlyNew neither is, for trackers whose totals may not have the raw items in them.</li>
  * <li><b>Compacted over two messages</b>, up to a minute apart and in either order: the higher form is not passed on, or
  * taken back if it already was. A loss only counts as compacted once as much of the higher form came in as it makes, so
  * selling a big pile does not swallow the next few finds.</li>
@@ -42,9 +43,14 @@ public final class SackLedger {
 
 	private static final long KEEP_MS = 60_000;
 
+	private final boolean onlyNew;
 	private final List<Open> crafted = new ArrayList<>();
 	private final List<Open> gained = new ArrayList<>(); // higher forms that nothing was seen to turn into
 	private final List<Open> lost = new ArrayList<>();
+
+	public SackLedger(boolean onlyNew) {
+		this.onlyNew = onlyNew;
+	}
 
 	/** From the "You Supercrafted X xN!" line, see {@link SackMessages#ifSupercraftMessage}. */
 	public void crafted(String name, long amount) {
@@ -74,7 +80,10 @@ public final class SackLedger {
 		gains.sort(Comparator.comparingLong(name -> ItemForm.of(name).units()));
 		for (String name : gains) {
 			ItemForm form = ItemForm.of(name);
-			long unexplained = cover(out, form, in.get(name), result) / form.units();
+			long unexplained = cover(out, form, in.get(name), onlyNew ? null : result) / form.units();
+			if (onlyNew) {
+				result.put(name, unexplained);
+			}
 			if (form.units() > 1 && unexplained > 0) {
 				gained.add(new Open(name, unexplained, now));
 			}

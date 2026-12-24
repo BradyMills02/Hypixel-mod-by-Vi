@@ -21,20 +21,19 @@ import vi.modid.lodestone.PeriodTracker;
 import vi.modid.lodestone.glacite.GlaciteItems;
 import vi.modid.lodestone.glacite.MineshaftAdvisor;
 import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
-import vi.modid.lodestone.sacks.PendingCraftOffsets;
+import vi.modid.lodestone.sacks.SackLedger;
 import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
 
 /**
- * Minecraft-facing glue for Glacite Tunnels: sack chat hook (with the gemstone-tier and
- * Supercraft corrections), Frozen Corpse loot block chat hook, tick hook, HUD overlay.
+ * Minecraft-facing glue for Glacite Tunnels: sack chat hook, Frozen Corpse loot block chat hook, tick hook, HUD overlay.
  * Same shape as {@code MiningProfitClient} on purpose, for consistency with the rest of
  * this repo.
  */
 public final class GlaciteTunnelsClient {
 	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
 			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070, GREEN = 0xFF7CFC9C;
-	private static final long GEM_RATIO = SackMessages.gemTierRatio();
+	private static final long GEM_RATIO = 80;
 	private static final String KEY_COST_PSEUDO_ITEM = "__glacite_key_cost";
 
 	private static final Pattern CORPSE_TITLE = Pattern.compile("(LAPIS|TUNGSTEN|UMBER) CORPSE LOOT!");
@@ -42,7 +41,7 @@ public final class GlaciteTunnelsClient {
 	private static final Pattern ITEM_LINE = Pattern.compile("(.+?)(?:\\s+x([\\d,]+))?");
 
 	private static GlaciteTunnelsFeature feature;
-	private static final PendingCraftOffsets CRAFT_OFFSETS = new PendingCraftOffsets();
+	private static final SackLedger LEDGER = new SackLedger(true);
 	private static String currentCorpseType;
 
 	private record Row(String left, String right, int leftColor, int rightColor) {
@@ -71,11 +70,7 @@ public final class GlaciteTunnelsClient {
 				return;
 			}
 
-			SackMessages.ifSupercraftMessage(trimmed, (name, amount) -> {
-				if (GlaciteItems.SACK_ITEMS.contains(name)) {
-					CRAFT_OFFSETS.record(name, amount);
-				}
-			});
+			SackMessages.ifSupercraftMessage(trimmed, LEDGER::crafted);
 			onCorpseLine(trimmed, plain);
 		});
 
@@ -130,36 +125,13 @@ public final class GlaciteTunnelsClient {
 			GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] '{}' hover: '{}'", plain, hover);
 		}
 
-		Set<String> removed = SackMessages.removedItemNames(hover);
-		Set<String> added = SackMessages.addedItemNames(hover);
-
-		SackMessages.forEachRemovedItem(hover, (name, amount) -> {
-			String nextTier = SackMessages.nextGemTierFor(name);
-			if (nextTier == null || !GlaciteItems.SACK_ITEMS.contains(nextTier) || amount < GEM_RATIO) {
-				return;
+		for (SackLedger.Change change : LEDGER.read(hover)) {
+			if (GlaciteItems.SACK_ITEMS.contains(change.name())) {
+				feature.ore.addDelta(change.name(), change.amount(), feature.pauseMs());
+			} else if (feature.debug.get()) {
+				GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] item not in allow-list: '{}' x{}", change.name(), change.amount());
 			}
-			long crafted = amount / GEM_RATIO;
-			if (crafted > 0) {
-				CRAFT_OFFSETS.record(nextTier, crafted);
-			}
-		});
-
-		SackMessages.forEachAddedItem(hover, (name, amount) -> {
-			if (!GlaciteItems.SACK_ITEMS.contains(name)) {
-				if (feature.debug.get()) {
-					GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] item not in allow-list: '{}' x{}", name, amount);
-				}
-				return;
-			}
-			String rawName = name.startsWith("Enchanted ") ? name.substring("Enchanted ".length()) : null;
-			if (rawName != null && (removed.contains(rawName) || added.contains(rawName))) {
-				return;
-			}
-			long net = CRAFT_OFFSETS.consume(name, amount);
-			if (net > 0) {
-				feature.ore.addDelta(name, net, feature.pauseMs());
-			}
-		});
+		}
 	}
 
 	private static void onCorpseLine(String trimmed, String rawLine) {
