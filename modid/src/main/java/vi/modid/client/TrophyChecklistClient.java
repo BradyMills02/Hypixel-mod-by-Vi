@@ -31,7 +31,8 @@ public final class TrophyChecklistClient {
                 () -> f.isEnabled() && fishing.isEnabled() && FishingClient.visibleNow()
                         && (f.anywhere.get() || SkyBlockLocation.isCrimsonIsle()),
                 TrophyChecklistClient::panel)
-                .where(HudWidget.Where.CRIMSON_ISLE).when(HudWidget.When.FISHING));
+                // also tagged Anywhere, or "Show Outside The Crimson Isle Too" could never show it; the check above keeps it home
+                .where(HudWidget.Where.CRIMSON_ISLE, HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
     }
 
     /** "Name|TIER" -> count, every area and type added up, names compared case-insensitively. */
