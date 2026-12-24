@@ -79,8 +79,8 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Action history = add(new Setting.Action("history", "Past Mayor Terms", "Print to Chat", this::printHistory));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Diana Chat / Crown Reads (debug)", false));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session", "Reset", this::resetSession));
-    public final Setting.Action resetTerm = add(new Setting.Action("reset_term", "This Mayor Term", "Reset", this::resetTerm));
-    public final Setting.Action resetSince = add(new Setting.Action("reset_since", "Diana Stats (mobs since...)", "Reset", this::resetSince));
+    public final Setting.Action resetTerm = add(new Setting.Action("reset_term", "This Mayor Term", "Reset", this::resetTerm).askFirst());
+    public final Setting.Action resetSince = add(new Setting.Action("reset_since", "Diana Stats (mobs since...)", "Reset", this::resetSince).askFirst());
 
     private DianaSince since = new DianaSince(null);
     private Path sinceFile;

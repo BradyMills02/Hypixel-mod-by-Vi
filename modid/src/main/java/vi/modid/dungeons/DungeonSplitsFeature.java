@@ -26,7 +26,7 @@ public class DungeonSplitsFeature extends DungeonFeature {
     public final Setting.Bool showBest = add(new Setting.Bool("show_best", "Show Best Time Next To Each Split", true));
     public final Setting.Bool endChat = add(new Setting.Bool("end_chat", "Chat Summary When The Run Ends", true));
     public final Setting.Bool hideAfter = add(new Setting.Bool("hide_after", "Hide Panel Outside Dungeons", true));
-    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Splits & Run Stats (every floor)", "Reset", this::resetAll));
+    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Splits & Run Stats (every floor)", "Reset", this::resetAll).askFirst());
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 30, 0, 100, 1));
     public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));

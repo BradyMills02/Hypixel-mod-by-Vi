@@ -1,5 +1,6 @@
 package vi.modid.hud;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -47,12 +48,24 @@ public final class HudManager {
         finally { interactiveFrame = false; }
     }
 
+    private static final java.util.Map<HudWidget, vi.modid.core.Feature> OWNERS = new java.util.HashMap<>();
+
+    /** True when the feature this panel belongs to is switched off, so it will not show in game. */
+    static boolean featureOff(HudWidget wd) {
+        vi.modid.core.Feature owner = OWNERS.computeIfAbsent(wd, w -> {
+            for (vi.modid.core.Feature f : vi.modid.core.FeatureRegistry.all()) if (f.settings().contains(w.x)) return f;
+            return null;
+        });
+        return owner != null && !owner.isEnabled();
+    }
+
     /** A widget's declared Where tags against the island the tab list actually reports right
      * now -- the one real runtime gate on top of each widget's own `active` supplier, so a
      * widget tagged e.g. MINING only ever shows in the places it's tagged for, not everywhere
      * its feature happens to be enabled. Where.ANYWHERE always passes. When the tab list gives no
      * location at all, nothing is hidden: a panel in the wrong place beats one that never shows. */
     private static boolean showsHere(HudWidget wd) {
+        if (Minecraft.getInstance().hasSingleplayerServer() && !FabricLoader.getInstance().isDevelopmentEnvironment()) return false;
         String island = SkyBlockLocation.island();
         return island.isEmpty() || wd.showsOn(island);
     }

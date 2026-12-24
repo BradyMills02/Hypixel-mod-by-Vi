@@ -28,7 +28,7 @@ public class SlayerTimerFeature extends Feature {
     public final Setting.Bool spawnAlert = add(new Setting.Bool("spawn_alert", "Alert When Your Boss Spawns", true));
     public final Setting.Bool killChat = add(new Setting.Bool("kill_chat", "Chat Line With Kill Time", true));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session Numbers", "Reset", this::resetSession));
-    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Times (every boss)", "Reset", this::resetBest));
+    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Times (every boss)", "Reset", this::resetBest).askFirst());
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 60, 0, 100, 1));

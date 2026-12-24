@@ -52,8 +52,8 @@ public class ForagingFeature extends Feature {
     public final Setting.Action history = add(new Setting.Action("history", "All-Time Per Island", "Print to Chat", this::printTotals));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Tree Gift Chat (debug)", false));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session (every island)", "Reset", this::resetSession));
-    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: This Island", "Reset", this::resetCurrentTotal));
-    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Island", "Reset", this::resetAllTotals));
+    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: This Island", "Reset", this::resetCurrentTotal).askFirst());
+    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Island", "Reset", this::resetAllTotals).askFirst());
 
     private final ItemPricer pricer = new ItemPricer();
     private ForagingTracker tracker = new ForagingTracker(null);

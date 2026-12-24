@@ -103,6 +103,7 @@ public class SkyHubClient implements ClientModInitializer {
         PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
+        Features.MOD_SETTINGS.menuKey.attach(openMenuKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openMenuKey.consumeClick()) {
@@ -121,6 +122,10 @@ public class SkyHubClient implements ClientModInitializer {
                                     Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
                                     return 1;
                                 })
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("help").executes(ctx -> {
+                                    for (String line : HELP) Chat.say(line);
+                                    return 1;
+                                }))
                                 .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
                                         .executes(ctx -> {
                                             Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
@@ -129,6 +134,15 @@ public class SkyHubClient implements ClientModInitializer {
 
         LOGGER.info("SkyHub loaded");
     }
+
+    private static final String[] HELP = {
+            "/lodestone - open the menu",
+            "/lodestone whatsnew - what changed in each version",
+            "/lodestone alerts - your Bazaar price alerts",
+            "/lodestone inferno - Inferno minion fuel",
+            "/lodestone jungle - show the jungle cheese waypoints",
+            "/lodestone scan <name> - save the blocks around you as a place",
+            "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
 
     /** Dungeon run state (shared) and every dungeon feature. */
     private static void registerDungeons() {

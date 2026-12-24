@@ -9,9 +9,10 @@ import vi.modid.core.Setting;
 public class ModSettingsFeature extends Feature {
     public final Setting.Action editHud = add(new Setting.Action("edit_hud", "Edit HUD (move / resize)", "Open Editor",
             () -> Minecraft.getInstance().setScreenAndShow(new HudEditorScreen())));
+    public final Setting.Keybind menuKey = add(new Setting.Keybind("menu_key", "Open This Menu"));
     public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Global HUD Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action resetHud = add(new Setting.Action("reset_hud", "HUD Positions & Sizes", "Reset All",
-            HudManager::resetAll));
+            HudManager::resetAll).askFirst());
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
             "Tracker Panels Only Show With Inventory Open (Fishing, Foraging, Minions)", false));
     public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));

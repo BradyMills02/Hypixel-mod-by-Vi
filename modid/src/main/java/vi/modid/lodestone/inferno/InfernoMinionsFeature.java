@@ -72,7 +72,7 @@ public class InfernoMinionsFeature extends Feature {
 	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 60, 0, 100, 1));
 	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Confirmed Drops (debug)", false));
-	public final Setting.Action reset = add(new Setting.Action("reset", "Confirmed Profit", "Reset", this::resetCurrent));
+	public final Setting.Action reset = add(new Setting.Action("reset", "Confirmed Profit", "Reset", this::resetCurrent).askFirst());
 
 	public final Setting.Group[] slotGroups = new Setting.Group[8];
 	public final Setting.Slider[] slotCount = new Setting.Slider[8];

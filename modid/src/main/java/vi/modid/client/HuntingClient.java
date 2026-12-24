@@ -197,6 +197,7 @@ public final class HuntingClient {
                 double p = BAZAAR.price(l.shard().bazaarId, sellOffer);
                 rows.add(new Row(l.count() + "x " + l.shard().name, p > 0 ? coins(p * l.count()) : "n/a", l.shard().rarity.color, GOLD));
             }
+            if (!BAZAAR.isLoaded()) rows.add(new Row(BAZAAR.status(), "", GRAY, GRAY));
             if (s.lines().size() > max) rows.add(new Row("+" + (s.lines().size() - max) + " more", "", GRAY, GRAY));
         }
 

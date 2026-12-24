@@ -11,7 +11,7 @@ public class PetWheelFeature extends Feature {
             "Equip From The Wheel (Hypixel may ban this)", false));
     public Setting.Action edit;
     public final Setting.Action forget = add(new Setting.Action("forget", "Learned Pets", "Forget All",
-            PetWheelStore::forgetPets));
+            PetWheelStore::forgetPets).askFirst());
 
     public PetWheelFeature(Runnable openEditor) {
         super("pet_wheel", "Pet Wheel",

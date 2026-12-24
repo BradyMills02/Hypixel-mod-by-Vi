@@ -53,7 +53,7 @@ public class GlaciteTunnelsFeature extends Feature {
 	public final Setting.Slider advisorY = add(new Setting.Slider("advisor_y", "Advisor Title Y (%)", 25, 0, 100, 1));
 	public final Setting.Slider advisorScale = add(new Setting.Slider("advisor_scale", "Advisor Title Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Sack/Corpse Messages (debug)", false));
-	public final Setting.Action reset = add(new Setting.Action("reset", "Profit", "Reset", this::resetCurrent));
+	public final Setting.Action reset = add(new Setting.Action("reset", "Profit", "Reset", this::resetCurrent).askFirst());
 
 	public GlaciteTunnelsFeature() {
 		super("glacite_tunnels", "Glacite Tunnels Profit Tracker",

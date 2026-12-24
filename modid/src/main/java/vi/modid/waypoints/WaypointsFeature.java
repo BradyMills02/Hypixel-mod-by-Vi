@@ -45,7 +45,7 @@ public class WaypointsFeature extends Feature {
     public final Setting.Bool fromParty = add(new Setting.Bool("from_party", "Temporary Waypoint From Party Chat Coords", true));
     public final Setting.Bool fromAll = add(new Setting.Bool("from_all", "Temporary Waypoint From All Chat Coords", false));
     public final Setting.Slider tempMinutes = add(new Setting.Slider("temp_minutes", "Temporary Waypoints Last (min)", 2, 1, 10, 1));
-    public final Setting.Action clearHere = add(new Setting.Action("clear_here", "Waypoints On This Island", "Clear", () -> clear(currentIsland())));
+    public final Setting.Action clearHere = add(new Setting.Action("clear_here", "Waypoints On This Island", "Clear", () -> clear(currentIsland())).askFirst());
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Coordinate Chat Lines (debug)", false));
 
     private final Map<String, List<Waypoint>> byIsland = new TreeMap<>();

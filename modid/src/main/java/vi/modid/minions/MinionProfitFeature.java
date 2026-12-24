@@ -34,7 +34,7 @@ public class MinionProfitFeature extends Feature {
         if (onRefresh != null) onRefresh.run();
     }));
     public final Setting.Action reset = add(new Setting.Action("reset", "Profit History (every minion)", "Reset",
-            MinionStore::resetProfit));
+            MinionStore::resetProfit).askFirst());
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 65, 0, 100, 1));

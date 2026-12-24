@@ -57,8 +57,8 @@ public class FishingFeature extends Feature {
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices + Sea Creature List", "Refresh Now", this::refreshData));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Fishing Chat / Bait / Items (debug)", false));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session (every area)", "Reset", this::resetSession));
-    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: Current Area & Type", "Reset", this::resetCurrentTotal));
-    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Area", "Reset", this::resetAllTotals));
+    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: Current Area & Type", "Reset", this::resetCurrentTotal).askFirst());
+    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Area", "Reset", this::resetAllTotals).askFirst());
 
     private final ItemPricer pricer = new ItemPricer();
     private FishingTracker tracker = new FishingTracker(null);

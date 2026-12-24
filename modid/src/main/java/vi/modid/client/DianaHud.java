@@ -154,6 +154,7 @@ public final class DianaHud {
         if (s.crownCoins() > 0) p.line("Crown", LABEL, coins(s.crownCoins()), ORANGE, rate(s, s.crownCoins(), true), GRAY);
         p.line("Profit", LABEL, coins(s.profit()), GREEN, rate(s, s.profit(), true), GRAY);
         p.line("Playtime", LABEL, "", WHITE, longDuration(s.activeMs()), WHITE);
+        if (!f.pricesLoaded()) p.line(f.priceStatus(), GRAY, "", GRAY, "", GRAY);
         return p.build();
     }
 

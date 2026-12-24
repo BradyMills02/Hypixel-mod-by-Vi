@@ -132,7 +132,7 @@ public final class HypixelLocation {
 				|| Features.DUNGEONS_RNG_METER.isEnabled() || Features.MINING_PROFIT.isEnabled();
 	}
 
-	private static boolean onHypixel(Minecraft client) {
+	public static boolean onHypixel(Minecraft client) {
 		ServerData server = client.getCurrentServer();
 		if (server == null) {
 			return false;

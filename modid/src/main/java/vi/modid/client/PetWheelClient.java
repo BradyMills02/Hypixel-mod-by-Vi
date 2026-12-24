@@ -1,5 +1,8 @@
 package vi.modid.client;
 
+import net.fabricmc.loader.api.FabricLoader;
+import vi.modid.skyblock.SkyBlockLocation;
+import vi.modid.lodestone.HypixelLocation;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -62,7 +65,7 @@ public final class PetWheelClient {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             PetWheelPassThrough.tick(mc);
             while (openKey.consumeClick()) {
-                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) {
+                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null && onHypixel(mc)) {
                     if (feature.equipFromWheel.get()) PetWheelPassThrough.open(openKey);
                     else PetWheelScreen.open(openKey);
                 }
@@ -86,6 +89,12 @@ public final class PetWheelClient {
             PetWheelStore.Pet w = wanted == null ? null : PetWheelStore.pet(wanted);
             if (w != null && w.name.equals(now)) wanted = null;
         });
+    }
+
+    /** By address, or because SkyBlock's tab list is there (some players join through another address). */
+    private static boolean onHypixel(Minecraft mc) {
+        return HypixelLocation.onHypixel(mc) || !SkyBlockLocation.island().isEmpty()
+                || FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
     /** One command for your one click, then the pet is lit up in the menu for you to click. */

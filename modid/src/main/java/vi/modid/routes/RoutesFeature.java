@@ -84,7 +84,7 @@ public class RoutesFeature extends Feature {
             Route r = activeRoute();
             if (r == null) { Chat.say("§cNo route selected."); return; }
             remove(r.name);
-        }));
+        }).askFirst());
         // Move the picker and buttons to the top of the settings list, in the order declared above.
         List<Setting<?>> s = settings();
         List<Setting<?>> top = List.of(active, importClip, exportClip, restart);

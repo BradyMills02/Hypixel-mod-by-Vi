@@ -128,6 +128,7 @@ public abstract class Setting<T> {
     /** A button that runs something when clicked (e.g. "Reset session"). */
     public static final class Action extends Setting<String> {
         private final Runnable action;
+        private boolean asks;
 
         public Action(String id, String name, String buttonLabel, Runnable action) {
             super(id, name, buttonLabel);
@@ -135,6 +136,11 @@ public abstract class Setting<T> {
         }
 
         public void run() { action.run(); }
+
+        /** This button wipes something saved, so the menu asks for a second click. */
+        public Action askFirst() { asks = true; return this; }
+
+        public boolean asksFirst() { return asks; }
 
         @Override public boolean persistent() { return false; }
         @Override public JsonElement toJson() { return new JsonPrimitive(value); }

@@ -262,7 +262,7 @@ public class HudEditorScreen extends Screen {
                 boolean tick = ticked.contains(w);
                 Rounded.fill(g, left + 3, y + 2, 8, 8, 2, tick ? Ui.ACCENT : Ui.BTN_HOVER);
                 if (!tick) Rounded.fill(g, left + 4, y + 3, 6, 6, 1, Ui.BG);
-                ui.whole(g, w.name, left + 15, y + 2, rowRight - left - 18,
+                ui.whole(g, HudManager.featureOff(w) ? w.name + " (off)" : w.name, left + 15, y + 2, rowRight - left - 18,
                         w == picked ? Ui.ACCENT : w.bw > 0 ? Ui.WHITE : Ui.GRAY);
                 ui.clickable(left, clickTop, rowRight - left, clickH, () -> {
                     picked = picked == w ? null : w;

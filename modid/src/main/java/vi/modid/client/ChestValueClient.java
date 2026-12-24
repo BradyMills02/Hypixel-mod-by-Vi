@@ -172,7 +172,8 @@ public final class ChestValueClient {
         if (cost >= 0) {
             p.line("Cost", LABEL, "", WHITE, cost == 0 ? "FREE" : Text.coins(cost), RED);
             double profit = total - cost;
-            p.line("Profit", LABEL, "", WHITE, Text.coins(profit), profit >= 0 ? GREEN : RED);
+            boolean ready = ItemPricer.pricesLoaded();
+            p.line("Profit", LABEL, "", WHITE, ready ? Text.coins(profit) : "...", !ready ? GRAY : profit >= 0 ? GREEN : RED);
         }
         if (!ItemPricer.pricesLoaded()) p.note(ItemPricer.priceStatus(), GRAY);
         else if (feature.lowestBin.get() && !LowestBinPrices.SHARED.isLoaded()) p.note(LowestBinPrices.SHARED.status(), GRAY);

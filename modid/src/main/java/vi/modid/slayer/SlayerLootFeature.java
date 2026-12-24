@@ -141,6 +141,7 @@ public class SlayerLootFeature extends Feature {
         if (!drops.isEmpty()) p.divider();
         p.line("Bosses", LABEL, String.valueOf(bosses), WHITE, Text.rate(bosses, active, false), AQUA);
         if (showCoins.get() && total > 0) p.line("Total", LABEL, Text.coins(total), GREEN, Text.rate(total, active, true), AQUA);
+        if (showCoins.get() && !ItemPricer.pricesLoaded()) p.note(ItemPricer.priceStatus(), GRAY);
         if (sessionStart > 0) p.line("Time", LABEL, Text.duration(active), WHITE, isIdle(System.currentTimeMillis()) ? "Paused" : "", GRAY);
         return p.build();
     }
