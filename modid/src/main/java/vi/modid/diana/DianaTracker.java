@@ -76,7 +76,7 @@ public final class DianaTracker {
             // the sacks turned these into an enchanted item (in the same message), so they are not counted twice
             String used = name.replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
             final long back = amount;
-            each(now, s -> s.items.computeIfPresent(used, (k, have) -> Math.max(0, have + back)));
+            each(now, s -> s.items.computeIfPresent(used, (k, have) -> have + back > 0 ? have + back : null));
             return;
         }
         if (amount == 0) return;
