@@ -64,7 +64,8 @@ public final class PeriodTracker {
 		this.file = file;
 		this.logger = logger;
 		load();
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(this::saveOnExit));
+		// straight from the network thread: the game drops tasks that are still waiting for its own when you leave a server
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> saveOnExit());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveOnExit());
 	}
 
@@ -109,7 +110,7 @@ public final class PeriodTracker {
 		return p != null && p.items != null && !p.items.containsValue(null);
 	}
 
-	public void save() {
+	public synchronized void save() {
 		dirty = false;
 		lastSave = System.currentTimeMillis();
 		data.savedAtMillis = lastSave;
@@ -121,7 +122,7 @@ public final class PeriodTracker {
 	}
 
 	/** Even with nothing new, so the time the clocks stopped is known. */
-	private void saveOnExit() {
+	private synchronized void saveOnExit() {
 		if (dirty || data.session.lastActivityMillis > 0 || data.daily.lastActivityMillis > 0 || data.total.lastActivityMillis > 0) {
 			save();
 		}
@@ -136,7 +137,7 @@ public final class PeriodTracker {
 	}
 
 	/** Call every tick so a daily rollover happens even with no new activity, and new items reach the disk now and then. */
-	public void tick() {
+	public synchronized void tick() {
 		long now = System.currentTimeMillis();
 		checkDailyRollover(now);
 		if (dirty && now - lastSave >= SAVE_EVERY_MS) {
@@ -144,7 +145,7 @@ public final class PeriodTracker {
 		}
 	}
 
-	public void addDelta(String name, double amount, long idleAfterMs) {
+	public synchronized void addDelta(String name, double amount, long idleAfterMs) {
 		long now = System.currentTimeMillis();
 		checkDailyRollover(now);
 		for (Period p : data.all()) {
@@ -186,7 +187,7 @@ public final class PeriodTracker {
 		return idleAfterMs > 0 && p.lastActivityMillis > 0 && System.currentTimeMillis() - p.lastActivityMillis > idleAfterMs;
 	}
 
-	public void reset(Mode mode) {
+	public synchronized void reset(Mode mode) {
 		switch (mode) {
 			case SESSION -> data.session = freshPeriod();
 			case DAILY -> data.daily = freshPeriod();

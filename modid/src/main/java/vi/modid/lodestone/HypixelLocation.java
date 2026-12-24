@@ -53,11 +53,13 @@ public final class HypixelLocation {
 
 	public static void register() {
 		modApi = hookModApi();
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-			currentMap = null;
-			locrawPending = false;
-			replyWindow = 0;
-		}));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			currentMap = null; // not in execute(): the game drops waiting tasks when you leave a server
+			client.execute(() -> {
+				locrawPending = false;
+				replyWindow = 0;
+			});
+		});
 		if (modApi) {
 			return;
 		}
