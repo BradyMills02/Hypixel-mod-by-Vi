@@ -122,6 +122,10 @@ how often burrows give that mob, common to rare:
 - Purple: Minotaur, Minos Champion
 - Cyan (elusive): Sphinx, Minos Inquisitor, Manticore, King Minos
 
+Only one Siamese Lynx of a pair can be hit at a time, and the game shows angry villager particles over it. Only that one
+glows, and the glow moves when the particles do. Both glow until the particles have been seen, so if particles are
+hidden by another mod or setting, both stay lit.
+
 A mob is yours when the "Spawned by: <you>" line under its name has your name. With "Only Highlight My Mobs" off, other
 players' mobs glow grey. If a mob is outlined wrongly or not at all: turn on "Log Mob / Spawned By Lines (debug)" and send me the
 `[diana highlight]` lines from logs/latest.log.

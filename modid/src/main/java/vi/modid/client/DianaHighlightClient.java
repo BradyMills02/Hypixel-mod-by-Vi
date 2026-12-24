@@ -29,20 +29,28 @@ import java.util.regex.Pattern;
  * the entity up in that map. A mob is yours when the
  * "Spawned by: Name" line stacked with its nametag has your name. If a mob has no such line, it still counts as yours
  * when it appeared next to you right after your own "You dug out a ..." message, or is the one you cocooned.
+ *
+ * Only one Siamese Lynx of a pair can be hit at a time. The game shows angry villager particles over that one, so only
+ * that one glows. Until the particles have been seen, both glow.
  */
 public final class DianaHighlightClient {
     private static final int OTHERS = 0x666666;
-    private static final double RANGE = 64, DUG_RANGE = 8, TWIN_RANGE = 6;
+    private static final double RANGE = 64, DUG_RANGE = 8, TWIN_RANGE = 6, LYNX_PARTICLE_RANGE = 2;
     private static final long DUG_MS = 3_000;
 
     private record Mob(Entity body, String name, int rgb) {}
 
     private static DianaHighlightFeature feature;
-    private static final List<Mob> mobs = new ArrayList<>();
+    private static final Map<Integer, Mob> mobs = new HashMap<>(); // body id -> mob, only those that glow
     private static Map<Integer, Integer> glowing = Map.of(); // entity id -> RGB
     /** Every Diana nametag loaded right now, so a new one can be told apart from one that was already there. */
     private static final Set<Integer> known = new HashSet<>();
     private static final Set<Integer> dug = new HashSet<>(), logged = new HashSet<>();
+    /** Every Siamese Lynx in range, and the ids of those last seen with the "hit this one" particles. */
+    private static final List<Entity> lynxes = new ArrayList<>();
+    private static final Set<Integer> hittable = new HashSet<>();
+    /** Which two lynxes belong together, so they stay a pair when they move apart or near someone else's. */
+    private static final Map<Integer, Integer> twins = new HashMap<>();
     private static String dugMob;
     private static long dugAt;
 
@@ -61,9 +69,10 @@ public final class DianaHighlightClient {
 
     private static void tick(Minecraft mc) {
         mobs.clear();
+        lynxes.clear();
         if (!feature.isEnabled() || mc.player == null || mc.level == null
                 || !(SkyBlockLocation.is("Hub") || Features.DIANA.diggingInHub())) {
-            known.clear(); dug.clear(); logged.clear();
+            known.clear(); dug.clear(); logged.clear(); hittable.clear(); twins.clear();
             glowing = Map.of();
             return;
         }
@@ -100,21 +109,50 @@ public final class DianaHighlightClient {
             Entity body = bodyFor(mc, tag);
             if (feature.debug.get() && logged.add(tag.getId()))
                 SkyHubClient.LOGGER.info("[diana highlight] '{}' owner line='{}' mine={} body={}", name(tag), owner, mine, body);
-            if (body == null || (!mine && feature.onlyMine.get())) continue;
-            int rgb = mine ? DianaHighlightFeature.rgb(en.getValue()) : OTHERS;
-            // Only what you can already see glows. The vanilla outline would otherwise show through walls.
-            if (me.hasLineOfSight(body)) {
-                glow.put(body.getId(), rgb);
-                mobs.add(new Mob(body, name(tag), rgb));
-            }
+            if (body == null) continue;
             // Siamese Lynxes are two cats, which can share one nametag
             Entity twin = en.getValue().equals("Siamese Lynx") ? twinOf(mc, body) : null;
-            if (twin != null && me.hasLineOfSight(twin)) glow.putIfAbsent(twin.getId(), rgb);
+            if (en.getValue().equals("Siamese Lynx")) lynxes.add(body);
+            if (twin != null) lynxes.add(twin);
+            if (!mine && feature.onlyMine.get()) continue;
+            int rgb = mine ? DianaHighlightFeature.rgb(en.getValue()) : OTHERS;
+            boolean hitTwin = twin != null && hittable.contains(twin.getId());
+            boolean hitBody = twin == null || hittable.contains(body.getId()) || !hitTwin;
+            // Only what you can already see glows. The vanilla outline would otherwise show through walls.
+            if (hitBody && me.hasLineOfSight(body)) {
+                glow.put(body.getId(), rgb);
+                mobs.put(body.getId(), new Mob(body, name(tag), rgb));
+            }
+            if (twin != null && (hitTwin || !hittable.contains(body.getId())) && me.hasLineOfSight(twin)) {
+                glow.putIfAbsent(twin.getId(), rgb);
+                if (!hitBody) mobs.putIfAbsent(twin.getId(), new Mob(twin, name(tag), rgb));
+            }
         }
         glowing = glow;
         known.removeIf(id -> mc.level.getEntity(id) == null);
         dug.retainAll(known);
         logged.retainAll(known);
+        hittable.removeIf(id -> mc.level.getEntity(id) == null);
+        twins.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+    }
+
+    /** Called for every angry villager particle the server sends: the lynx under it is the one that can be hit. */
+    public static void onAngryParticle(double x, double y, double z) {
+        Entity best = null;
+        double bestD = LYNX_PARTICLE_RANGE;
+        for (Entity e : lynxes) {
+            double dy = y - e.getY();
+            if (e.isRemoved() || dy < -0.5 || dy > 3.5) continue;
+            double d = Math.hypot(x - e.getX(), z - e.getZ());
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        if (best == null) return;
+        Entity twin = twinOf(Minecraft.getInstance(), best);
+        // too close together to tell whose particle it is: wait for the next one
+        if (twin != null && Math.hypot(x - twin.getX(), z - twin.getZ()) - bestD < 0.25) return;
+        if (twin != null) hittable.remove(twin.getId());
+        if (hittable.add(best.getId()) && feature.debug.get())
+            SkyHubClient.LOGGER.info("[diana highlight] lynx to hit is now {} (particle {} blocks from it)", best, bestD);
     }
 
     /** Used by the glow mixins: the outline colour (RGB) of this entity, or null if it shouldn't glow. */
@@ -123,7 +161,7 @@ public final class DianaHighlightClient {
     private static void render(WorldRender.Frame frame) {
         if (mobs.isEmpty() || !feature.isEnabled() || !feature.showName.get()) return;
         WorldRender.Frame f = frame.occluded(); // hidden behind blocks
-        for (Mob m : mobs) {
+        for (Mob m : mobs.values()) {
             if (m.body().isRemoved()) continue;
             AABB box = m.body().getBoundingBox();
             f.label(m.name(), new Vec3((box.minX + box.maxX) / 2, box.maxY + 1.05, (box.minZ + box.maxZ) / 2), 1.2f, 0xFF000000 | m.rgb());
@@ -150,15 +188,21 @@ public final class DianaHighlightClient {
         return best;
     }
 
-    /** The other cat of a Siamese Lynx pair: the nearest one close by, or null. */
+    /** The other cat of a Siamese Lynx pair, or null if it is dead or not found. First paired by being close by. */
     private static Entity twinOf(Minecraft mc, Entity body) {
+        Integer paired = twins.get(body.getId());
+        if (paired != null) {
+            Entity twin = mc.level.getEntity(paired);
+            return twin != null && twin.isAlive() ? twin : null;
+        }
         Entity best = null;
         double bestD = TWIN_RANGE * TWIN_RANGE;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == body || e.getType() != body.getType() || !isMob(e)) continue;
+            if (e == body || e.getType() != body.getType() || !e.isAlive() || !isMob(e) || twins.containsKey(e.getId())) continue;
             double d = e.distanceToSqr(body);
             if (d < bestD) { bestD = d; best = e; }
         }
+        if (best != null) { twins.put(body.getId(), best.getId()); twins.put(best.getId(), body.getId()); }
         return best;
     }
 

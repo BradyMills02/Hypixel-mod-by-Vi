@@ -15,7 +15,7 @@ public class DianaHighlightFeature extends Feature {
 
     public DianaHighlightFeature() {
         super("diana_highlight", "Diana Mob Highlight",
-                "Your Diana mobs glow while in view. Common to rare: white, green, blue, purple, then cyan for Sphinx, Inquisitor, Manticore and King Minos. Other players' mobs are grey.",
+                "Your Diana mobs glow while in view. Common to rare: white, green, blue, purple, then cyan for Sphinx, Inquisitor, Manticore and King Minos. For Siamese Lynxes, only the one you can hit glows. Other players' mobs are grey.",
                 Category.EVENTS, "Diana");
         setEnabled(true);
     }

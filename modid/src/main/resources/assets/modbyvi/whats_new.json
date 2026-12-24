@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.2",
+    "title": "Siamese Lynxes: only the one to hit glows",
+    "lines": [
+      "Only one lynx of the pair can be hit at a time. Now only that one glows, and the glow moves when it swaps.",
+      "It follows the angry particles the game shows over that lynx. Both glow until those have been seen."
+    ]
+  },
+  {
     "version": "0.11.1",
     "title": "Easier to add pets to your wheel",
     "lines": [
