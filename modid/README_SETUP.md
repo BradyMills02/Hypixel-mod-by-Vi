@@ -37,10 +37,10 @@ How it works
 - Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
 
 Fixing data without recompiling
-- config/skyhub_mining_items.json is copied out on first run. Edit a ratio / bazaar id / add an
-  item and restart the game. A few ratios and ids are unverified: Nether Quartz, Glacite, Tungsten,
-  Umber, Sulphur, Gravel, Netherrack. If a tier isn't on the Bazaar it is skipped
-  automatically and the next tier down is used.
+- config/skyhub_mining_items.json holds only your own changes; the built-in list is loaded first, so fixes to it
+  reach you with each update. Add an item, or your own version of one, and restart the game:
+  `[{"name": "Hard Stone", "id": "HARD_STONE", "enchanted": {"name": "Enchanted Hard Stone", "id": "ENCHANTED_HARD_STONE", "ratio": 576}}]`
+  If a tier isn't on the Bazaar it is skipped automatically and the next tier down is used.
 
 If nothing shows up when you mine
 - Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
