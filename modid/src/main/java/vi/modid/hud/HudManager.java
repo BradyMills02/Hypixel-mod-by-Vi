@@ -147,12 +147,17 @@ public final class HudManager {
     /** Works out a widget's screen bounds from its content, size and saved position. */
     private static void layout(HudWidget wd, HudWidget.Content c, int sw, int sh, double global) {
         float s = (float) (global * wd.scale.get());
-        // a long alert shrinks until all of it can be read
         if (wd.alert) s = Math.min(s, Math.min((float) sw / Math.max(1, c.width()), (float) sh / Math.max(1, c.height())));
         int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
         int px = (int) Math.max(0, Math.round((sw - w) * wd.x.get() / 100.0));
         int py = (int) Math.max(0, Math.round((sh - h) * wd.y.get() / 100.0));
         wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
+    }
+
+    /** How wide content can be, in its own pixels, before this widget at its chosen size is wider than the screen. */
+    public static double room(HudWidget wd) {
+        double global = settings == null ? 1.0 : settings.hudScale.get();
+        return Minecraft.getInstance().getWindow().getGuiScaledWidth() / (global * wd.scale.get());
     }
 
     /** For the editor: updates a widget's sample bounds without drawing it. No sample content means zero size. */

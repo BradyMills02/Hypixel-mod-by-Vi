@@ -21,15 +21,16 @@ public final class Alerts {
     private record Line(String text, int color, long until) {}
 
     private static AlertsFeature feature;
+    private static HudWidget widget;
     private static final List<Line> LINES = new CopyOnWriteArrayList<>(); // oldest first
 
     private Alerts() {}
 
     public static void register(AlertsFeature f) {
         feature = f;
-        HudManager.register(new HudWidget("On-Screen Alerts", f.x, f.y, f.scale,
-                Alerts::showing, Alerts::content).alert()
-                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
+        widget = new HudWidget("On-Screen Alerts", f.x, f.y, f.scale, Alerts::showing, Alerts::content).alert()
+                .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP);
+        HudManager.register(widget);
     }
 
     /** Shows the alert now, under any alert still on screen. The same text again only restarts its time. */
@@ -60,14 +61,21 @@ public final class Alerts {
         Font font = Minecraft.getInstance().font;
         List<Line> lines = preview ? List.of(new Line("Thunder!", 0xFFFF5555, 0)) : List.copyOf(LINES);
         if (lines.isEmpty()) return null;
-        int w = 6 + lines.stream().mapToInt(l -> font.width(l.text())).max().orElse(0), h = lines.size() * LINE_H;
+        double room = HudManager.room(widget) - 6; // a line longer than this is drawn smaller, so all of it can be read
+        int w = 6 + (int) Math.min(room, lines.stream().mapToInt(l -> font.width(l.text())).max().orElse(0)), h = lines.size() * LINE_H;
         return new HudWidget.Content() {
             public int width() { return w; }
             public int height() { return h; }
             public void draw(GuiGraphicsExtractor g) {
-                int y = 2;
+                float y = 2;
                 for (Line l : lines) {
-                    g.text(font, l.text(), (w - font.width(l.text())) / 2, y, l.color());
+                    int tw = font.width(l.text());
+                    float k = (float) Math.min(1, room / Math.max(1, tw));
+                    g.pose().pushMatrix();
+                    g.pose().translate((w - tw * k) / 2, y + (font.lineHeight - font.lineHeight * k) / 2);
+                    g.pose().scale(k, k);
+                    g.text(font, l.text(), 0, 0, l.color());
+                    g.pose().popMatrix();
                     y += LINE_H;
                 }
             }
