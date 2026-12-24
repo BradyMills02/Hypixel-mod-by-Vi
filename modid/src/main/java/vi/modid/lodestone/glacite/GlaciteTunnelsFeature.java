@@ -15,7 +15,7 @@ import vi.modid.mining.BazaarPrices;
 /**
  * Glacite Tunnels profit tracker, ported from Lodestone Profit Tracker: Hard Stone,
  * Mithril, Titanium, all twelve rough gemstones, Glacite, Umber, Tungsten (the full sack
- * item set), plus Frozen Corpse loot and the Umber/Tungsten Key cost of opening them.
+ * item set), plus Frozen Corpse loot and the Umber/Tungsten/Skeleton Key cost of opening them.
  * Deliberately does NOT include Lodestone's Crystal Hollows/Sludge Tracker or Crimson
  * Isle trackers (both share most of this same item set, since the same ores drop on
  * every mining island) -- excluded per explicit request, not an oversight.

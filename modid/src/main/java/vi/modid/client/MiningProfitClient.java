@@ -1,13 +1,12 @@
 package vi.modid.client;
 
-import vi.modid.lodestone.sacks.PendingCraftOffsets;
+import vi.modid.lodestone.sacks.SackLedger;
 import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.core.Features;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.mining.MiningProfitFeature;
 import vi.modid.mining.MiningSession;
-import vi.modid.mining.SackParser;
 import vi.modid.lodestone.HypixelLocation;
 import vi.modid.skyblock.SkyBlockLocation;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -29,32 +28,7 @@ public final class MiningProfitClient {
 
     private MiningProfitClient() {}
 
-    private static final PendingCraftOffsets OFFSETS = new PendingCraftOffsets();
-
-    /** The gains worth counting: not the ones made out of items that were already counted. */
-    private static List<SackParser.Entry> newItems(String hover) {
-        List<SackParser.Entry> changes = SackParser.parseChanges(hover);
-        if (changes.isEmpty()) {
-            // a message with only removals: gems being compacted report the new tier in a later message
-            SackMessages.forEachRemovedItem(hover, (name, amount) -> {
-                String next = SackMessages.nextGemTierFor(name);
-                if (next != null && amount >= SackMessages.gemTierRatio()) {
-                    OFFSETS.record(next, amount / SackMessages.gemTierRatio());
-                }
-            });
-            return changes;
-        }
-        List<SackParser.Entry> out = new java.util.ArrayList<>();
-        for (SackParser.Entry e : changes) {
-            if (e.amount() < 0) {
-                out.add(e);
-                continue;
-            }
-            long net = OFFSETS.consume(SackMessages.normalizeName(e.name().replaceAll("\\s*\\(.*\\)\\s*$", "")), e.amount());
-            if (net > 0) out.add(new SackParser.Entry(e.name(), net));
-        }
-        return out;
-    }
+    private static final SackLedger LEDGER = new SackLedger(false);
 
     private record Row(String left, String right, int leftColor, int rightColor) {}
 
@@ -64,7 +38,7 @@ public final class MiningProfitClient {
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             if (!message.getString().trim().startsWith("[Sacks]")) {
-                SackMessages.ifSupercraftMessage(message.getString().trim(), OFFSETS::record);
+                SackMessages.ifSupercraftMessage(message.getString().trim(), LEDGER::crafted);
                 return;
             }
             String hover = vi.modid.skyblock.Text.allHoverText(message);
@@ -85,7 +59,7 @@ public final class MiningProfitClient {
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[Sacks] skipped: fishing or foraging");
                 return;
             }
-            feature.onSackItems(newItems(hover));
+            feature.onSackItems(LEDGER.read(hover));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick(onMiningIsland()));
@@ -124,6 +98,7 @@ public final class MiningProfitClient {
             rows.add(new Row("12x Flawless Ruby Gemstone", "480K", WHITE, GOLD));
         } else if (!s.started()) {
             rows.add(new Row("Waiting for sack items...", "", GRAY, GRAY));
+            for (String line : SackMessages.SETTING_NEEDED) rows.add(new Row(line, "", GRAY, GRAY));
             if (!feature.pricesLoaded()) rows.add(new Row(feature.priceStatus(), "", RED, GRAY));
         } else {
             rows.add(new Row("Profit", coins(s.total()), WHITE, GOLD));

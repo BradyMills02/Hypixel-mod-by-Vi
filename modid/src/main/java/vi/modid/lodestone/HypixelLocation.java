@@ -53,11 +53,13 @@ public final class HypixelLocation {
 
 	public static void register() {
 		modApi = hookModApi();
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-			currentMap = null;
-			locrawPending = false;
-			replyWindow = 0;
-		}));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			currentMap = null; // not in execute(): the game drops waiting tasks when you leave a server
+			client.execute(() -> {
+				locrawPending = false;
+				replyWindow = 0;
+			});
+		});
 		if (modApi) {
 			return;
 		}
@@ -129,7 +131,8 @@ public final class HypixelLocation {
 
 	private static boolean anyFeatureNeedsLocation() {
 		return Features.GLACITE_TUNNELS.isEnabled() || Features.INFERNO_MINIONS.isEnabled()
-				|| Features.DUNGEONS_RNG_METER.isEnabled() || Features.MINING_PROFIT.isEnabled();
+				|| Features.DUNGEONS_RNG_METER.isEnabled() || Features.MINING_PROFIT.isEnabled()
+				|| Features.WAYPOINTS.isEnabled() || Features.MINING_ROUTES.isEnabled() || Features.FORAGING_ROUTES.isEnabled();
 	}
 
 	public static boolean onHypixel(Minecraft client) {

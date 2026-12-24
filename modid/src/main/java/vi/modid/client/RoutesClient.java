@@ -82,7 +82,7 @@ public final class RoutesClient {
         if (r == null) { Chat.say("§cNo route called that. /viroute " + f.kind.id + " list shows them."); return 0; }
         f.select(r);
         Chat.say("Following §e" + r.name + "§r." + (RoutesFeature.onIsland(r) ? "" : " It shows when you're on " + r.island + "."));
-        if (!f.isEnabled()) Chat.say("§7" + f.name() + " is off. Turn it on in the menu (Right Shift).");
+        f.sayIfOff();
         return 1;
     }
 
@@ -145,13 +145,8 @@ public final class RoutesClient {
         if (f.next >= n) f.next = 0;
 
         Vec3 me = mc.player.position();
-        double reach = f.reach.get();
+        f.next = f.progress.step(r, f.next, f.loop.get(), f.reach.get(), me.x, me.y, me.z);
         Route.Point cur = pts.get(f.next);
-        if (me.distanceToSqr(cur.x + 0.5, cur.y + 0.5, cur.z + 0.5) <= reach * reach) {
-            if (f.next + 1 < n) f.next++;
-            else if (f.loop.get()) f.next = 0;
-            cur = pts.get(f.next);
-        }
 
         int color = f.argb();
         float w = f.width.get().floatValue();

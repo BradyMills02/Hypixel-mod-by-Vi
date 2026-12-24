@@ -3,6 +3,7 @@ package vi.modid.mining;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
+import vi.modid.lodestone.sacks.SackLedger;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -35,9 +36,9 @@ public class MiningProfitFeature extends Feature {
 
     public void resetSession() { session.reset(); }
 
-    public void onSackItems(List<SackParser.Entry> items) {
+    public void onSackItems(List<SackLedger.Change> items) {
         long now = System.currentTimeMillis();
-        for (SackParser.Entry e : items) session.addItem(e.name(), e.amount(), now);
+        for (SackLedger.Change e : items) session.addItem(e.name(), e.amount(), now);
     }
 
     private long pauseMs() { return (long) (pauseAfter.get() * 60_000); }

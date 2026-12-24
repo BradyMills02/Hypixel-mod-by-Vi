@@ -13,11 +13,14 @@ import net.minecraft.world.item.component.CustomData;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
-import vi.modid.mining.SackParser;
+import vi.modid.lodestone.sacks.SackLedger;
+import vi.modid.lodestone.sacks.SackMessages;
+import vi.modid.skyblock.Text;
 
 /** Minecraft-facing glue for the Diana tracker: chat hook, helmet reader, HUD overlay. */
 public final class DianaClient {
     private static final String CROWN_ID = "CROWN_OF_AVARICE";
+    private static final SackLedger LEDGER = new SackLedger(false);
 
     private static DianaTrackerFeature feature;
     private static int ticks;
@@ -33,9 +36,10 @@ public final class DianaClient {
             String plain = message.getString();
             feature.onChat(plain); // runs even when disabled, to track "digging in the Hub" for other features
             if (!feature.isEnabled()) return;
+            SackMessages.ifSupercraftMessage(plain, LEDGER::crafted);
             if (plain.trim().startsWith("[Sacks]")) {
-                String hover = vi.modid.skyblock.Text.allHoverText(message); // "Added items" and "Removed items" are two hovers
-                if (hover != null) for (SackParser.Entry e : SackParser.parseChanges(hover)) feature.onSackItem(e.name(), e.amount());
+                String hover = Text.allHoverText(message); // added and removed items are two separate hovers
+                if (hover != null) for (SackLedger.Change e : LEDGER.read(hover)) feature.onSackItem(e.name(), e.amount());
             }
         });
 

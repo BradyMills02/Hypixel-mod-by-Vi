@@ -37,14 +37,15 @@ How it works
 - Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
 
 Fixing data without recompiling
-- config/skyhub_mining_items.json is copied out on first run. Edit a ratio / bazaar id / add an
-  item and restart the game. A few ratios and ids are unverified: Nether Quartz, Glacite, Tungsten,
-  Umber, Sulphur, Gravel, Netherrack. If a tier isn't on the Bazaar it is skipped
-  automatically and the next tier down is used.
+- config/skyhub_mining_items.json holds only your own changes; the built-in list is loaded first, so fixes to it
+  reach you with each update. Add an item, or your own version of one, and restart the game:
+  `[{"name": "Hard Stone", "id": "HARD_STONE", "enchanted": {"name": "Enchanted Hard Stone", "id": "ENCHANTED_HARD_STONE", "ratio": 576}}]`
+  If a tier isn't on the Bazaar it is skipped automatically and the next tier down is used.
 
 If nothing shows up when you mine
+- Check that Sack Notifications is on in SkyBlock's settings, under Chat Feedback. The tracker reads those messages.
 - Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
-  from logs/latest.log. The hover-text format is the one thing I couldn't confirm offline.
+  from logs/latest.log.
 
 ---
 
@@ -329,6 +330,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
 - **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
   `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Ones saved while the mod could not tell the island ("Unknown" in the file) show on every island.
   Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,

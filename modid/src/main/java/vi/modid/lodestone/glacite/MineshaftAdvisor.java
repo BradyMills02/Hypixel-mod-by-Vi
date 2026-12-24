@@ -37,7 +37,7 @@ import vi.modid.lodestone.HypixelLocation;
  */
 public final class MineshaftAdvisor {
 	private static final Pattern SCOREBOARD_TYPE_PATTERN = Pattern.compile("([A-Z]{4})(?:_\\S+)?$");
-	private static final Pattern CORPSE_ROW_PATTERN = Pattern.compile("(Lapis|Tungsten|Umber): (NOT LOOTED|LOOTED)");
+	private static final Pattern CORPSE_ROW_PATTERN = Pattern.compile("(Lapis|Tungsten|Umber|Vanguard): (NOT LOOTED|LOOTED)");
 	private static final Pattern LAPIS_ROW_PATTERN = Pattern.compile("Lapis: (NOT LOOTED|LOOTED)");
 
 	private static final Map<String, Integer> CORPSE_THRESHOLD = Map.ofEntries(
@@ -62,6 +62,8 @@ public final class MineshaftAdvisor {
 			Map.entry("AMBE", 4));
 
 	private static final String RUBY_CODE = "RUBY";
+	/** The Fairy mineshaft: one Vanguard corpse and nothing else, so there is no count to wait for. */
+	private static final String VANGUARD_CODE = "FAIR";
 	private static final int TYPE_POLL_TIMEOUT_TICKS = 200;
 	private static final int CORPSE_MAX_WAIT_TICKS = 1200;
 
@@ -143,6 +145,10 @@ public final class MineshaftAdvisor {
 			showAdvice(false, "Ruby", -1);
 			return;
 		}
+		if (VANGUARD_CODE.equals(code)) {
+			show("VANGUARD", true, "One Vanguard corpse, needs a Skeleton Key");
+			return;
+		}
 		Map<String, Integer> table = lapisOnlyMode(feature) ? LAPIS_ONLY_THRESHOLD : CORPSE_THRESHOLD;
 		if (!table.containsKey(code)) {
 			showAdvice(false, code, -1);
@@ -197,9 +203,13 @@ public final class MineshaftAdvisor {
 	}
 
 	private static void showAdvice(boolean mine, String label, int corpses) {
-		titleText = mine ? "✔ MINE" : "✖ SKIP";
+		show(mine ? "✔ MINE" : "✖ SKIP", mine, corpses < 0 ? label : label + " (" + corpses + " corpse" + (corpses == 1 ? "" : "s") + ")");
+	}
+
+	private static void show(String title, boolean mine, String subtitle) {
+		titleText = title;
 		titleIsMine = mine;
-		subtitleText = corpses < 0 ? label : label + " (" + corpses + " corpse" + (corpses == 1 ? "" : "s") + ")";
+		subtitleText = subtitle;
 		expiresAtMillis = System.currentTimeMillis() + 5000;
 	}
 

@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.11.0",
+    "title": "A big round of bug fixes",
+    "lines": [
+      "Mining Profit prices items again. Selling, compacting and supercrafting no longer change your totals, and idle minutes are not counted.",
+      "Minion Profit no longer counts items twice with a Super Compactor. Reset its profit history once to clear the old extra.",
+      "Inferno profit per day is right with several slots. You can forget a single moved minion in the settings.",
+      "Fishing, foraging and Diana: loot goes to the right tracker after you warp, and only real rods and axes count.",
+      "Waypoints and routes work when the tab list shows no island, and routes move on when you cut a corner.",
+      "Alerts stack, fit the screen and show over open menus. Ragnarok is detected.",
+      "Active Pet Display, enchanted book prices, Vanguard corpses and Crystal Hollows hints are fixed or improved."
+    ]
+  },
+  {
     "version": "0.10.2",
     "title": "Pet Wheel safety fix",
     "lines": [

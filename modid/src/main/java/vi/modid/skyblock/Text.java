@@ -66,7 +66,7 @@ public final class Text {
     }
 
     private static void collectHovers(Component c, StringBuilder b) {
-        if (c.getStyle().getHoverEvent() instanceof HoverEvent.ShowText st) {
+        if (c.getStyle().getHoverEvent() instanceof HoverEvent.ShowText st && b.indexOf(st.value().getString()) < 0) { // "+12" and "items" may share one
             if (!b.isEmpty()) b.append('\n');
             b.append(st.value().getString());
         }
