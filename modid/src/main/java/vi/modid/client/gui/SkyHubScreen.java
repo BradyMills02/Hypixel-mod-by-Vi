@@ -228,7 +228,7 @@ public class SkyHubScreen extends Screen {
             int sy = y + cardH + ROW_GAP;
             for (Setting<?> s : f.settings()) {
                 boolean hit = settingHit && FeatureRegistry.settingMatches(s, query);
-                if (!s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
+                if (s.hidden() || !s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
                 drawSetting(g, s, x0 + 8, x1, sy, mx, my);
                 sy += ROW_H + ROW_GAP;
                 if (s instanceof Setting.Slider sl) {

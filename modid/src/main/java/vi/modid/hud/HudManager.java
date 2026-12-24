@@ -21,6 +21,8 @@ public final class HudManager {
     private static final List<HudWidget> WIDGETS = new ArrayList<>();
     private static ModSettingsFeature settings;
     private static boolean interactiveFrame;
+    private static double mouseX = -1, mouseY = -1, localX = -1, localY = -1;
+    private static boolean swallowRelease;
 
     private HudManager() {}
 
@@ -32,15 +34,31 @@ public final class HudManager {
         // Interactive widgets are drawn on top of any inventory / chest screen, where they can be clicked.
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof AbstractContainerScreen<?>)) return;
-            ScreenEvents.afterExtract(screen).register((scr, g, mx, my, delta) -> renderInteractive(g));
-            ScreenMouseEvents.allowMouseClick(screen).register((scr, ev) -> !click(ev.x(), ev.y(), ev.button()));
+            ScreenEvents.afterExtract(screen).register((scr, g, mx, my, delta) -> renderInteractive(g, mx, my));
+            ScreenMouseEvents.allowMouseClick(screen).register((scr, ev) -> {
+                swallowRelease = click(ev.x(), ev.y(), ev.button());
+                return !swallowRelease;
+            });
+            // the release too: with an item on the cursor, letting go would drop it into the slot under the panel
+            ScreenMouseEvents.allowMouseRelease(screen).register((scr, ev) -> {
+                boolean swallow = swallowRelease;
+                swallowRelease = false;
+                return !swallow;
+            });
         });
     }
 
-    /** True while widgets are being drawn on top of an open inventory (panels draw their switches as buttons). */
+    /** True while widgets are being drawn on top of an open inventory (where their switches can be clicked). */
     public static boolean interactiveFrame() { return interactiveFrame; }
 
-    private static void renderInteractive(GuiGraphicsExtractor g) {
+    /** True if the mouse is over this box of the panel being drawn (in the panel's own pixels). */
+    public static boolean hovered(int x0, int y0, int x1, int y1) {
+        return interactiveFrame && localX >= x0 && localX < x1 && localY >= y0 && localY < y1;
+    }
+
+    private static void renderInteractive(GuiGraphicsExtractor g, int mx, int my) {
+        mouseX = mx;
+        mouseY = my;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || vi.modid.client.PetWheelPassThrough.hides(mc.gui.screen())) return;
         interactiveFrame = true;
@@ -136,6 +154,8 @@ public final class HudManager {
             int px = wd.bx, py = wd.by;
             float s = wd.drawScale;
 
+            localX = (mouseX - px) / s;
+            localY = (mouseY - py) / s;
             g.pose().pushMatrix();
             g.pose().translate((float) px, (float) py);
             g.pose().scale(s, s);

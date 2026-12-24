@@ -14,6 +14,7 @@ public abstract class Setting<T> {
     private final String name;
     private final T defaultValue;
     protected T value;
+    private boolean hidden;
     private Group group; // null = always shown; otherwise only while that dropdown is open
 
     protected Setting(String id, String name, T defaultValue) {
@@ -33,7 +34,11 @@ public abstract class Setting<T> {
     /** Put this setting inside a dropdown group (hidden until the group is opened). */
     public void setGroup(Group g) { this.group = g; }
     public Group group() { return group; }
-    public boolean visible() { return group == null || group.get(); }
+    public boolean visible() { return !hidden && (group == null || group.get()); }
+
+    /** Saved like any setting but never listed in the menu (it is changed by clicking a panel). */
+    public void hide() { hidden = true; }
+    public boolean hidden() { return hidden; }
 
     /** Buttons return false so they aren't written to the config file. */
     public boolean persistent() { return true; }
@@ -76,6 +81,10 @@ public abstract class Setting<T> {
 
     public static final class Choice extends Setting<String> {
         private final List<String> options;
+        private final java.util.Map<String, String> aliases = new java.util.HashMap<>();
+
+        /** A value older versions saved, read as this one. */
+        public Choice alias(String old, String now) { aliases.put(old, now); return this; }
 
         public Choice(String id, String name, List<String> options, String def) {
             super(id, name, def);
@@ -89,7 +98,7 @@ public abstract class Setting<T> {
 
         @Override public JsonElement toJson() { return new JsonPrimitive(value); }
         @Override public void fromJson(JsonElement e) {
-            String s = e.getAsString();
+            String s = aliases.getOrDefault(e.getAsString(), e.getAsString());
             if (options.contains(s)) value = s;
         }
     }
