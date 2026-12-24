@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.12.0",
+    "title": "New tracker design",
+    "lines": [
+      "Trackers share one look, with no dark boxes.",
+      "Click the grey word under a tracker, with your inventory open, to see Session, Daily or Total (Diana also Event).",
+      "Reset Session appears under it in your inventory and needs two clicks.",
+      "Trackers pause after 1 minute of no activity. Change it per tracker with Pause When Idle."
+    ]
+  },
+  {
     "version": "0.11.0",
     "title": "A big round of bug fixes",
     "lines": [
