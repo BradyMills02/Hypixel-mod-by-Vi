@@ -71,8 +71,7 @@ public final class BaitWarningClient {
         total = sum;
 
         int level = sum == 0 ? 2 : sum <= feature.lowAt.get() ? 1 : 0;
-        if (level == 2 && !feature.warnNone.get()) level = 1; // no separate "none" alert wanted
-        if (level > warnedLevel) {
+        if (level > warnedLevel && (level < 2 || feature.warnNone.get())) {
             String msg = level == 2 ? "No bait left!" : "Low bait: " + sum + " left";
             if (feature.screen.get()) Alerts.show(msg, level == 2 ? RED : ORANGE, false);
             if (feature.sound.get()) Alerts.ding(0.6f);
