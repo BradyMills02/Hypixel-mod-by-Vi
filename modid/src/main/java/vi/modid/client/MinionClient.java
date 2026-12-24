@@ -60,6 +60,9 @@ public final class MinionClient {
     private static BlockPos lastTarget;
     private static long lastTargetAt;
 
+    // the minion you are at until the screen closes, also while you are in one of its own menus (upgrades, skins...)
+    private static String visitKey, visitName;
+
     // the minion menu that's open now
     private static String openTitle = "";
     private static String openKey;
@@ -100,11 +103,13 @@ public final class MinionClient {
         boolean profitOn = MinionProfitClient.enabled();
         if ((!fuelOn && !profitOn) || mc.player == null || mc.level == null) {
             closeMenu();
+            visitKey = null;
             return;
         }
         ticks++;
         Screen screen = mc.gui.screen();
         if (screen == null) {
+            visitKey = null;
             if (mc.hitResult instanceof EntityHitResult ehr && isArmorStand(ehr.getEntity())) {
                 lastTarget = ehr.getEntity().blockPosition();
                 lastTargetAt = System.currentTimeMillis();
@@ -120,7 +125,9 @@ public final class MinionClient {
             if (!title.equals(openTitle)) {
                 closeMenu();
                 openTitle = title;
-                openKey = findMinion(mc);
+                if (visitKey == null || !m.group(1).equals(visitName)) visitKey = findMinion(mc);
+                visitName = m.group(1);
+                openKey = visitKey;
                 openedAt = ticks;
                 openedMs = System.currentTimeMillis();
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[minion fuel] opened '{}' -> minion at {}", title, openKey);
