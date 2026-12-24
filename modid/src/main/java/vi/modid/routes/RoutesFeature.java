@@ -65,6 +65,7 @@ public class RoutesFeature extends Feature {
 
     /** Index of the next point to walk to in the active route. Not saved; restarts at 0. */
     public int next;
+    public final RouteProgress progress = new RouteProgress();
     private String lastActive = NONE;
 
     public RoutesFeature(Kind kind) {
@@ -212,6 +213,12 @@ public class RoutesFeature extends Feature {
         select(first);
         if ("Unknown".equals(first.island))
             Chat.say("§7Not sure which island you're on, so it shows everywhere. Use /viroute " + kind.id + " here on the right island to fix that.");
+        sayIfOff();
+    }
+
+    /** Nothing is drawn while the feature is off, so say why. */
+    public void sayIfOff() {
+        if (!isEnabled()) Chat.say("§c" + name() + " is off, so you won't see the route. Turn it on in the menu (Right Shift).");
     }
 
     public void exportToClipboard() {
