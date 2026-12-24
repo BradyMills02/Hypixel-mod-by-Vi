@@ -120,19 +120,33 @@ public final class WaypointsClient {
             if (!am.matches()) return;
             who = am.group(1); body = am.group(2);
         }
-        Matcher c = COORDS.matcher(body);
-        if (!c.find()) return;
-        int x, y, z;
-        try {
-            x = Integer.parseInt(c.group(1) != null ? c.group(1) : c.group(4));
-            y = Integer.parseInt(c.group(2) != null ? c.group(2) : c.group(5));
-            z = Integer.parseInt(c.group(3) != null ? c.group(3) : c.group(6));
-        } catch (NumberFormatException e) { return; }
-        if (y < -64 || y > 320) return;
+        int[] at = coords(body);
+        if (at == null) return;
+        int x = at[0], y = at[1], z = at[2];
         if (feature.debug.get()) SkyHubClient.LOGGER.info("[waypoints] coords from {}: '{}' -> {} {} {}", who, s, x, y, z);
         feature.temp.removeIf(t -> t.name().equals(who));
         feature.temp.add(new TempWaypoint(who, x, y, z, System.currentTimeMillis() + (long) (feature.tempMinutes.get() * 60_000)));
         Chat.say("Waypoint from §e" + who + "§r at " + x + ", " + y + ", " + z + " (temporary).");
+    }
+
+    /** The first place named in a chat message, or null. */
+    private static int[] coords(String body) {
+        Matcher c = COORDS.matcher(body);
+        while (c.find()) {
+            boolean named = c.group(1) != null;
+            int x = Integer.parseInt(c.group(named ? 1 : 4)), y = Integer.parseInt(c.group(named ? 2 : 5)), z = Integer.parseInt(c.group(named ? 3 : 6));
+            if (y < -64 || y > 320) continue;
+            if (named || isPlace(x, y, z, body.substring(0, c.start(4)), body.substring(c.end(6)))) return new int[]{x, y, z};
+        }
+        return null;
+    }
+
+    /** Whether three bare numbers are a place, and not a countdown or a list ("starting in 3 2 1 go"). */
+    private static boolean isPlace(int x, int y, int z, String before, String after) {
+        if (x < 0 || y < 0 || z < 0) return true;
+        if (x - y == y - z) return false; // 3 2 1, 30 20 10
+        if (x >= 100 || y >= 100 || z >= 100) return true;
+        return y >= 10 && !before.matches(".*\\d,?\\s*") && !after.matches(",?\\s*\\d.*"); // 10 5 3, 60 30 10 5
     }
 
     private static void draw(WorldRender.Frame f) {
