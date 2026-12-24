@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import vi.modid.core.SafeFiles;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,8 +57,8 @@ public class InfernoMinionsFeature extends Feature {
 
 	public final BazaarPrices prices = new BazaarPrices();
 	public PeriodTracker confirmed;
-	/** Real coins spent on fuel, Session/Daily/Total like {@link #confirmed} -- a single "fuel" key. */
-	public PeriodTracker fuelSpent;
+	/** What the fuel cost, Session/Daily/Total like {@link #confirmed}, and the profit per day. */
+	public InfernoFuelLog fuelLog;
 	/** When each slot's fuel runs out, kept across restarts so the same fuel is never paid for twice. */
 	private Path expiryFile;
 	public final InfernoMinionGroup[] groups = new InfernoMinionGroup[8];
@@ -115,24 +116,26 @@ public class InfernoMinionsFeature extends Feature {
 
 	public void init(Path configDir) {
 		confirmed = new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_confirmed.json"), LOGGER);
-		fuelSpent = new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_fuel_spent.json"), LOGGER);
 		expiryFile = configDir.resolve("skyhub_lodestone_inferno_fuel_expiry.json");
 		long[] expiry = SafeFiles.readJson(expiryFile, new Gson(), long[].class, LOGGER);
 		for (int i = 0; expiry != null && i < Math.min(expiry.length, groups.length); i++) {
 			groups[i].fuelExpiresAtMillis = expiry[i];
 		}
+		fuelLog = new InfernoFuelLog(configDir.resolve("skyhub_lodestone_inferno_fuel_log.json"),
+				new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_fuel_spent.json"), LOGGER),
+				expiry(), System.currentTimeMillis(), LOGGER);
+	}
+
+	private long[] expiry() {
+		return Arrays.stream(groups).mapToLong(g -> g.fuelExpiresAtMillis).toArray();
 	}
 
 	private void saveExpiry() {
 		if (expiryFile == null) {
 			return;
 		}
-		long[] expiry = new long[groups.length];
-		for (int i = 0; i < groups.length; i++) {
-			expiry[i] = groups[i].fuelExpiresAtMillis;
-		}
 		try {
-			SafeFiles.write(expiryFile, new Gson().toJson(expiry));
+			SafeFiles.write(expiryFile, new Gson().toJson(expiry()));
 		} catch (IOException e) {
 			LOGGER.warn("Failed to save {}", expiryFile, e);
 		}
@@ -144,7 +147,6 @@ public class InfernoMinionsFeature extends Feature {
 		}
 		prices.tick();
 		confirmed.tick();
-		fuelSpent.tick();
 		syncGroupsFromSettings();
 	}
 
@@ -175,19 +177,21 @@ public class InfernoMinionsFeature extends Feature {
 	private void refuel(int index) {
 		syncGroupsFromSettings(); // tick() skips this entirely while the tracker is disabled -- don't
 		// let a stale (default-NONE-fuel) InfernoMinionGroup silently cost nothing when fuelling.
+		addFuel(index, 1);
+	}
+
+	private void addFuel(int index, int days) {
 		InfernoMinionGroup g = groups[index];
 		long now = System.currentTimeMillis();
 		long base = Math.max(now, g.fuelExpiresAtMillis);
-		g.fuelExpiresAtMillis = base + 24L * 60 * 60 * 1000;
+		g.fuelExpiresAtMillis = base + days * InfernoFuelLog.DAY;
 		saveExpiry();
-		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, 1, prices), 0);
-		fuelSpent.addDelta("days", 1, 0);
+		fuelLog.add(index, base, days * InfernoFuelLog.DAY, InfernoMath.fuelCostForDays(g, days, prices), now);
 	}
 
 	/** {@code /lodestone inferno unfuel <slot> <days>} -- the exact inverse of {@link #refuel}/
 	 * {@link #commandFuel}: removes days*24h from the countdown (floored at the "never fuelled"
-	 * sentinel) and refunds that many days' worth of fuel cost, priced at the slot's *current*
-	 * settings same as adding fuel always does. */
+	 * sentinel) and takes back what that fuel cost when it was added. */
 	public String commandUnfuel(int oneBasedSlot, int days) {
 		int index = oneBasedSlot - 1;
 		if (index < 0 || index >= groups.length) {
@@ -196,15 +200,12 @@ public class InfernoMinionsFeature extends Feature {
 		if (days <= 0) {
 			return "Days must be positive.";
 		}
-		syncGroupsFromSettings();
 		InfernoMinionGroup g = groups[index];
-		double refund = InfernoMath.fuelCostForDays(g, days, prices);
 		if (g.fuelExpiresAtMillis >= 0) {
-			g.fuelExpiresAtMillis = Math.max(-1, g.fuelExpiresAtMillis - days * 24L * 60 * 60 * 1000);
+			g.fuelExpiresAtMillis = Math.max(-1, g.fuelExpiresAtMillis - days * InfernoFuelLog.DAY);
 			saveExpiry();
 		}
-		fuelSpent.addDelta("fuel", -refund, 0);
-		fuelSpent.addDelta("days", -days, 0);
+		double refund = fuelLog.takeOut(index, days * InfernoFuelLog.DAY, System.currentTimeMillis());
 		return "Slot " + oneBasedSlot + " unfuelled " + days + " day(s), refunded " + Math.round(refund) + " coins.";
 	}
 
@@ -236,14 +237,9 @@ public class InfernoMinionsFeature extends Feature {
 		slotFuel[index].set(capitalized);
 		InfernoMinionGroup g = groups[index];
 		g.fuel = InfernoFuel.valueOf(capitalized.toUpperCase(java.util.Locale.ROOT));
-		long now = System.currentTimeMillis();
-		long base = Math.max(now, g.fuelExpiresAtMillis);
-		g.fuelExpiresAtMillis = base + days * 24L * 60 * 60 * 1000;
-		saveExpiry();
+		addFuel(index, days);
 		ConfigManager.save(); // the fuel type chosen above has to survive a restart too
-		fuelSpent.addDelta("fuel", InfernoMath.fuelCostForDays(g, days, prices), 0);
-		fuelSpent.addDelta("days", days, 0);
-		long remaining = InfernoMath.fuelRemainingMillis(g, now);
+		long remaining = InfernoMath.fuelRemainingMillis(g, System.currentTimeMillis());
 		return "Slot " + oneBasedSlot + " fuelled with " + capitalized + " for " + days + " day(s) -- "
 				+ InfernoMath.formatDuration(remaining) + " left.";
 	}
@@ -272,6 +268,6 @@ public class InfernoMinionsFeature extends Feature {
 
 	public void resetCurrent() {
 		confirmed.reset(mode());
-		fuelSpent.reset(mode());
+		fuelLog.reset(mode(), System.currentTimeMillis());
 	}
 }

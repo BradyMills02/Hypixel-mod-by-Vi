@@ -169,7 +169,7 @@ public final class InfernoMinionsClient {
 		if (preview) {
 			rows.add(new Row(feature.mode.get(), "812K/day", WHITE, GREEN));
 			rows.add(new Row("Revenue", "1.20M", WHITE, GREEN));
-			rows.add(new Row("Cost", "400K", WHITE, RED));
+			rows.add(new Row("Fuel used", "400K", WHITE, RED));
 			rows.add(new Row("Slot 1 (Legendary)", "23h 10m", WHITE, GREEN));
 			return fixedContent(mc, rows);
 		}
@@ -190,23 +190,13 @@ public final class InfernoMinionsClient {
 			double unit = feature.prices.instantBuy(bazaarIdFor(e.getKey()));
 			confirmedTotal += e.getValue().count * unit;
 		}
-		double fuelCost = 0, daysFueled = 0;
-		var spentEntry = feature.fuelSpent.items(confirmedMode).get("fuel");
-		if (spentEntry != null) {
-			fuelCost = spentEntry.count;
-		}
-		var daysEntry = feature.fuelSpent.items(confirmedMode).get("days");
-		if (daysEntry != null) {
-			daysFueled = daysEntry.count;
-		}
-		double netProfit = confirmedTotal - fuelCost;
-		double perDay = daysFueled > 0 ? netProfit / daysFueled : 0;
+		long now = System.currentTimeMillis();
+		double perDay = feature.fuelLog.perDay(confirmedMode, confirmedTotal, now);
 
 		rows.add(new Row(feature.mode.get(), Text.coins(perDay) + "/day", WHITE, perDay >= 0 ? GREEN : RED));
 		rows.add(new Row("Revenue", Text.coins(confirmedTotal), WHITE, GREEN));
-		rows.add(new Row("Cost", Text.coins(fuelCost), WHITE, RED));
+		rows.add(new Row("Fuel used", Text.coins(feature.fuelLog.fuelUsed(confirmedMode, now)), WHITE, RED));
 
-		long now = System.currentTimeMillis();
 		for (int i = 0; i < feature.groups.length; i++) {
 			InfernoMinionGroup g = feature.groups[i];
 			if (g.count <= 0) {
