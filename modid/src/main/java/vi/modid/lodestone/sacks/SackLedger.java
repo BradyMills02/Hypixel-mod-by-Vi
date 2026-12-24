@@ -54,15 +54,21 @@ public final class SackLedger {
 
 	/** From the "You Supercrafted X xN!" line, see {@link SackMessages#ifSupercraftMessage}. */
 	public void crafted(String name, long amount) {
-		crafted.add(new Open(name, amount, System.currentTimeMillis()));
+		long now = System.currentTimeMillis();
+		forgetOld(now);
+		crafted.add(new Open(name, amount, now));
+	}
+
+	private void forgetOld(long now) {
+		for (List<Open> list : List.of(crafted, gained, lost)) {
+			list.removeIf(o -> now - o.at > KEEP_MS);
+		}
 	}
 
 	/** What a tracker should add (and take away) for this message's hover text, gains first. */
 	public List<Change> read(String hover) {
 		long now = System.currentTimeMillis();
-		for (List<Open> list : List.of(crafted, gained, lost)) {
-			list.removeIf(o -> now - o.at > KEEP_MS);
-		}
+		forgetOld(now);
 		Map<String, Long> in = new LinkedHashMap<>();
 		Map<String, Long> out = new LinkedHashMap<>();
 		SackMessages.forEachAddedItem(Text.strip(hover), (name, amount) -> in.merge(name, amount, Long::sum));

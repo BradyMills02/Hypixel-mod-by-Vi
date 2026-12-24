@@ -91,7 +91,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private static final Pattern WAYPOINTER = Pattern.compile("^\\[WP\\] Detected (.+?) at (-?\\d+),? (-?\\d+),? (-?\\d+)");
     private RoutePlanner.Plan plan = new RoutePlanner.Plan(List.of(), 0, false);
     private boolean kingDone; // you have King's Scent
-    private long scentEnds;
+    private long scentEnds, scentGoneAt; // scentGoneAt: 0 once the player has been told
     private boolean kingHidden; // in Goblin Holdout, but it isn't known where King Yolkar is
 
     private PathFinder search;
@@ -172,6 +172,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         plan = new RoutePlanner.Plan(List.of(), 0, false);
         kingDone = false;
         kingHidden = false;
+        scentGoneAt = 0;
         // a find made in the lobby we have just entered is still good
         detected.values().removeIf(d -> d.level() != Minecraft.getInstance().level);
         dropPath();
@@ -260,8 +261,15 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         queenNext = false;
         replanNow = true;
         dropPath();
+        scentGoneAt = System.currentTimeMillis();
         log("King's Scent is gone");
-        if (isEnabled() && state.inCrystalHollows() && !held.contains("Amber")) {
+    }
+
+    /** Taking the Amber crystal ends the scent too, so give that a moment to show up before sending anyone back. */
+    private void tellScentGone() {
+        if (scentGoneAt == 0 || System.currentTimeMillis() - scentGoneAt < 3_000) return;
+        scentGoneAt = 0;
+        if (!kingDone && !held.contains("Amber")) {
             Chat.say("King's Scent has run out. See King Yolkar again before you go to the Goblin Queen's Den.");
         }
     }
@@ -402,6 +410,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         readCrystals(mc);
         if (kingDone && System.currentTimeMillis() > scentEnds
                 && TabList.lines(mc).stream().noneMatch(l -> l.contains("King's Scent"))) loseScent();
+        tellScentGone();
         if (held.contains("Amber")) queenNext = false;
         List<String> sidebar = Sidebar.lines(mc);
         boolean inTemple = sidebar.stream().anyMatch(l -> l.contains(TEMPLE));

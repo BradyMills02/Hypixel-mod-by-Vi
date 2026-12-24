@@ -4,12 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Ported from Lodestone Profit Tracker verbatim. "You Supercrafted X xN!" (and the
- * cross-message gemstone-tier compaction removal, see {@link SackMessages}) both arrive
- * *before* the matching "[Sacks] +N X" addition line that would otherwise double-count the
- * crafted/compacted amount as freshly mined. This records a pending negative offset and
- * nets it off whichever later addition(s) for that exact item name actually show up --
- * order-correct regardless of how the addition splits across one or more messages.
+ * Ported from Lodestone Profit Tracker verbatim. "You Supercrafted X xN!" arrives *before* the
+ * matching "[Sacks] +N X" addition line that would otherwise double-count the crafted amount.
+ * This records a pending negative offset and nets it off whichever later addition(s) for that
+ * exact item name actually show up -- order-correct regardless of how the addition splits
+ * across one or more messages. Only for a tracker of a single item: {@link SackLedger} also
+ * handles compacting.
  */
 public final class PendingCraftOffsets {
 	private static final long KEEP_MS = 60_000;
