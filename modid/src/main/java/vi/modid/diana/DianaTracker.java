@@ -105,9 +105,10 @@ public final class DianaTracker {
         }
         Long last = crownLast.put(uuid, coins);
         if (last == null || coins <= last) return; // first sighting = baseline; a drop = something odd, re-baseline
+        // the crown eats coins from any mob anywhere: they are Diana coins only while you're digging, and never start or extend that
+        if (!dianaRecently(now)) return;
         long gained = coins - last;
         String source = now - lastCoinLine <= TREASURE_LINK_MS ? SOURCE_TREASURE : SOURCE_OTHER;
-        activity(now);
         each(now, s -> {
             s.addCrown(uuid, gained, source);
             s.crownTotals.put(uuid, coins);
