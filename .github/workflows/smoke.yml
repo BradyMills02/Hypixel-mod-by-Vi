@@ -12,12 +12,6 @@ jobs:
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: 25}
       - uses: gradle/actions/setup-gradle@v5
-      - run: |
-          chmod +x gradlew; ./gradlew dependencies --no-daemon -q > /dev/null || true
-          for j in $(find ~/.gradle .gradle -name 'minecraft*.jar' | grep -v sources); do
-            unzip -l "$j" | grep -q ClientboundLevelParticlesPacket || continue; echo "JAR $j"
-            javap -cp "$j" net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket; done
-          for j in $(find ~/.gradle .gradle -name 'minecraft*.jar' | grep -v sources); do javap -p -cp "$j" net.minecraft.client.multiplayer.ClientPacketListener 2>/dev/null | grep -i particle; done; true
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers imagemagick
       - run: chmod +x gradlew && xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon --stacktrace
       - if: always()
