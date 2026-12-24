@@ -14,13 +14,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Auction house lowest BIN per SkyBlock item id, from the public lowestbin.json that NEU's backend publishes
- * (moulberry.codes; no key). Refreshed every 5 minutes, only while a feature asks for it (call tick()).
+ * Auction house lowest BIN per SkyBlock item id, from Elite SkyBlock's public price list (the one SkyHanni
+ * uses; no key), or NEU's older moulberry.codes list when that fails. Both use the same item ids.
+ * Refreshed every 5 minutes, only while a feature asks for it (call tick()).
  * Hypixel's own API has no lowest-BIN endpoint, which is why this comes from a community source.
  */
 public final class LowestBinPrices {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    private static final URI URL = URI.create("https://moulberry.codes/lowestbin.json");
+    private static final URI[] URLS = {
+            URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
+            URI.create("https://moulberry.codes/lowestbin.json")};
     private static final long INTERVAL_MS = 300_000, RETRY_MS = 60_000;
     public static final LowestBinPrices SHARED = new LowestBinPrices();
 
@@ -30,6 +33,7 @@ public final class LowestBinPrices {
     private volatile Map<String, Double> prices = Map.of();
     private volatile boolean inFlight, loaded;
     private volatile long nextAttempt;
+    private volatile int source; // index in URLS; moves on after a failure
     private volatile String status = "Waiting to fetch auction prices...";
 
     private LowestBinPrices() {}
@@ -39,7 +43,7 @@ public final class LowestBinPrices {
         if (inFlight || now < nextAttempt) return;
         inFlight = true;
         nextAttempt = now + INTERVAL_MS;
-        HttpRequest req = HttpRequest.newBuilder(URL).timeout(Duration.ofSeconds(30))
+        HttpRequest req = HttpRequest.newBuilder(URLS[source]).timeout(Duration.ofSeconds(30))
                 .header("User-Agent", "Mozilla/5.0 (ModByVi; Minecraft)")
                 .header("Accept", "application/json").GET().build();
         http.sendAsync(req, HttpResponse.BodyHandlers.ofString())
@@ -49,7 +53,8 @@ public final class LowestBinPrices {
                     if (err != null) {
                         Throwable t = err.getCause() != null ? err.getCause() : err;
                         status = "Auction price fetch failed: " + t.getMessage();
-                        LOGGER.warn("Lowest BIN fetch failed", t);
+                        LOGGER.warn("Lowest BIN fetch from {} failed: {}", req.uri().getHost(), t.toString());
+                        source = (source + 1) % URLS.length;
                         nextAttempt = System.currentTimeMillis() + RETRY_MS;
                     }
                 });
@@ -62,11 +67,15 @@ public final class LowestBinPrices {
         for (var e : root.entrySet()) {
             try { m.put(e.getKey(), e.getValue().getAsDouble()); } catch (RuntimeException ignored) {}
         }
+        if (m.isEmpty()) throw new RuntimeException("empty price list");
         prices = m;
         loaded = true;
         status = "Auction prices OK (" + m.size() + " items)";
         LOGGER.info("Lowest BIN prices loaded: {} items", m.size());
     }
+
+    /** Fetch again on the next tick. */
+    public void refreshNow() { nextAttempt = 0; }
 
     public boolean isLoaded() { return loaded; }
     public String status() { return status; }

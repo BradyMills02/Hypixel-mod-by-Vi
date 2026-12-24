@@ -98,9 +98,10 @@ What it tracks, for the current **session** and the current **mayor term** (show
 - **Burrow coins**: "Wow! You dug out X coins!" coins that went to your purse (only when no Avarice crown is
   eating them, so nothing is counted twice).
 - **Loot value**: RARE DROP messages plus [Sacks] gains while you're digging (a drop and its later sack
-  message count once). Bazaar items are priced live. Auction House items (Minos Relic, Crown of Greed...) have
-  no free live price: put your own in `config/skyhub_diana_prices.json` (name -> coins each), then press
-  "Refresh Now". Unpriced items show `n/a` and don't count toward profit.
+  message count once). Bazaar items are priced live. Items the Bazaar doesn't sell (Manti-core, Shimmering
+  Wool...) use the cheapest Buy It Now price, before auction fees ("Use Auction Prices" turns that off). To set your
+  own price, put it in `config/skyhub_diana_prices.json` (name -> coins each) and press "Refresh Now". Unpriced
+  items show `n/a` and don't count toward profit; rare ones are listed first so they can't be missed.
 - **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
   not count coins sitting in the helmet).
 

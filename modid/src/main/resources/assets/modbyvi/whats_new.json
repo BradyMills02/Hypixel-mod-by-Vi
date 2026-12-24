@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.11.3",
+    "title": "Diana Loot shows your rarest drops",
+    "lines": [
+      "Manti-core, Chimera and other rare drops had no price, so they were hidden at the bottom of the Diana Loot list. They now have a price and show near the top.",
+      "Items that only sell on the Auction House now use the cheapest Buy It Now price, and count toward your profit. You can turn this off in the Diana Tracker settings.",
+      "Auction prices work again. The site they came from was down, so the mod now uses a different one."
+    ]
+  },
+  {
     "version": "0.11.2",
     "title": "Siamese Lynxes: only the one to hit glows",
     "lines": [
