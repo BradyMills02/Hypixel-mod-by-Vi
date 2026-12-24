@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.11.0",
+    "title": "Pet Wheel: easier to add pets, optional equip from the wheel",
+    "lines": [
+      "The Add Pet list has a search bar.",
+      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these.",
+      "New setting on Pet Wheel: Equip From The Wheel. It is off unless you turn it on.",
+      "Your click on a slice is passed to that pet in the Pets menu. For a pet on another page the first click turns the page, then click again.",
+      "Hypixel does not say this is allowed. Turning it on is at your own risk."
+    ]
+  },
+  {
     "version": "0.10.0",
     "title": "Diana mobs glow in a color for how rare they are",
     "lines": [
