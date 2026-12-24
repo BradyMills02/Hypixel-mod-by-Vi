@@ -45,8 +45,8 @@ public class ForagingFeature extends Feature {
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
-    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 0, 0, 100, 1));
-    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 35, 0, 100, 1));
+    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 100, 0, 100, 1)); // Fishing Profit is on the left
+    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 100, 0, 100, 1));
     public final Setting.Slider hudScale = inLayout(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", this::refreshPrices));
     public final Setting.Action history = add(new Setting.Action("history", "All-Time Per Island", "Print to Chat", this::printTotals));
@@ -118,8 +118,18 @@ public class ForagingFeature extends Feature {
     /** What the panel shows: the island you're on (or were last on), session or all-time. */
     public Summary current() {
         String island = tracker.island().isEmpty() ? lastIsland : tracker.island();
-        return summarize(island, showingTotal() ? tracker.total(island) : tracker.session(island));
+        ForagingStats s = showingTotal() ? tracker.total(island) : tracker.session(island);
+        long now = System.currentTimeMillis();
+        // the HUD asks every frame; pricing once a second is enough. A reset, another view or island is another stats object.
+        if (cached == null || cached.stats() != s || now - cachedAt >= 1000) {
+            cached = summarize(island, s);
+            cachedAt = now;
+        }
+        return cached;
     }
+
+    private Summary cached;
+    private long cachedAt;
 
     public Summary summarize(String island, ForagingStats s) {
         boolean offer = "Sell Offer".equals(priceMode.get());

@@ -108,7 +108,8 @@ public final class Text {
     public static boolean itemTypeIs(ItemStack stack, String... types) {
         List<String> lore = lore(stack);
         for (int i = lore.size() - 1; i >= 0 && i >= lore.size() - 3; i--) {
-            String l = lore.get(i).toUpperCase(Locale.ROOT).replaceAll("^a\\s+", "").trim();
+            // an upgraded (recombobulated) item has a scrambled letter on both sides: "a MYTHIC FISHING ROD a"
+            String l = lore.get(i).toUpperCase(Locale.ROOT).replaceAll("^A\\s+|\\s+A$", "").trim();
             for (String t : types) if (l.endsWith(" " + t) || l.equals(t)) return true;
         }
         return false;

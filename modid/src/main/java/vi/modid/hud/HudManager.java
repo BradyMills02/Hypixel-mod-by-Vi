@@ -46,6 +46,8 @@ public final class HudManager {
         interactiveFrame = true;
         try { renderSet(g, false, true, HudManager::showsHere); }
         finally { interactiveFrame = false; }
+        g.nextStratum(); // alerts go over the menu, its items and the panels
+        renderSet(g, false, false, w -> w.alert && showsHere(w));
     }
 
     private static final java.util.Map<HudWidget, vi.modid.core.Feature> OWNERS = new java.util.HashMap<>();
@@ -97,11 +99,12 @@ public final class HudManager {
     private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return; // editor draws its own copy
-        // with an inventory open, interactive widgets are drawn later on top of it instead
+        // with an inventory open, interactive widgets and alerts are drawn later on top of it instead
         // peek mode: tracker panels (the interactive ones) stay hidden until you open an inventory
         boolean peek = settings != null && settings.peek.get();
-        renderSet(g, false, mc.gui.screen() instanceof AbstractContainerScreen<?> || peek ? Boolean.FALSE : null,
-                HudManager::showsHere);
+        boolean menu = mc.gui.screen() instanceof AbstractContainerScreen<?>;
+        boolean alertsLater = menu && !vi.modid.client.PetWheelPassThrough.hides(mc.gui.screen());
+        renderSet(g, false, menu || peek ? Boolean.FALSE : null, w -> showsHere(w) && !(alertsLater && w.alert));
     }
 
     /** editing=true draws every widget (with sample data) and records bounds for dragging. */
@@ -144,10 +147,17 @@ public final class HudManager {
     /** Works out a widget's screen bounds from its content, size and saved position. */
     private static void layout(HudWidget wd, HudWidget.Content c, int sw, int sh, double global) {
         float s = (float) (global * wd.scale.get());
+        if (wd.alert) s = Math.min(s, Math.min((float) sw / Math.max(1, c.width()), (float) sh / Math.max(1, c.height())));
         int w = Math.max(1, Math.round(c.width() * s)), h = Math.max(1, Math.round(c.height() * s));
         int px = (int) Math.max(0, Math.round((sw - w) * wd.x.get() / 100.0));
         int py = (int) Math.max(0, Math.round((sh - h) * wd.y.get() / 100.0));
         wd.bx = px; wd.by = py; wd.bw = w; wd.bh = h; wd.drawScale = s;
+    }
+
+    /** How wide content can be, in its own pixels, before this widget at its chosen size is wider than the screen. */
+    public static double room(HudWidget wd) {
+        double global = settings == null ? 1.0 : settings.hudScale.get();
+        return Minecraft.getInstance().getWindow().getGuiScaledWidth() / (global * wd.scale.get());
     }
 
     /** For the editor: updates a widget's sample bounds without drawing it. No sample content means zero size. */

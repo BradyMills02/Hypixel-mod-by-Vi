@@ -89,13 +89,28 @@ public class DianaTrackerFeature extends Feature {
     private DianaTracker tracker = new DianaTracker(null);
     private Path file;
     private long lastSave;
-    private volatile long lastDigMs;
+    private volatile long lastDigMs, leftMs; // leftMs: when you left the island you dug on, 0 = still there
+    private String lastIsland = "";
 
     /** How long after the last burrow we still treat sack gains as Diana loot ([Sacks] lags up to ~30s). */
     public static final long DIGGING_WINDOW_MS = 120_000;
 
-    /** True while you're digging Diana burrows in the Hub (a burrow line in the last 2 minutes). */
-    public boolean diggingInHub() { return lastDigMs != 0 && System.currentTimeMillis() - lastDigMs <= DIGGING_WINDOW_MS; }
+    /** True while you're digging Diana burrows in the Hub (a burrow line in the last 2 minutes), and for a moment after leaving. */
+    public boolean diggingInHub() {
+        long now = System.currentTimeMillis();
+        return lastDigMs != 0 && now - lastDigMs <= DIGGING_WINDOW_MS && (leftMs == 0 || now - leftMs <= DianaTracker.LATE_SACK_MS);
+    }
+
+    /** The island you're on, "" while it isn't known. Going to another one ends Diana until you dig again. */
+    public void onIsland(String island) {
+        if (island.isEmpty()) return;
+        if (!lastIsland.isEmpty() && !island.equals(lastIsland)) {
+            long now = System.currentTimeMillis();
+            if (leftMs == 0) leftMs = now;
+            tracker.left(now);
+        }
+        lastIsland = island;
+    }
 
     private <S extends Setting<?>> S inLayout(S setting) {
         setting.setGroup(panelLayout);
@@ -155,7 +170,7 @@ public class DianaTrackerFeature extends Feature {
         if (e == null) return;
         // Burrow lines only happen while digging in the Hub. Remembered even with the tracker off,
         // so other features (Mining Profit) can tell you're doing Diana.
-        if (e.kind() != DianaChat.Kind.DROP) lastDigMs = System.currentTimeMillis();
+        if (e.kind() != DianaChat.Kind.DROP) { lastDigMs = System.currentTimeMillis(); leftMs = 0; }
         if (!isEnabled()) return;
         if (debug.get()) LOGGER.info("[diana chat] '{}' -> {}", plain, e);
         long now = System.currentTimeMillis();

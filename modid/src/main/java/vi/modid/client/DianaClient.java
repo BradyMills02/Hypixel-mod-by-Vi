@@ -6,8 +6,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,14 +34,16 @@ public final class DianaClient {
             feature.onChat(plain); // runs even when disabled, to track "digging in the Hub" for other features
             if (!feature.isEnabled()) return;
             if (plain.trim().startsWith("[Sacks]")) {
-                String hover = findHoverText(message);
+                String hover = vi.modid.skyblock.Text.allHoverText(message); // "Added items" and "Removed items" are two hovers
                 if (hover != null) for (SackParser.Entry e : SackParser.parseChanges(hover)) feature.onSackItem(e.name(), e.amount());
             }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             feature.tick();
-            if (feature.isEnabled() && mc.player != null && ++ticks % 5 == 0) readHelmet(mc);
+            if (mc.player == null || ++ticks % 5 != 0) return;
+            feature.onIsland(FishingClient.island()); // also with the tracker off: Mining Profit asks if you're digging
+            if (feature.isEnabled()) readHelmet(mc);
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
@@ -81,14 +81,5 @@ public final class DianaClient {
     /** The last Crown of Avarice you wore, for the crown panel's icon (a plain gold helmet before that). */
     private static ItemStack crownIcon() {
         return lastCrown != null ? lastCrown : new ItemStack(Items.GOLDEN_HELMET);
-    }
-
-    private static String findHoverText(Component c) {
-        if (c.getStyle().getHoverEvent() instanceof HoverEvent.ShowText st) return st.value().getString();
-        for (Component sibling : c.getSiblings()) {
-            String r = findHoverText(sibling);
-            if (r != null) return r;
-        }
-        return null;
     }
 }

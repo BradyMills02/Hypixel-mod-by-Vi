@@ -52,7 +52,7 @@ public final class HookTimerClient {
     private static void tick(Minecraft mc) {
         if (feature == null || !feature.isEnabled() || mc.player == null || mc.level == null) { reset(); return; }
         FishingHook hook = mc.player.fishing;
-        if (hook == null) { reset(); return; }
+        if (hook == null || !FishingClient.isRod(mc.player.getMainHandItem())) { reset(); return; }
 
         long now = System.currentTimeMillis();
         if (hook.getId() != lastHookId) {

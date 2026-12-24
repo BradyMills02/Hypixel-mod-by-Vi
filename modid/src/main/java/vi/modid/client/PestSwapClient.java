@@ -31,6 +31,7 @@ import static vi.modid.hud.Panel.*;
  *    Infested Plots: 5, 6
  *    Cooldown: 1m 30s   (or READY, or MAX PESTS)
  * If the widget is hidden it falls back to timing from the last "Pests have spawned" chat line.
+ * The tab list can lag behind chat and can miss a line for a moment, so neither one alone ends a phase.
  */
 public final class PestSwapClient {
     private enum Phase { FARM, CHANCE, KILL }
@@ -40,16 +41,21 @@ public final class PestSwapClient {
     private static final Pattern PART = Pattern.compile("(\\d+)\\s*([hms])");
     private static final Pattern CLOCK = Pattern.compile("^(\\d+):(\\d{2})$");
     private static final long UNKNOWN = Long.MIN_VALUE;
+    private static final long TAB_SLOW_MS = 10_000; // by now the tab list has caught up with chat
 
     private static PestSwapFeature feature;
     private static Phase phase = Phase.FARM;
     private static int ticks;
     private static int alive = -1;            // -1 = tab list doesn't show it
+    private static boolean morePests;         // the number alive went up in the last look
+    private static long aliveAt, cooldownAt;  // when the tab list last showed each of them
     private static long cooldownMs = UNKNOWN; // ms left; 0 = ready; -1 = max pests
     private static long cooldownReadAt;
     private static long lastParsed = UNKNOWN;
-    private static long lastSpawnAt;          // from chat, for the fallback timer
-    private static long killStartedAt;
+    private static long lastSpawnAt;          // also for the fallback timer
+    private static String spawned = "Pests";  // "3 pests in Plot 5", from the last spawn line
+    private static boolean oldCount, oldCooldown; // the tab list may still show the numbers from before the last spawn
+    private static boolean cooldownRan;       // the cooldown was seen running since the last spawn
     private static String lastLog = "";
     private static ItemStack icon;
 
@@ -62,16 +68,23 @@ public final class PestSwapClient {
             if (overlay || !feature.isEnabled()) return;
             String s = Text.strip(message.getString());
             if (s.contains(":") || !s.toLowerCase(Locale.ROOT).contains("pest")) return;
-            if (PestAlertClient.SPAWN.matcher(s).matches()) onSpawn();
+            Matcher m = PestAlertClient.SPAWN.matcher(s);
+            if (m.matches()) onSpawn(PestAlertClient.what(m), System.currentTimeMillis());
         });
         HudManager.register(new HudWidget("Pest Loadout Swap", f.x, f.y, f.scale,
                 () -> f.isEnabled() && f.hud.get() && SkyBlockLocation.is("Garden"), PestSwapClient::panel)
                 .where(HudWidget.Where.GARDEN).when(HudWidget.When.ALWAYS));
     }
 
-    private static void onSpawn() {
-        lastSpawnAt = System.currentTimeMillis();
-        if (feature.debug.get()) SkyHubClient.LOGGER.info("[pest swap] spawn line seen");
+    /** True if the next spawn line pops up a swap alert. That one names the plot too, so Pest Alert leaves it to this. */
+    static boolean willPopUp() { return feature != null && feature.isEnabled() && feature.screen.get() && phase != Phase.KILL; }
+
+    private static void onSpawn(String what, long now) {
+        lastSpawnAt = now;
+        spawned = what;
+        oldCount = oldCooldown = true;
+        cooldownRan = false;
+        if (feature.debug.get()) SkyHubClient.LOGGER.info("[pest swap] spawned: {}", what);
         enter(Phase.KILL);
     }
 
@@ -79,20 +92,28 @@ public final class PestSwapClient {
         if (feature == null || !feature.isEnabled() || mc.player == null) return;
         if (++ticks % 10 != 0) return;
         if (!SkyBlockLocation.is("Garden")) { phase = Phase.FARM; return; }
-        readTab(mc);
         long now = System.currentTimeMillis();
+        readTab(TabList.lines(mc), now);
+        step(now);
+    }
 
-        if (phase == Phase.KILL) {
-            boolean dead = alive == 0 || (alive < 0 && now - killStartedAt > feature.fallbackKill.get() * 1000);
-            if (dead && now - killStartedAt > 2000) enter(nearlyReady(now) ? Phase.CHANCE : Phase.FARM);
-            return;
+    private static void step(long now) {
+        boolean soon = nearlyReady(now), caughtUp = now - lastSpawnAt > TAB_SLOW_MS;
+        if (alive > 0 || caughtUp) oldCount = false;
+        if (!soon || caughtUp) oldCooldown = false;
+        soon &= !oldCooldown;
+        if (!soon && cooldownLeft(now) > 0) cooldownRan = true;
+
+        switch (phase) {
+            case FARM -> { if (soon) enter(Phase.CHANCE); }
+            case CHANCE -> { if (morePests) onSpawn("Pests", now); } // showed up without a chat line we recognised
+            case KILL -> {
+                boolean dead = alive == 0 && !oldCount || alive < 0 && now - lastSpawnAt > feature.fallbackKill.get() * 1000;
+                // with pests still alive too: the next ones spawn anyway (but not in the middle of clearing MAX PESTS)
+                if (soon && (dead || cooldownRan)) enter(Phase.CHANCE);
+                else if (dead) enter(Phase.FARM);
+            }
         }
-        if (alive > 0) {
-            // Pests showed up without a chat line we recognised (or you joined with pests alive).
-            if (phase == Phase.CHANCE) enter(Phase.KILL);
-            return;
-        }
-        if (phase == Phase.FARM && nearlyReady(now)) enter(Phase.CHANCE);
     }
 
     private static boolean nearlyReady(long now) {
@@ -107,8 +128,8 @@ public final class PestSwapClient {
         return Math.max(0, (long) (feature.fallbackCooldown.get() * 1000) - (now - lastSpawnAt));
     }
 
-    private static void readTab(Minecraft mc) {
-        List<String> sec = TabList.section(TabList.lines(mc), "Pests", 8);
+    private static void readTab(List<String> tab, long now) {
+        List<String> sec = TabList.section(tab, "Pests", 8);
         if (feature.debug.get()) {
             String s = sec.toString();
             if (!s.equals(lastLog)) { lastLog = s; SkyHubClient.LOGGER.info("[pest swap] tab {}", s); }
@@ -121,13 +142,18 @@ public final class PestSwapClient {
             m = COOLDOWN.matcher(line);
             if (m.matches()) cd = parseCooldown(m.group(1).trim());
         }
-        alive = a;
+        // a line that is missing for a moment keeps its last number
+        morePests = alive >= 0 && a > alive;
+        if (a >= 0) aliveAt = now;
+        if (a >= 0 || now - aliveAt > TAB_SLOW_MS) alive = a;
+        if (cd != UNKNOWN) cooldownAt = now;
+        else if (now - cooldownAt <= TAB_SLOW_MS) return;
         // Restart the local countdown only when the tab text changes, so it ticks smoothly between tab updates
         // (and doesn't jump around if Hypixel only shows whole minutes).
         if (cd != lastParsed) {
             lastParsed = cd;
             cooldownMs = cd;
-            cooldownReadAt = System.currentTimeMillis();
+            cooldownReadAt = now;
         }
     }
 
@@ -151,7 +177,6 @@ public final class PestSwapClient {
     private static void enter(Phase p) {
         if (phase == p) return;
         phase = p;
-        if (p == Phase.KILL) killStartedAt = System.currentTimeMillis();
         if (feature.debug.get()) SkyHubClient.LOGGER.info("[pest swap] phase -> {} (alive={}, cd={})", p, alive, cooldownMs);
         String msg = swapText(p);
         if (feature.screen.get()) Alerts.show(msg, color(p), false);
@@ -162,7 +187,7 @@ public final class PestSwapClient {
         boolean eq = feature.equipment.get();
         return switch (p) {
             case CHANCE -> "Swap to " + feature.chancePet.get() + (eq ? " + Pesthunter" : "") + "!";
-            case KILL -> "Pests! Swap to " + feature.killPet.get() + (eq ? " + Blossom" : "") + "!";
+            case KILL -> spawned + "! Swap to " + feature.killPet.get() + (eq ? " + Blossom" : "") + "!";
             case FARM -> "Swap back to " + feature.farmPet.get() + "!";
         };
     }

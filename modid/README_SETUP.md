@@ -89,9 +89,9 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
 What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
-- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
+- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows or drops, and when you leave the Hub.
 - **Burrows** dug, and burrows/hour.
-- **Crown coins**: coins eaten by your Crown of Avarice, read from the crown's own counter
+- **Crown coins**: coins eaten by your Crown of Avarice while you're digging, read from the crown's own counter
   (`collected_coins` on the item). Each crown is tracked by its item UUID, so swapping crowns mid-session
   never counts as a fake jump; "[2 crowns]" shows when you used more than one. The "Crown" line shows the
   crown you're wearing, its total out of 1B, and how long until it maxes at your session rate.

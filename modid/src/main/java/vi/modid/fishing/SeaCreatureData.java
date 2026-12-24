@@ -96,10 +96,10 @@ public final class SeaCreatureData {
     /** The sea creature whose catch message this chat line is, or null. */
     public static SeaCreature match(String plainLine) {
         String line = plainLine.trim();
-        if (line.isEmpty() || line.contains(": ")) return null; // player chat / NPC dialogue
-        for (SeaCreature sc : all) {
-            if (line.equals(sc.message()) || line.endsWith(sc.message())) return sc;
-        }
+        if (line.isEmpty()) return null;
+        for (SeaCreature sc : all) if (line.equals(sc.message())) return sc; // first: Ragnarok's own line has a ": " in it
+        if (line.contains(": ")) return null; // player chat / NPC dialogue
+        for (SeaCreature sc : all) if (line.endsWith(sc.message())) return sc;
         return null;
     }
 
