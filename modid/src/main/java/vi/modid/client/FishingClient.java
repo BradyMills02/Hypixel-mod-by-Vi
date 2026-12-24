@@ -31,7 +31,7 @@ public final class FishingClient {
 
     private static FishingFeature feature;
     private static int ticks, lastHookId = -1, hookTicks;
-    private static boolean lava;
+    private static boolean lava, rodHook;
     private static long lastCast, lastTrophyFish, lastTrophyFrog, lastRodHeld;
     private static Map<String, Long> lastBait;
     private static final Map<String, Long> lastBaitUse = new HashMap<>();
@@ -83,21 +83,24 @@ public final class FishingClient {
         long now = System.currentTimeMillis();
         ticks++;
 
-        ItemStack held = mc.player.getMainHandItem();
-        if (Text.itemTypeIs(held, "FISHING ROD", "FISHING WEAPON") || held.getItem() == net.minecraft.world.item.Items.FISHING_ROD) lastRodHeld = now;
+        boolean rod = isRod(mc.player.getMainHandItem());
+        if (rod) lastRodHeld = now;
 
-        // casts: every new bobber entity is a cast
+        // casts: every new bobber entity is a cast, if a real rod threw it
         FishingHook hook = mc.player.fishing;
         if (hook != null) {
             if (hook.getId() != lastHookId) {
                 lastHookId = hook.getId();
                 hookTicks = 0;
-                lastCast = now;
-                updateBucket();
-                feature.tracker().onCast(now);
+                rodHook = rod;
+                if (rod) {
+                    lastCast = now;
+                    updateBucket();
+                    feature.tracker().onCast(now);
+                }
             }
             // once the bobber has settled, see whether it's in lava or water
-            if (++hookTicks >= 10) {
+            if (rodHook && ++hookTicks >= 10) {
                 if (hook.isInLava()) lava = true;
                 else if (hook.isInWater()) lava = false;
             }
@@ -114,6 +117,12 @@ public final class FishingClient {
             readBait(mc, now);
         }
     }
+
+    /**
+     * A real fishing rod: SkyBlock ends its lore with "... FISHING ROD". A Grappling Hook (which throws a bobber too) and
+     * the whips are also Minecraft fishing rods, but their last line says something else.
+     */
+    static boolean isRod(ItemStack s) { return Text.itemTypeIs(s, "FISHING ROD", "FISHING WEAPON"); }
 
     private static void updateBucket() {
         long now = System.currentTimeMillis();

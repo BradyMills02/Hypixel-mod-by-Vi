@@ -51,7 +51,7 @@ public final class BaitWarningClient {
 
     private static void tick(Minecraft mc) {
         if (feature == null || !feature.isEnabled() || mc.player == null) { total = -1; return; }
-        if (mc.player.fishing != null) lastHook = System.currentTimeMillis();
+        if (mc.player.fishing != null && FishingClient.isRod(mc.player.getMainHandItem())) lastHook = System.currentTimeMillis();
         if (++ticks % 20 != 0 || !fishing() || mc.gui.screen() != null) return;
 
         byName.clear();

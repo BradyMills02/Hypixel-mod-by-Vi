@@ -80,11 +80,8 @@ public final class ForagingClient {
         }
     }
 
-    static boolean isAxe(ItemStack s) {
-        if (s.isEmpty()) return false;
-        if (Text.itemTypeIs(s, "AXE")) return true;
-        return s.is(net.minecraft.tags.ItemTags.AXES);
-    }
+    /** A foraging axe: SkyBlock ends its lore with "... AXE". Farming tools and swords that look like an axe do not. */
+    static boolean isAxe(ItemStack s) { return Text.itemTypeIs(s, "AXE"); }
 
     // ------------------------------------------------------------------ HUD
 
