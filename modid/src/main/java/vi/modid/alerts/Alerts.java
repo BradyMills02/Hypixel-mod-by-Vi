@@ -8,31 +8,42 @@ import net.minecraft.sounds.SoundEvents;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
  * Big text in the middle of the screen for a few seconds, plus an optional ding. Shared by every feature that
- * wants to grab your attention. Display and sound only.
+ * wants to grab your attention. Alerts that come close together are listed under each other. Display and sound only.
  */
 public final class Alerts {
+    private static final int MAX_LINES = 4, LINE_H = 12;
+
+    private record Line(String text, int color, long until) {}
+
     private static AlertsFeature feature;
-    private static String text = "";
-    private static int color = 0xFFFFFFFF;
-    private static long until;
+    private static final List<Line> LINES = new CopyOnWriteArrayList<>(); // oldest first
 
     private Alerts() {}
 
     public static void register(AlertsFeature f) {
         feature = f;
         HudManager.register(new HudWidget("On-Screen Alerts", f.x, f.y, f.scale,
-                () -> System.currentTimeMillis() < until, Alerts::content)
+                Alerts::showing, Alerts::content).alert()
                 .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
     }
 
-    /** Shows the alert now (replacing any alert still on screen). */
-    public static void show(String message, int argb, boolean sound) {
-        text = message;
-        color = argb;
-        until = System.currentTimeMillis() + (long) ((feature == null ? 3 : feature.seconds.get()) * 1000);
+    /** Shows the alert now, under any alert still on screen. The same text again only restarts its time. */
+    public static synchronized void show(String message, int argb, boolean sound) {
+        LINES.removeIf(l -> l.text().equals(message));
+        if (LINES.size() >= MAX_LINES) LINES.remove(0);
+        LINES.add(new Line(message, argb, System.currentTimeMillis() + (long) ((feature == null ? 3 : feature.seconds.get()) * 1000)));
         if (sound) ding(1.0f);
+    }
+
+    private static synchronized boolean showing() {
+        long now = System.currentTimeMillis();
+        LINES.removeIf(l -> now >= l.until());
+        return !LINES.isEmpty();
     }
 
     /** A short UI sound at the shared alert volume. pitch ~0.5-2. */
@@ -47,16 +58,18 @@ public final class Alerts {
 
     private static HudWidget.Content content(boolean preview) {
         Font font = Minecraft.getInstance().font;
-        String s = preview ? "Thunder!" : text;
-        int c = preview ? 0xFFFF5555 : color;
-        if (s.isEmpty()) return null;
-        int w = font.width(s) + 6, h = 12;
+        List<Line> lines = preview ? List.of(new Line("Thunder!", 0xFFFF5555, 0)) : List.copyOf(LINES);
+        if (lines.isEmpty()) return null;
+        int w = 6 + lines.stream().mapToInt(l -> font.width(l.text())).max().orElse(0), h = lines.size() * LINE_H;
         return new HudWidget.Content() {
             public int width() { return w; }
             public int height() { return h; }
             public void draw(GuiGraphicsExtractor g) {
-                g.fill(0, 0, w, h, 0x00000000);
-                g.text(font, s, 3, 2, c);
+                int y = 2;
+                for (Line l : lines) {
+                    g.text(font, l.text(), (w - font.width(l.text())) / 2, y, l.color());
+                    y += LINE_H;
+                }
             }
         };
     }
