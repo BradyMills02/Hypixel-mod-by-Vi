@@ -145,19 +145,33 @@ public final class PeriodTracker {
 		}
 	}
 
+	/** Something new arrived that is counted in another file of the same tracker: keeps this clock in step. */
+	public synchronized void touch(long idleAfterMs) {
+		long now = System.currentTimeMillis();
+		checkDailyRollover(now);
+		for (Period p : data.all()) {
+			clock(p, now, idleAfterMs);
+		}
+		dirty = true;
+	}
+
+	private static void clock(Period p, long now, long idleAfterMs) {
+		if (p.lastActivityMillis > 0 && idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
+			p.pausedAccumulatedMillis += now - p.lastActivityMillis;
+		}
+		if (p.lastActivityMillis == 0) {
+			// the clock starts at the first item, not at launch or reset
+			p.periodStartMillis = now;
+			p.pausedAccumulatedMillis = 0;
+		}
+		p.lastActivityMillis = now;
+	}
+
 	public synchronized void addDelta(String name, double amount, long idleAfterMs) {
 		long now = System.currentTimeMillis();
 		checkDailyRollover(now);
 		for (Period p : data.all()) {
-			if (p.lastActivityMillis > 0 && idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
-				p.pausedAccumulatedMillis += now - p.lastActivityMillis;
-			}
-			if (p.lastActivityMillis == 0) {
-				// the clock starts at the first item, not at launch or reset
-				p.periodStartMillis = now;
-				p.pausedAccumulatedMillis = 0;
-			}
-			p.lastActivityMillis = now;
+			clock(p, now, idleAfterMs);
 			ItemCount ic = p.items.computeIfAbsent(name, k -> new ItemCount());
 			ic.count = Math.max(0, ic.count + amount);
 			ic.lastUpdatedAtMillis = now;

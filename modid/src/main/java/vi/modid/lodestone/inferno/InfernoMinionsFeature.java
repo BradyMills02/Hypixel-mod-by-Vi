@@ -19,6 +19,9 @@ import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.lodestone.PeriodTracker;
 import vi.modid.mining.BazaarPrices;
+import vi.modid.tracker.ResetArm;
+import vi.modid.tracker.TrackerUi;
+import vi.modid.tracker.Views;
 
 /**
  * Inferno Minion profit tracker, ported from Lodestone Profit Tracker: 8 fixed minion
@@ -63,9 +66,10 @@ public class InfernoMinionsFeature extends Feature {
 
 	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
 	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
-	public final Setting.Choice mode = add(new Setting.Choice("mode", "Confirmed Profit Mode",
-			List.of("Session", "Daily", "Total"), "Daily"));
-	public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
+	public final Setting.Choice view = add(TrackerUi.view("mode", Views.DAILY));
+	public final ResetArm resetArm = new ResetArm();
+	/** Minions work while you are away, so this one starts at never. */
+	public final Setting.Slider idle = add(new Setting.Slider("afk_after", "Pause When Idle (min)", 0, 0, 30, 1));
 	public final Setting.Bool onlyPrivateIsland = add(new Setting.Bool("only_private_island", "Only Track On Private Island", true));
 	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));
 	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 60, 0, 100, 1));
@@ -263,7 +267,7 @@ public class InfernoMinionsFeature extends Feature {
 	}
 
 	public PeriodTracker.Mode mode() {
-		return switch (mode.get()) {
+		return switch (view.get()) {
 			case "Session" -> PeriodTracker.Mode.SESSION;
 			case "Total" -> PeriodTracker.Mode.TOTAL;
 			default -> PeriodTracker.Mode.DAILY;
@@ -271,7 +275,12 @@ public class InfernoMinionsFeature extends Feature {
 	}
 
 	public long pauseMs() {
-		return (long) (pauseAfter.get() * 60_000);
+		return TrackerUi.ms(idle);
+	}
+
+	public void resetSession() {
+		confirmed.reset(PeriodTracker.Mode.SESSION);
+		fuelLog.reset(PeriodTracker.Mode.SESSION, System.currentTimeMillis());
 	}
 
 	public void resetCurrent() {
