@@ -36,13 +36,17 @@ public final class GlaciteTunnelsClient {
 	private static final long GEM_RATIO = 80;
 	private static final String KEY_COST_PSEUDO_ITEM = "__glacite_key_cost";
 
-	private static final Pattern CORPSE_TITLE = Pattern.compile("(LAPIS|TUNGSTEN|UMBER) CORPSE LOOT!");
+	private static final Pattern CORPSE_TITLE = Pattern.compile("(LAPIS|TUNGSTEN|UMBER|VANGUARD) CORPSE LOOT!");
+	private static final String KEY_SAVED = "LUCKY! Your Resourceful perk saved your key from being consumed!";
 	private static final Pattern BONUS_DROP = Pattern.compile("\\+\\d+ bonus drop!");
 	private static final Pattern ITEM_LINE = Pattern.compile("(.+?)(?:\\s+x([\\d,]+))?");
 
 	private static GlaciteTunnelsFeature feature;
 	private static final SackLedger LEDGER = new SackLedger(true);
 	private static String currentCorpseType;
+	private static boolean keySaved;
+	private static double lastKeyCost;
+	private static long lastKeyAt;
 
 	private record Row(String left, String right, int leftColor, int rightColor) {
 	}
@@ -59,6 +63,7 @@ public final class GlaciteTunnelsClient {
 			}
 			if (!feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
 				currentCorpseType = null;
+				keySaved = false;
 				return;
 			}
 
@@ -135,6 +140,15 @@ public final class GlaciteTunnelsClient {
 	}
 
 	private static void onCorpseLine(String trimmed, String rawLine) {
+		if (trimmed.equals(KEY_SAVED)) { // may come before or just after the loot
+			if (System.currentTimeMillis() - lastKeyAt < 5_000) {
+				feature.corpse.addDelta(KEY_COST_PSEUDO_ITEM, -lastKeyCost, feature.pauseMs());
+				lastKeyAt = 0;
+			} else {
+				keySaved = true;
+			}
+			return;
+		}
 		Matcher titleMatch = CORPSE_TITLE.matcher(trimmed);
 		if (titleMatch.matches()) {
 			currentCorpseType = titleMatch.group(1);
@@ -144,15 +158,22 @@ public final class GlaciteTunnelsClient {
 			return;
 		}
 		if (isClosingBar(trimmed)) {
-			if (!"LAPIS".equals(currentCorpseType)) {
-				String keyName = "UMBER".equals(currentCorpseType) ? "Umber Key" : "Tungsten Key";
-				String keyId = GlaciteItems.bazaarId(keyName);
-				double keyCost = keyId != null ? feature.prices.buyOrder(keyId) : 0;
+			String keyName = switch (currentCorpseType) {
+				case "UMBER" -> "Umber Key";
+				case "TUNGSTEN" -> "Tungsten Key";
+				case "VANGUARD" -> "Skeleton Key";
+				default -> null; // Lapis corpses need no key
+			};
+			if (keyName != null && !keySaved) {
+				double keyCost = feature.prices.buyOrder(GlaciteItems.bazaarId(keyName));
 				if (keyCost > 0) {
 					feature.corpse.addDelta(KEY_COST_PSEUDO_ITEM, keyCost, feature.pauseMs());
+					lastKeyCost = keyCost;
+					lastKeyAt = System.currentTimeMillis();
 				}
 			}
 			currentCorpseType = null;
+			keySaved = false;
 			return;
 		}
 		if (trimmed.isEmpty() || trimmed.equals("REWARDS") || BONUS_DROP.matcher(trimmed).matches()) {
