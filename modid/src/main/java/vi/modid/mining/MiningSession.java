@@ -22,6 +22,7 @@ public final class MiningSession {
     private final Map<String, Long> rawByChain = new LinkedHashMap<>();
     private final Map<String, ItemDatabase.Chain> chains = new LinkedHashMap<>();
     private long activeMs, lastGain, lastTick;
+    private long sinceGain; // time since the last gain: joins activeMs at the next one, dropped if it ends in a pause
     private boolean started, away;
 
     public MiningSession(ItemDatabase db) { this.db = db; }
@@ -36,17 +37,23 @@ public final class MiningSession {
         }
         if (!started) { started = true; lastTick = now; }
         lastGain = now;
+        activeMs += sinceGain;
+        sinceGain = 0;
         chains.putIfAbsent(m.chain().key, m.chain());
         rawByChain.merge(m.chain().key, amount * m.tier().amount(), Long::sum);
     }
 
-    /** pauseAfterMs = 0 means never pause for being idle. The clock never runs away from the mining islands. */
+    /**
+     * pauseAfterMs = 0 means never pause for being idle. When it does pause, the idle minutes before it don't count,
+     * like in the Glacite tracker. The clock never runs away from the mining islands.
+     */
     public synchronized void tick(long now, long pauseAfterMs, boolean onMiningIsland) {
         away = !onMiningIsland;
         if (!started) return;
         long dt = Math.min(now - lastTick, 5_000);
         lastTick = now;
-        if (!away && !isIdle(now, pauseAfterMs)) activeMs += dt;
+        if (isIdle(now, pauseAfterMs)) sinceGain = 0;
+        else if (!away) sinceGain += dt;
     }
 
     private boolean isIdle(long now, long pauseAfterMs) {
@@ -56,7 +63,7 @@ public final class MiningSession {
     public synchronized void reset() {
         rawByChain.clear();
         chains.clear();
-        activeMs = lastGain = lastTick = 0;
+        activeMs = sinceGain = lastGain = lastTick = 0;
         started = false;
     }
 
@@ -80,7 +87,9 @@ public final class MiningSession {
             }
         }
         lines.sort(Comparator.comparingDouble(Line::value).reversed());
-        double perHour = activeMs >= 5_000 ? total / (activeMs / 3_600_000.0) : 0;
-        return new Snapshot(lines, total, perHour, activeMs, started && (away || isIdle(now, pauseAfterMs)), started);
+        boolean idle = isIdle(now, pauseAfterMs);
+        long active = activeMs + (idle ? 0 : sinceGain);
+        double perHour = active >= 5_000 ? total / (active / 3_600_000.0) : 0;
+        return new Snapshot(lines, total, perHour, active, started && (away || idle), started);
     }
 }
