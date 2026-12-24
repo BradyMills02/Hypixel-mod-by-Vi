@@ -58,6 +58,7 @@ public final class RareDropAnimationClient {
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay) return;
             String plain = Text.strip(message.getString());
+            if (RareDropChat.isPlayerChat(plain)) return;
             // keep the tree-gift reader in step even when the feature is off
             List<ForagingChat.Event> gift = GIFT_CHAT.feed(plain, null, System.currentTimeMillis());
             if (!feature.isEnabled()) return;
