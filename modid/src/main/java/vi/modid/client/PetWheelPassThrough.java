@@ -21,12 +21,13 @@ import vi.modid.skyblock.Text;
  * is on another page. It never clicks on its own, never waits and clicks again, and never queues a click.
  */
 public final class PetWheelPassThrough {
-    private static final long WAIT_FOR_MENU_MS = 5_000, PAGE_TURN_MS = 3_000, SETTLE_MS = 250;
+    private static final long WAIT_FOR_MENU_MS = 5_000, PAGE_TURN_MS = 3_000, SETTLE_MS = 250, AFTER_PICK_MS = 1_500;
 
     private static KeyMapping key;
     private static PetWheelScreen view; // the wheel while it is over the menu, else null
     private static Screen menuScreen;
     private static long armedUntil, ignoreUntil;
+    private static long pickedUntil; // after the pet click: the menu stays hidden while the server closes it
     private static int ticksGone; // since the menu under the wheel was last the open screen
 
     private PetWheelPassThrough() {}
@@ -34,7 +35,7 @@ public final class PetWheelPassThrough {
     /** The wheel key: one command for one press, the wheel then sits over the menu that opens. */
     static void open(KeyMapping openKey) {
         var player = Minecraft.getInstance().player;
-        if (player == null) return;
+        if (player == null || view != null && System.currentTimeMillis() < armedUntil) return;
         key = openKey;
         view = PetWheelScreen.over(openKey, new PetWheelScreen.Host() {
             @Override
@@ -60,12 +61,15 @@ public final class PetWheelPassThrough {
         view = null;
         menuScreen = null;
         armedUntil = 0;
+        pickedUntil = 0;
     }
 
     /** Once the menu under the wheel has closed, the next Pets menu is left alone. */
     static void tick(Minecraft mc) {
         if (view == null) return;
-        if (armedUntil > 0) {
+        if (pickedUntil > 0 && System.currentTimeMillis() > pickedUntil) {
+            dismiss(); // the server left the menu open, so show it
+        } else if (armedUntil > 0) {
             if (System.currentTimeMillis() > armedUntil) dismiss(); // no menu ever opened
         } else if (mc.gui.screen() == menuScreen) {
             ticksGone = 0;
@@ -91,13 +95,15 @@ public final class PetWheelPassThrough {
             if (!hides(s)) return;
             view.width = s.width;
             view.height = s.height;
+            if (pickedUntil > 0) return; // picked: nothing to draw while the menu closes
             g.nextStratum();
             view.extractBackground(g, mx, my, delta);
             view.extractRenderState(g, mx, my, delta);
         });
         ScreenMouseEvents.allowMouseClick(menu).register((s, event) -> {
             if (!hides(s)) return true;
-            view.mouseClicked(event, false);
+            // a quick second click must not reach the hidden menu
+            if (pickedUntil == 0) view.mouseClicked(event, false);
             return false;
         });
         // nothing else may reach the hidden menu
@@ -144,7 +150,7 @@ public final class PetWheelPassThrough {
                 return;
             }
             send(menu, found);
-            dismiss();
+            pickedUntil = System.currentTimeMillis() + AFTER_PICK_MS;
             return;
         }
         Slot arrow = pet.page > 0 && pet.page < page ? previous : next != null ? next : previous;

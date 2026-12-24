@@ -269,6 +269,11 @@ public class PetWheelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (key.matchesMouse(event) && host == null) {
+            onClose();
+            PetWheelClient.openMenu();
+            return true;
+        }
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         if (ui.click(event.x(), event.y())) return true;
         int slice = sliceAt(event.x(), event.y());
