@@ -112,8 +112,11 @@ public class FishingFeature extends Feature {
     public FishingTracker tracker() { return tracker; }
     public long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
 
-    /** True while you're fishing (cast or catch within the pause window). Other trackers use it to leave your loot alone. */
-    public boolean active() { return isEnabled() && tracker.fishingRecently(System.currentTimeMillis(), pauseMs()); }
+    /**
+     * True while you're fishing (cast or catch within the pause window, and for a moment after leaving that island).
+     * Other trackers use it to leave your loot alone.
+     */
+    public boolean active() { return isEnabled() && tracker.claimsLoot(System.currentTimeMillis(), pauseMs()); }
 
     public boolean showingTotal() { return "Total".equals(view.get()); }
     public void toggleView() { view.cycle(); vi.modid.core.ConfigManager.save(); }

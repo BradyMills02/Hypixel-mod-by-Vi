@@ -36,6 +36,8 @@ public final class FishingClient {
     private static Map<String, Long> lastBait;
     private static final Map<String, Long> lastBaitUse = new HashMap<>();
     private static boolean trophyArmor;
+    private static String lastIsland = "";                        // the last island we were sure about
+    private static String pileArea = "Unknown", autoType = "Water"; // where and what you last fished
 
     private FishingClient() {}
 
@@ -50,13 +52,14 @@ public final class FishingClient {
             long now = System.currentTimeMillis();
             if (feature.debug.get()) SkyHubClient.LOGGER.info("[fishing chat] '{}' -> {}", plain, e);
             if (e.kind() == FishingChat.Kind.TROPHY) { if (e.frog()) lastTrophyFrog = now; else lastTrophyFish = now; }
-            updateBucket(); // so a trophy switches the bucket before it's counted
+            feature.tracker().activity(now);
+            updateBucket(); // so a trophy or a new island switches the bucket before it's counted
             feature.tracker().onChat(e, now);
         });
 
         ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
-            feature.tracker().onItem(name, amount, System.currentTimeMillis(), feature.pauseMs());
+            feature.tracker().onItem(name, amount, source == ItemFeed.Source.SACK, System.currentTimeMillis(), feature.pauseMs());
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(FishingClient::tick);
@@ -95,6 +98,7 @@ public final class FishingClient {
                 rodHook = rod;
                 if (rod) {
                     lastCast = now;
+                    feature.tracker().activity(now);
                     updateBucket();
                     feature.tracker().onCast(now);
                 }
@@ -113,6 +117,7 @@ public final class FishingClient {
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                 if (TROPHY_ARMOR.matcher(Text.skyblockId(mc.player.getItemBySlot(slot))).matches()) { trophyArmor = true; break; }
             }
+            watchIsland(now);
             updateBucket();
             readBait(mc, now);
         }
@@ -124,11 +129,32 @@ public final class FishingClient {
      */
     static boolean isRod(ItemStack s) { return Text.itemTypeIs(s, "FISHING ROD", "FISHING WEAPON"); }
 
+    /** The island you're on: the tab list's name, else Hypixel's own location, "" while neither is known. */
+    static String island() {
+        if (!SkyBlockLocation.island().isEmpty()) return SkyBlockLocation.islandKey();
+        String map = vi.modid.lodestone.HypixelLocation.currentMap();
+        return map == null ? "" : map;
+    }
+
+    /** Going to another island ends the fishing. */
+    private static void watchIsland(long now) {
+        String here = island();
+        if (here.isEmpty()) return;
+        if (!lastIsland.isEmpty() && !here.equals(lastIsland)) feature.tracker().left(now);
+        lastIsland = here;
+    }
+
+    /** The pile follows where you fish, not where you are: warping to the Hub to sell keeps the pile you were filling. */
     private static void updateBucket() {
         long now = System.currentTimeMillis();
-        String type = feature.resolveType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
-                now - lastTrophyFish < TROPHY_MEMORY_MS, now - lastTrophyFrog < TROPHY_MEMORY_MS);
-        feature.tracker().setBucket(FishingTracker.key(SkyBlockLocation.islandKey(), type));
+        String type = feature.type.get();
+        boolean loading = SkyBlockLocation.island().isEmpty() && !pileArea.equals("Unknown"); // the tab list is empty just after a warp
+        if (!loading && !feature.tracker().hasLeft()) {
+            pileArea = SkyBlockLocation.islandKey();
+            autoType = feature.resolveType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
+                    now - lastTrophyFish < TROPHY_MEMORY_MS, now - lastTrophyFrog < TROPHY_MEMORY_MS);
+        }
+        feature.tracker().setBucket(FishingTracker.key(pileArea, FishingFeature.AUTO.equals(type) ? autoType : type));
     }
 
     /** "Auto: Water" / "Trophy Fish" for the panel's type button. */

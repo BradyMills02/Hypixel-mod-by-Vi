@@ -11,11 +11,14 @@ import java.util.function.Consumer;
 public final class FishingTracker {
     /** Double Hook only applies to the sea creature line that follows it within this time. */
     static final long DOUBLE_HOOK_MS = 3_000;
+    /** A [Sacks] line can come in this long after you got the items, so it still counts after you leave the island. */
+    static final long LATE_SACK_MS = 30_000;
 
     private Map<String, FishingStats> session = new LinkedHashMap<>();
     private final Map<String, FishingStats> total;
     private String bucket = "Unknown | Water";
     private long lastActivity, lastTick, doubleHookAt;
+    private long leftAt; // when you left the island you fished on, 0 = still there
     private boolean dirty;
 
     public FishingTracker(Map<String, FishingStats> saved) {
@@ -61,9 +64,13 @@ public final class FishingTracker {
         }
     }
 
-    /** An item gained (sack or inventory). Only counted while you're fishing. */
-    public synchronized void onItem(String name, long amount, long now, long windowMs) {
-        if (!fishingRecently(now, windowMs)) return;
+    /** You left the island you fished on: the fishing is over until the next cast or catch. */
+    public synchronized void left(long now) { if (lastActivity != 0 && leftAt == 0) leftAt = now; }
+    public synchronized boolean hasLeft() { return leftAt != 0; }
+
+    /** An item gained (sack or inventory). Only counted while you're fishing; after leaving, only late sack lines are. */
+    public synchronized void onItem(String name, long amount, boolean sack, long now, long windowMs) {
+        if (!claimsLoot(now, windowMs) || leftAt != 0 && !sack) return;
         each(now, s -> addItem(s.items, name, amount));
     }
 
@@ -82,8 +89,13 @@ public final class FishingTracker {
 
     // ------------------------------------------------------------------ state
 
-    public synchronized boolean isPaused(long now, long pauseAfterMs) { return lastActivity == 0 || now - lastActivity > pauseAfterMs; }
+    public synchronized boolean isPaused(long now, long pauseAfterMs) { return leftAt != 0 || !fishingRecently(now, pauseAfterMs); }
+    /** Cast or caught something in this time, wherever you are now. */
     public synchronized boolean fishingRecently(long now, long windowMs) { return lastActivity != 0 && now - lastActivity <= windowMs; }
+    /** True while sack lines are fishing loot. */
+    public synchronized boolean claimsLoot(long now, long windowMs) {
+        return fishingRecently(now, windowMs) && (leftAt == 0 || now - leftAt <= LATE_SACK_MS);
+    }
 
     public synchronized FishingStats session(String key) { return session.computeIfAbsent(key, k -> new FishingStats()); }
     public synchronized FishingStats total(String key) { return total.computeIfAbsent(key, k -> new FishingStats()); }
@@ -96,7 +108,8 @@ public final class FishingTracker {
 
     public synchronized boolean takeDirty() { boolean d = dirty; dirty = false; return d; }
 
-    private void activity(long now) { lastActivity = now; }
+    /** You're fishing right here, right now. */
+    public synchronized void activity(long now) { lastActivity = now; leftAt = 0; }
 
     private void each(long now, Consumer<FishingStats> f) {
         FishingStats a = session(bucket), b = total(bucket);
