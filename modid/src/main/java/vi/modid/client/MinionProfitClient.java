@@ -9,7 +9,6 @@ import net.minecraft.world.item.Items;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.Panel;
-import vi.modid.minions.MinionOutput;
 import vi.modid.minions.MinionProfitFeature;
 import vi.modid.minions.MinionStore;
 import vi.modid.minions.MinionStore.Minion;
@@ -32,7 +31,7 @@ import static vi.modid.hud.Panel.*;
  * Reads a minion's storage while its menu is open (called from {@link MinionClient}, which knows which minion it is).
  * Storage going UP between two looks = items the minion made. Storage going down (you collected, or a hopper sold
  * them) just moves the baseline, so it never counts as profit. Items only you can move are never counted.
- * Items a Super Compactor turned into something better are taken off again, see {@link MinionOutput}.
+ * Items a Super Compactor turned into something better are taken off again, see {@link vi.modid.minions.MinionOutput}.
  */
 public final class MinionProfitClient {
     /** Storage area of Hypixel's minion menu: rows 2-5, columns 4-8 (unconfirmed; the debug toggle logs it). */
@@ -101,18 +100,8 @@ public final class MinionProfitClient {
             if (log != null) log.append("\n  slot ").append(s.index).append(" '").append(Text.name(st)).append("' x").append(st.getCount());
         }
 
-        long now = System.currentTimeMillis();
         Minion m = MinionStore.getOrCreate(key, name, tier);
-        boolean changed = false;
-        if (m.lastStorage == null) {
-            m.profitSince = now;      // first look: just remember what's there
-            changed = true;
-        } else {
-            MinionOutput.between(m.lastStorage, cur).forEach((item, n) -> m.produced.merge(item, n, Long::sum));
-            if (!cur.equals(m.lastStorage)) changed = true;
-        }
-        m.lastStorage = cur;
-        m.storageReadAt = now;
+        boolean changed = m.look(cur, System.currentTimeMillis());
 
         if (log != null) {
             String s = log.toString();
@@ -122,6 +111,12 @@ public final class MinionProfitClient {
             }
         }
         return changed;
+    }
+
+    /** The menu of this minion was closed. Returns true if that needs writing to disk. */
+    static boolean closed(String key, long opened) {
+        Minion m = MinionStore.get(key);
+        return m != null && m.closed(opened);
     }
 
     /** A real item in storage, not a glass pane filler, a locked slot or a button. */

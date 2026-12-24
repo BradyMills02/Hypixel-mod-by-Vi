@@ -75,6 +75,12 @@ public final class MinionOutput {
         return out;
     }
 
+    /** True if items are gone that were not compacted. */
+    static boolean lost(Map<String, Integer> before, Map<String, Integer> now) {
+        for (String item : before.keySet()) if (change(item, before, now) < 0 && !compacted(item, before, now)) return true;
+        return false;
+    }
+
     private static long change(String item, Map<String, Integer> before, Map<String, Integer> now) {
         return now.getOrDefault(item, 0) - before.getOrDefault(item, 0);
     }

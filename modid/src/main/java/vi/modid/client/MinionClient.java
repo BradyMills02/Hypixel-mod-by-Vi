@@ -67,6 +67,7 @@ public final class MinionClient {
     private static boolean dirty;
     private static String lastLog = "";
     private static int ticks, openedAt;
+    private static long openedMs;
     private static String invFuelName = "";
     private static int invFuelCount = -1;
     private static final java.util.Set<String> unreadLogged = new java.util.HashSet<>();
@@ -121,11 +122,13 @@ public final class MinionClient {
                 openTitle = title;
                 openKey = findMinion(mc);
                 openedAt = ticks;
+                openedMs = System.currentTimeMillis();
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[minion fuel] opened '{}' -> minion at {}", title, openKey);
             }
-            // wait half a second so Hypixel has filled the menu in before we read it
-            if (openKey != null && ticks - openedAt >= 10 && ticks % 5 == 0 && menuLoaded(cs)) {
-                if (fuelOn) read(cs, m.group(1), m.group(2));
+            if (openKey != null && menuLoaded(cs)) {
+                // wait half a second so Hypixel has filled the menu in before we read the fuel
+                if (fuelOn && ticks - openedAt >= 10 && ticks % 5 == 0) read(cs, m.group(1), m.group(2));
+                // but watch the storage from the first moment, or a quick Collect All empties it unseen
                 if (profitOn && MinionProfitClient.read(cs, openKey, m.group(1), m.group(2))) dirty = true;
             }
         }
@@ -134,6 +137,7 @@ public final class MinionClient {
     }
 
     private static void closeMenu() {
+        if (openKey != null && MinionProfitClient.closed(openKey, openedMs)) dirty = true;
         if (dirty) MinionStore.save();
         dirty = false;
         openTitle = "";
