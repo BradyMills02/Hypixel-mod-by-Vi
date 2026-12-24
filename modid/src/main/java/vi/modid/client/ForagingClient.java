@@ -16,6 +16,7 @@ import vi.modid.skyblock.ItemFeed;
 import vi.modid.skyblock.ItemPricer;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
+import vi.modid.tracker.TrackerUi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,12 +53,12 @@ public final class ForagingClient {
             if (fish != null && fish.active() && fish.tracker().lastActivity() > feature.tracker().lastActivity()) return;
             long now = System.currentTimeMillis();
             if (amount > 0 && now - lastAxe < 60_000) feature.tracker().activity(now); // a gain while chopping keeps the clock going
-            feature.tracker().onItem(name, amount, now, feature.pauseMs());
+            feature.tracker().onItem(name, amount, now, feature.lootWindowMs());
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(ForagingClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.saveOnExit());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Foraging Tracker", f.hudX, f.hudY, f.hudScale,
                 () -> f.isEnabled() && f.showPanel.get() && visibleNow(), ForagingClient::content).interactive()
@@ -67,7 +68,7 @@ public final class ForagingClient {
     private static boolean visibleNow() {
         long now = System.currentTimeMillis();
         return !feature.tracker().island().isEmpty()
-                && (now - lastAxe < 60_000 || feature.tracker().recently(now, Math.max(feature.pauseMs(), 10 * 60_000)));
+                && (now - lastAxe < 60_000 || feature.tracker().recently(now, Math.max(feature.lootWindowMs(), 10 * 60_000)));
     }
 
     private static void tick(Minecraft mc) {
@@ -96,29 +97,29 @@ public final class ForagingClient {
         ForagingStats s = sum.stats();
         Panel p = new Panel("Foraging", LIME, icon);
         p.tag(sum.island(), null);
-        p.tag(feature.showingTotal() ? "Total" : "Session", feature::toggleView);
+        long now = System.currentTimeMillis();
+        long active = s.activeMs + feature.tracker().pendingMs(sum.island(), now);
 
         if (!s.started()) {
             if (preview) {
-                p.line("Enchanted Fig Log", 0xFF55FF55, "214", WHITE, "1.07M", ORANGE)
-                 .line("Stretching Sticks", 0xFF55FF55, "3", WHITE, "180K", ORANGE)
+                p.line("Enchanted Fig Log", 0xFF55FF55, "x214", AQUA, "1.07M", ORANGE)
+                 .line("Stretching Sticks", 0xFF55FF55, "x3", AQUA, "180K", ORANGE)
                  .divider()
                  .line("Tree Gifts", LABEL, "41", WHITE, "58/h", GRAY)
                  .line("Forest Whispers", LABEL, "8,200", AQUA, "11.6K/h", GRAY)
                  .line("Profit", LABEL, "1.25M", GREEN, "1.77M/h", GRAY)
-                 .line("Time", LABEL, "", WHITE, "42m 10s", WHITE);
-                return p.build();
+                 .line("Time", LABEL, "42m 10s", WHITE, "", GRAY);
+            } else {
+                p.note("Start chopping to track.", GRAY);
             }
-            p.note("Start chopping to track.", GRAY);
-            return p.build();
+            return footer(p).build();
         }
-        if (feature.tracker().isPaused(System.currentTimeMillis(), feature.pauseMs())) p.note("Paused", GRAY);
 
         int max = (int) Math.round(feature.maxLines.get());
         List<ForagingFeature.ItemLine> items = sum.items();
         for (int i = 0; i < items.size() && i < max; i++) {
             ForagingFeature.ItemLine l = items.get(i);
-            p.line(l.name(), Text.rarityColor(ItemPricer.tier(l.name())), Text.count(l.count()), WHITE,
+            p.line(l.name(), Text.rarityColor(ItemPricer.tier(l.name())), "x" + Text.count(l.count()), AQUA,
                     l.priced() ? Text.coins(l.value()) + (l.npc() ? " npc" : "") : "n/a", l.priced() ? ORANGE : RED);
         }
         if (items.size() > max && max > 0) p.line("+" + (items.size() - max) + " more", GRAY, "", GRAY, "", GRAY);
@@ -127,12 +128,12 @@ public final class ForagingClient {
 
         long gifts = s.treeTotal();
         if (gifts > 0) {
-            p.line("Tree Gifts", LABEL, Text.count(gifts), WHITE, Text.rate(gifts, s.activeMs, false), GRAY);
-            p.line("Whole Trees", LABEL, String.format(Locale.ROOT, "%.1f", s.wholeTreeTotal()), WHITE, Text.rate(s.wholeTreeTotal(), s.activeMs, false), GRAY);
+            p.line("Tree Gifts", LABEL, Text.count(gifts), WHITE, Text.rate(gifts, active, false), GRAY);
+            p.line("Whole Trees", LABEL, String.format(Locale.ROOT, "%.1f", s.wholeTreeTotal()), WHITE, Text.rate(s.wholeTreeTotal(), active, false), GRAY);
         }
         for (var e : s.whispers.entrySet())
-            p.line(e.getKey(), LABEL, Text.count(e.getValue()), AQUA, Text.rate(e.getValue(), s.activeMs, false), GRAY);
-        if (s.hotfXp > 0) p.line("HOTF XP", LABEL, Text.count(s.hotfXp), WHITE, Text.rate(s.hotfXp, s.activeMs, false), GRAY);
+            p.line(e.getKey(), LABEL, Text.count(e.getValue()), AQUA, Text.rate(e.getValue(), active, false), GRAY);
+        if (s.hotfXp > 0) p.line("HOTF XP", LABEL, Text.count(s.hotfXp), WHITE, Text.rate(s.hotfXp, active, false), GRAY);
         if (!s.bonus.isEmpty()) {
             List<Map.Entry<String, Long>> b = new ArrayList<>(s.bonus.entrySet());
             b.sort(Map.Entry.<String, Long>comparingByValue().reversed());
@@ -143,10 +144,14 @@ public final class ForagingClient {
         }
         if (!s.mobs.isEmpty()) {
             long n = s.mobs.values().stream().mapToLong(Long::longValue).sum();
-            p.line("Tree Mobs", LABEL, Text.count(n), RED, Text.rate(n, s.activeMs, false), GRAY);
+            p.line("Tree Mobs", LABEL, Text.count(n), RED, Text.rate(n, active, false), GRAY);
         }
-        p.line("Profit", LABEL, Text.coins(sum.profit()), GREEN, Text.rate(sum.profit(), s.activeMs, true), GRAY);
-        p.line("Time", LABEL, "", WHITE, Text.duration(s.activeMs), WHITE);
-        return p.build();
+        p.line("Profit", LABEL, Text.coins(sum.profit()), GREEN, Text.rate(sum.profit(), active, true), GRAY);
+        p.line("Time", LABEL, Text.duration(active), WHITE, feature.tracker().isPaused(now) ? "Paused" : "", GRAY);
+        return footer(p).build();
+    }
+
+    private static Panel footer(Panel p) {
+        return TrackerUi.footer(p, feature.view, feature.resetArm, feature::resetSession);
     }
 }

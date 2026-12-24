@@ -10,6 +10,10 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.skyblock.ItemPricer;
+import vi.modid.tracker.Periods;
+import vi.modid.tracker.ResetArm;
+import vi.modid.tracker.TrackerUi;
+import vi.modid.tracker.Views;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -24,7 +28,8 @@ import java.util.TreeMap;
 
 /**
  * Fishing Tracker: profit, sea creatures, bait, trophy fish / frogs and treasure, split by area and fishing type,
- * for this session and for all time. All-time numbers are saved to config/skyhub_fishing.json.
+ * for this session, today and all time. All-time numbers are saved to config/skyhub_fishing.json,
+ * Session and Daily to config/skyhub_fishing_periods.json.
  */
 public class FishingFeature extends Feature {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
@@ -33,13 +38,15 @@ public class FishingFeature extends Feature {
 
     public static final String AUTO = "Auto";
     public static final List<String> TYPES = List.of("Water", "Lava", "Treasure", "Trophy Fish", "Trophy Frogs");
-    public static final List<String> VIEWS = List.of("Session", "Total");
+    /** How long after a cast or catch loot still counts as fishing (other trackers leave it alone). */
+    private static final long LOOT_WINDOW_MS = 120_000;
 
     public final Setting.Bool showProfit = add(new Setting.Bool("show_profit", "Show Fishing Profit Panel", true));
     public final Setting.Bool showCreatures = add(new Setting.Bool("show_creatures", "Show Sea Creatures & Bait Panel", true));
-    public final Setting.Choice view = add(new Setting.Choice("view", "Panels Show (click the tag in your inventory)", VIEWS, "Session"));
+    public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
+    public final ResetArm resetArm = new ResetArm();
     public final Setting.Choice type = add(new Setting.Choice("type", "Fishing Type", withAuto(), AUTO));
-    public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 2, 1, 15, 1));
+    public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
@@ -62,7 +69,7 @@ public class FishingFeature extends Feature {
 
     private final ItemPricer pricer = new ItemPricer();
     private FishingTracker tracker = new FishingTracker(null);
-    private Path file;
+    private Path file, periodsFile;
     private long lastSave;
 
     public FishingFeature() {
@@ -93,33 +100,43 @@ public class FishingFeature extends Feature {
         if (loaded != null) saved.putAll(loaded);
         saved.values().removeIf(java.util.Objects::isNull);
         tracker = new FishingTracker(saved);
+        periodsFile = configDir.resolve("skyhub_fishing_periods.json");
+        tracker.load(SafeFiles.readJson(periodsFile, GSON, new TypeToken<Periods<Map<String, FishingStats>>>() {}.getType(), LOGGER));
     }
 
     public void save() {
         if (file == null) return;
-        try { SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll()))); }
-        catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
+        synchronized (tracker) {
+            try {
+                SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll())));
+                SafeFiles.write(periodsFile, GSON.toJson(tracker.periods()));
+            } catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
+        }
+    }
+
+    public void saveOnExit() {
+        tracker.flush();
+        save();
     }
 
     public void tick() {
         if (!isEnabled()) return;
         long now = System.currentTimeMillis();
         ItemPricer.tickShared();
-        tracker.tick(now, pauseMs());
+        tracker.tick(now, TrackerUi.ms(idle));
         if (now - lastSave > SAVE_EVERY_MS && tracker.takeDirty()) { lastSave = now; save(); }
     }
 
     public FishingTracker tracker() { return tracker; }
-    public long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
+    public long lootWindowMs() { return LOOT_WINDOW_MS; }
 
     /**
-     * True while you're fishing (cast or catch within the pause window, and for a moment after leaving that island).
+     * True while you're fishing (cast or catch in the last 2 minutes, and for a moment after leaving that island).
      * Other trackers use it to leave your loot alone.
      */
-    public boolean active() { return isEnabled() && tracker.claimsLoot(System.currentTimeMillis(), pauseMs()); }
+    public boolean active() { return isEnabled() && tracker.claimsLoot(System.currentTimeMillis(), lootWindowMs()); }
 
-    public boolean showingTotal() { return "Total".equals(view.get()); }
-    public void toggleView() { view.cycle(); vi.modid.core.ConfigManager.save(); }
+    public boolean showingTotal() { return Views.TOTAL.equals(view.get()); }
     public void cycleType() { type.cycle(); vi.modid.core.ConfigManager.save(); }
 
     /**
@@ -155,10 +172,11 @@ public class FishingFeature extends Feature {
         return new Summary(key, s, value, value + s.coins, lines);
     }
 
-    /** The pile the HUD panels show right now: the current area/type, session or all-time. */
+    /** The pile the HUD panels show right now: the current area/type, Session, Daily or Total. */
     public Summary current() {
         String key = tracker.bucket();
-        FishingStats s = showingTotal() ? tracker.total(key) : tracker.session(key);
+        FishingStats s = showingTotal() ? tracker.total(key)
+                : Views.DAILY.equals(view.get()) ? tracker.daily(key) : tracker.session(key);
         long now = System.currentTimeMillis();
         // the HUD asks every frame; pricing once a second is enough. A reset or view change gives a new stats object.
         if (cached == null || cached.stats() != s || !cached.key().equals(key) || now - cachedAt >= 1000) {

@@ -64,12 +64,12 @@ public final class FishingClient {
             if (!feature.isEnabled()) return;
             var wood = vi.modid.core.Features.FORAGING; // chopped since your last cast: the Foraging Tracker counts it
             if (wood != null && wood.active() && wood.tracker().lastActivity() > feature.tracker().lastActivity()) return;
-            feature.tracker().onItem(name, amount, source == ItemFeed.Source.SACK, System.currentTimeMillis(), feature.pauseMs());
+            feature.tracker().onItem(name, amount, source == ItemFeed.Source.SACK, System.currentTimeMillis(), feature.lootWindowMs());
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(FishingClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.saveOnExit());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Fishing Profit", f.profitX, f.profitY, f.profitScale,
                 () -> f.isEnabled() && f.showProfit.get() && visibleNow(), preview -> FishingHud.profit(f, preview)).interactive()
@@ -82,7 +82,7 @@ public final class FishingClient {
     /** Panels show while you're fishing, holding a rod, or for 10 minutes after. */
     static boolean visibleNow() {
         long now = System.currentTimeMillis();
-        return feature.tracker().fishingRecently(now, Math.max(feature.pauseMs(), 10 * 60_000)) || now - lastRodHeld < 60_000;
+        return feature.tracker().fishingRecently(now, Math.max(feature.lootWindowMs(), 10 * 60_000)) || now - lastRodHeld < 60_000;
     }
 
     private static void tick(Minecraft mc) {
