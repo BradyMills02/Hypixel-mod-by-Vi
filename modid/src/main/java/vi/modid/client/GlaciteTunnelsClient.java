@@ -232,6 +232,9 @@ public final class GlaciteTunnelsClient {
 		boolean corpseStarted = !feature.corpse.items(mode).isEmpty();
 		if (!oreStarted && !corpseStarted) {
 			rows.add(new Row("Waiting for sack/corpse items...", "", GRAY, GRAY));
+			for (String line : SackMessages.SETTING_NEEDED) {
+				rows.add(new Row(line, "", GRAY, GRAY));
+			}
 			return fixedContent(mc, rows);
 		}
 

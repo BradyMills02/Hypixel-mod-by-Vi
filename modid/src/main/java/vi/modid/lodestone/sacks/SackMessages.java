@@ -1,5 +1,6 @@
 package vi.modid.lodestone.sacks;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,6 +15,9 @@ import vi.modid.skyblock.Text;
  * <p>What the lines mean (new, compacted, supercrafted, sold) is worked out by {@link SackLedger}.
  */
 public final class SackMessages {
+	/** Shown while a tracker waits: without this Hypixel setting no [Sacks] message is ever sent. */
+	public static final List<String> SETTING_NEEDED = List.of("Sack Notifications must be on in", "SkyBlock's settings, under Chat Feedback");
+
 	private static final Pattern ADDED_LINE = Pattern.compile("^\\s*\\+\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
 	private static final Pattern REMOVED_LINE = Pattern.compile("^\\s*-\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
 	private static final Pattern SUPERCRAFT = Pattern.compile("^You Supercrafted (.+?)(?: x([\\d,]+))?!$"); // no "x1" when it is one

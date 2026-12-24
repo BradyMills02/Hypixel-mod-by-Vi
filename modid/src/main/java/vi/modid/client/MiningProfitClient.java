@@ -98,6 +98,7 @@ public final class MiningProfitClient {
             rows.add(new Row("12x Flawless Ruby Gemstone", "480K", WHITE, GOLD));
         } else if (!s.started()) {
             rows.add(new Row("Waiting for sack items...", "", GRAY, GRAY));
+            for (String line : SackMessages.SETTING_NEEDED) rows.add(new Row(line, "", GRAY, GRAY));
             if (!feature.pricesLoaded()) rows.add(new Row(feature.priceStatus(), "", RED, GRAY));
         } else {
             rows.add(new Row("Profit", coins(s.total()), WHITE, GOLD));

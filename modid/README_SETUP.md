@@ -43,8 +43,9 @@ Fixing data without recompiling
   If a tier isn't on the Bazaar it is skipped automatically and the next tier down is used.
 
 If nothing shows up when you mine
+- Check that Sack Notifications is on in SkyBlock's settings, under Chat Feedback. The tracker reads those messages.
 - Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
-  from logs/latest.log. The hover-text format is the one thing I couldn't confirm offline.
+  from logs/latest.log.
 
 ---
 
