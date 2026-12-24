@@ -107,6 +107,7 @@ public final class PetWheelPassThrough {
         ScreenKeyboardEvents.allowKeyPress(menu).register((s, event) -> {
             if (!hides(s)) return true;
             if (key.matches(event)) { // the wheel key again: show the normal menu
+                if (view.stillHeld()) return false;
                 dismiss();
                 return false;
             }

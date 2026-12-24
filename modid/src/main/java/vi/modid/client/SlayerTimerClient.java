@@ -92,6 +92,7 @@ public final class SlayerTimerClient {
     private static void tick(Minecraft mc) {
         if (feature == null || !feature.isEnabled() || mc.player == null) return;
         if (++ticks % 5 != 0) return;
+        feature.tickClock(System.currentTimeMillis());
         List<String> lines = Sidebar.lines(mc);
         int idx = -1;
         for (int i = 0; i < lines.size(); i++) if (lines.get(i).equalsIgnoreCase("Slayer Quest")) { idx = i; break; }
@@ -143,8 +144,7 @@ public final class SlayerTimerClient {
         if (best > 0) p.line("Best", LABEL, "", WHITE, secs(best), GREEN);
         if (feature.kills > 0) {
             p.line("Average", LABEL, "", WHITE, secs(feature.killTimeSum / feature.kills), WHITE);
-            long active = feature.sessionStart > 0 ? now - feature.sessionStart : 0;
-            p.line("Kills", LABEL, String.valueOf(feature.kills), WHITE, Text.rate(feature.kills, active, false), AQUA);
+            p.line("Kills", LABEL, String.valueOf(feature.kills), WHITE, Text.rate(feature.kills, feature.activeMs(), false), AQUA);
         }
         if (feature.fails > 0) p.line("Failed", LABEL, "", WHITE, String.valueOf(feature.fails), RED);
         if (p.isEmpty()) return null;

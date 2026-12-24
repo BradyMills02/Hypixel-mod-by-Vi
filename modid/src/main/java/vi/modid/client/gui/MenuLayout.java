@@ -40,7 +40,7 @@ final class MenuLayout {
             Map.entry("mining_routes", "Routes"), Map.entry("foraging_routes", "Routes"),
             Map.entry("foraging_tracker", "Tracking"), Map.entry("foraging_beacon", "Reminders"),
             Map.entry("price_tooltip", "Prices"), Map.entry("bazaar_alerts", "Prices"),
-            Map.entry("pet_display", "Drops and items"), Map.entry("sack_log", "Drops and items"),
+            Map.entry("pet_display", "Drops and items"), Map.entry("pet_wheel", "Drops and items"), Map.entry("sack_log", "Drops and items"),
             Map.entry("rare_drop_animation", "Drops and items"));
 
     private MenuLayout() {}

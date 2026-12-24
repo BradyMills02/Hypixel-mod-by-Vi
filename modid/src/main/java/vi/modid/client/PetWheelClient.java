@@ -182,7 +182,9 @@ public final class PetWheelClient {
             else if (title.equals("Next Page")) next = slot;
             else if (title.equals("Previous Page")) previous = slot;
         }
-        Slot light = found != null ? found : next != null ? next : previous;
+        int page = PetText.page(menu.getTitle().getString());
+        Slot arrow = pet.page > 0 && pet.page < page && previous != null ? previous : next != null ? next : previous;
+        Slot light = found != null ? found : arrow;
         String note = found != null ? "Click the lit " + pet.name + " to equip it"
                 : light != null ? pet.name + " is on another page" : pet.name + " is not in this menu";
         g.nextStratum();

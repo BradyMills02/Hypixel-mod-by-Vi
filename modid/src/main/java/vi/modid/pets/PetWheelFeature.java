@@ -15,8 +15,10 @@ public class PetWheelFeature extends Feature {
 
     public PetWheelFeature(Runnable openEditor) {
         super("pet_wheel", "Pet Wheel",
-                "Press R for a wheel of pets for the island you are on. Pick one and it is lit up in your Pets menu "
-                        + "for you to click. Press R again for the normal Pets menu. \"Equip From The Wheel\" instead passes your click to the pet; Hypixel does not say that is allowed, so turning it on is at your own risk. Open /pets once (every page) so it learns your pets.",
+                "Your wheel key (R unless changed) shows the pets for this island. Picking one lights it up in the "
+                        + "Pets menu for you to click. Open /pets and look through every page first. "
+                        + "\"Equip From The Wheel\" passes your click to the pet instead: Hypixel does not say that "
+                        + "is allowed, so it is at your own risk.",
                 Category.ITEMS_PETS);
         edit = add(new Setting.Action("edit", "Edit Wheels", "Open", openEditor));
         setEnabled(true);

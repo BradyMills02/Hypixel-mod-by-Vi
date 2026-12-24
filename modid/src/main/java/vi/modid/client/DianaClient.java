@@ -37,7 +37,7 @@ public final class DianaClient {
             if (!feature.isEnabled()) return;
             if (plain.trim().startsWith("[Sacks]")) {
                 String hover = findHoverText(message);
-                if (hover != null) for (SackParser.Entry e : SackParser.parse(hover)) feature.onSackItem(e.name(), e.amount());
+                if (hover != null) for (SackParser.Entry e : SackParser.parseChanges(hover)) feature.onSackItem(e.name(), e.amount());
             }
         });
 

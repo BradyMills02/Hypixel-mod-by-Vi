@@ -68,9 +68,9 @@ public class InfernoMinionsFeature extends Feature {
 			List.of("Session", "Daily", "Total"), "Daily"));
 	public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
 	public final Setting.Bool onlyPrivateIsland = add(new Setting.Bool("only_private_island", "Only Track On Private Island", true));
-	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "HUD X (%)", 1, 0, 100, 1));
-	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 60, 0, 100, 1));
-	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "HUD Size", 1.0, 0.5, 3.0, 0.1));
+	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));
+	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 60, 0, 100, 1));
+	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Confirmed Drops (debug)", false));
 	public final Setting.Action reset = add(new Setting.Action("reset", "Confirmed Profit", "Reset", this::resetCurrent));
 

@@ -55,7 +55,10 @@ public final class GlaciteTunnelsClient {
 		feature = f;
 
 		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
-			if (overlay || !feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
+			if (overlay) {
+				return;
+			}
+			if (!feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
 				currentCorpseType = null;
 				return;
 			}
@@ -68,6 +71,11 @@ public final class GlaciteTunnelsClient {
 				return;
 			}
 
+			SackMessages.ifSupercraftMessage(trimmed, (name, amount) -> {
+				if (GlaciteItems.SACK_ITEMS.contains(name)) {
+					CRAFT_OFFSETS.record(name, amount);
+				}
+			});
 			onCorpseLine(trimmed, plain);
 		});
 
@@ -150,12 +158,6 @@ public final class GlaciteTunnelsClient {
 			long net = CRAFT_OFFSETS.consume(name, amount);
 			if (net > 0) {
 				feature.ore.addDelta(name, net, feature.pauseMs());
-			}
-		});
-
-		SackMessages.ifSupercraftMessage(plain, (name, amount) -> {
-			if (GlaciteItems.SACK_ITEMS.contains(name)) {
-				CRAFT_OFFSETS.record(name, amount);
 			}
 		});
 	}

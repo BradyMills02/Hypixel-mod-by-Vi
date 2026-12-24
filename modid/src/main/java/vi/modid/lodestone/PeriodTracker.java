@@ -108,6 +108,11 @@ public final class PeriodTracker {
 			if (p.lastActivityMillis > 0 && idleAfterMs > 0 && now - p.lastActivityMillis > idleAfterMs) {
 				p.pausedAccumulatedMillis += now - p.lastActivityMillis;
 			}
+			if (p.lastActivityMillis == 0) {
+				// the clock starts at the first item, not at launch or reset
+				p.periodStartMillis = now;
+				p.pausedAccumulatedMillis = 0;
+			}
 			p.lastActivityMillis = now;
 			ItemCount ic = p.items.computeIfAbsent(name, k -> new ItemCount());
 			ic.count = Math.max(0, ic.count + amount);

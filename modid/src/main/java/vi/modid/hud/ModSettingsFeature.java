@@ -13,8 +13,8 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Action resetHud = add(new Setting.Action("reset_hud", "HUD Positions & Sizes", "Reset All",
             HudManager::resetAll));
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
-            "Tracker Panels Only Show With Inventory Open (Fishing, Foraging)", false));
-    public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Verbose Debug Logging", false));
+            "Tracker Panels Only Show With Inventory Open (Fishing, Foraging, Minions)", false));
+    public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
 
     public ModSettingsFeature() {
         super("mod_settings", "Lodestone Settings",

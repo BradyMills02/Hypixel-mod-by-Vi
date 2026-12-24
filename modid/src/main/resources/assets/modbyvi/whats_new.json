@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.10.1",
+    "title": "Bug fixes",
+    "lines": [
+      "Profit per hour now starts at your first item, and the slayer kills per hour clock pauses when you stop.",
+      "Fewer double counts in Mining, Glacite and Diana when items are compacted or supercrafted.",
+      "Holding the pet wheel key no longer closes it, and Forget All keeps your wheel lists.",
+      "Temporary waypoints clear when you change world. The RNG Meter reads its menu properly."
+    ]
+  },
+  {
     "version": "0.10.0",
     "title": "Equip pets from the wheel (optional)",
     "lines": [

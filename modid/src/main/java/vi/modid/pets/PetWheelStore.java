@@ -137,8 +137,7 @@ public final class PetWheelStore {
 
     /** Forgets the learned pets; the wheels keep their islands. */
     public static void forgetPets() {
-        data.pets.clear();
-        for (Wheel w : data.wheels) w.pets.clear();
+        data.pets.clear(); // the wheels keep their lists: relearned pets have the same keys
         save();
     }
 

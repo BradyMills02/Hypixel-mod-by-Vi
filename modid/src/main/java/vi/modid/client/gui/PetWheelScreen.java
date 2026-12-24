@@ -1,6 +1,7 @@
 package vi.modid.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,6 +35,7 @@ public class PetWheelScreen extends Screen {
     }
 
     private Host host; // null when the wheel is its own screen
+    private boolean held = true; // the key that opened the wheel has not been let go yet
     private String again; // the pet whose page was just turned to
     private final KeyMapping key;
     private final Ui ui = new Ui();
@@ -64,6 +66,15 @@ public class PetWheelScreen extends Screen {
     }
 
     public void clickAgain(String petKey) { again = petKey; }
+
+    /** True while the key that opened the wheel is still down, so its repeats are not a second press. */
+    public boolean stillHeld() {
+        if (held) {
+            var bound = KeyMappingHelper.getBoundKeyOf(key);
+            held = bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
+        }
+        return held;
+    }
 
     private static PetWheelScreen create(KeyMapping key) {
         String island = SkyBlockLocation.island();
@@ -131,6 +142,7 @@ public class PetWheelScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
+        stillHeld(); // notices the key being let go
         ui.begin();
         cx = width / 2;
         cy = height / 2;
@@ -268,7 +280,9 @@ public class PetWheelScreen extends Screen {
             return true;
         }
         onClose();
-        if (pet.name.equals(PetWheelStore.equipped())) Chat.say(pet.name + " is already equipped.");
+        // with two pets of one name we cannot tell which is out, so the menu is opened then
+        if (pet.name.equals(PetWheelStore.equipped()) && PetWheelStore.pets().values().stream()
+                .filter(p -> p.name.equals(pet.name)).count() == 1) Chat.say(pet.name + " is already equipped.");
         else PetWheelClient.choose(pet);
         return true;
     }
@@ -277,6 +291,7 @@ public class PetWheelScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (key.matches(event)) {
+            if (stillHeld()) return true;
             onClose();
             PetWheelClient.openMenu();
             return true;

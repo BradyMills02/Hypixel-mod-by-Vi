@@ -135,6 +135,10 @@ public final class WaypointsClient {
         if (feature == null || !feature.isEnabled()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (mc.level != tempLevel) {
+            if (tempLevel != null) feature.temp.clear();
+            tempLevel = mc.level;
+        }
         long now = System.currentTimeMillis();
         Vec3 me = mc.player.position();
         feature.temp.removeIf(t -> now > t.until() || me.distanceToSqr(t.x() + 0.5, t.y(), t.z() + 0.5) < 9);
@@ -142,6 +146,8 @@ public final class WaypointsClient {
         for (Waypoint w : feature.on(WaypointsFeature.currentIsland())) drawOne(f, me, w.name, w.x, w.y, w.z, color);
         for (TempWaypoint t : feature.temp) drawOne(f, me, t.name(), t.x(), t.y(), t.z(), 0xFFFFAA00);
     }
+
+    private static Object tempLevel; // the world the temporary waypoints are in
 
     private static void drawOne(WorldRender.Frame f, Vec3 me, String name, int x, int y, int z, int color) {
         double dist = Math.sqrt(me.distanceToSqr(x + 0.5, y + 0.5, z + 0.5));

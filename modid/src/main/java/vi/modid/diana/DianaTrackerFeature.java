@@ -34,10 +34,10 @@ public class DianaTrackerFeature extends Feature {
 
     // three HUD panels, each with its own switch and Session / Mayor Term choice
     public final Setting.Bool showLoot = add(new Setting.Bool("show_loot", "Show Diana Loot Panel", true));
-    public final Setting.Choice lootView = add(new Setting.Choice("loot_view", "  Loot Panel Shows",
+    public final Setting.Choice lootView = add(new Setting.Choice("loot_view", "Loot Panel Shows",
             List.of("Session", "Mayor Term"), "Session"));
     public final Setting.Bool showCrown = add(new Setting.Bool("show_crown_panel", "Show Crown of Avarice Panel", true));
-    public final Setting.Choice crownView = add(new Setting.Choice("crown_view", "  Crown Panel Shows",
+    public final Setting.Choice crownView = add(new Setting.Choice("crown_view", "Crown Panel Shows",
             List.of("Session", "Mayor Term"), "Session"));
     public final Setting.Bool showStats = add(new Setting.Bool("show_stats", "Show Diana Stats Panel", true));
     public final Setting.Bool crownAsProfit = add(new Setting.Bool("crown_profit", "Count Crown Coins as Profit", true));

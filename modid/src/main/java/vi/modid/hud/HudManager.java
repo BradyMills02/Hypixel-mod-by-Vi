@@ -41,7 +41,7 @@ public final class HudManager {
 
     private static void renderInteractive(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || vi.modid.client.PetWheelPassThrough.hides(mc.gui.screen())) return;
         interactiveFrame = true;
         try { renderSet(g, false, true, HudManager::showsHere); }
         finally { interactiveFrame = false; }
@@ -59,6 +59,7 @@ public final class HudManager {
 
     /** Routes a click on an open inventory to the widget under the mouse. True = handled (inventory doesn't see it). */
     private static boolean click(double mx, double my, int button) {
+        if (vi.modid.client.PetWheelPassThrough.hides(Minecraft.getInstance().gui.screen())) return false;
         for (int i = WIDGETS.size() - 1; i >= 0; i--) {
             HudWidget w = WIDGETS.get(i);
             if (!w.interactive || w.lastContent == null || !w.active.getAsBoolean() || !showsHere(w)) continue;

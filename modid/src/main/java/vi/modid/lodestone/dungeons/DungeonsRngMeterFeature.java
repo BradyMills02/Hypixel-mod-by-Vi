@@ -35,9 +35,9 @@ public class DungeonsRngMeterFeature extends Feature {
 	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
 	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still tracks)", true));
 	public final Setting.Slider deselectThresholdPercent = add(new Setting.Slider("deselect_threshold", "Deselect Threshold %", 90, 50, 100, 1));
-	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "HUD X (%)", 1, 0, 100, 1));
-	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 75, 0, 100, 1));
-	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "HUD Size", 1.0, 0.5, 3.0, 0.1));
+	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));
+	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 75, 0, 100, 1));
+	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log RNG Meter Chat/Menu Reads (debug)", false));
 
 	public DungeonsRngMeterFeature() {

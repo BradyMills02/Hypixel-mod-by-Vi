@@ -65,7 +65,15 @@ public final class DianaTracker {
 
     /** One line of a [Sacks] hover message. */
     public synchronized void onSackItem(String name, long amount, long now) {
-        if (amount <= 0 || !dianaRecently(now)) return;
+        if (!dianaRecently(now)) return;
+        if (amount < 0) {
+            // the sacks turned these into an enchanted item (in the same message), so they are not counted twice
+            String used = name.replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
+            final long back = amount;
+            each(now, s -> s.items.computeIfPresent(used, (k, have) -> Math.max(0, have + back)));
+            return;
+        }
+        if (amount == 0) return;
         Deque<Long> q = recentDrops.get(DianaChat.norm(name));
         while (q != null && !q.isEmpty() && amount > 0) {
             if (now - q.peekFirst() <= SACK_DEDUPE_MS) amount--; // already counted from the drop message
