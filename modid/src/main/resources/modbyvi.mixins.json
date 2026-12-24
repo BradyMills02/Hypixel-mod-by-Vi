@@ -6,9 +6,7 @@
     "AbstractContainerScreenAccessor",
     "ChatComponentMixin",
     "EntityTeamColorMixin",
-    "MinecraftGlowMixin",
-    "PetWheelHideChestMixin",
-    "PetWheelHideMenuMixin"
+    "MinecraftGlowMixin"
   ],
   "injectors": {
     "defaultRequire": 1
