@@ -16,7 +16,7 @@ public abstract class AngryParticleMixin {
     @Inject(method = "handleParticleEvent", at = @At("HEAD"))
     private void modbyvi$angryParticle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
         // called on the network thread first, then again on the game's own thread
-        if (Minecraft.getInstance().isSameThread() && packet.getParticle().getType() == ParticleTypes.ANGRY_VILLAGER)
-            DianaHighlightClient.onAngryParticle(packet.getX(), packet.getY(), packet.getZ());
+        if (Minecraft.getInstance().isSameThread() && packet.particle().getType() == ParticleTypes.ANGRY_VILLAGER)
+            DianaHighlightClient.onAngryParticle(packet.x(), packet.y(), packet.z());
     }
 }
