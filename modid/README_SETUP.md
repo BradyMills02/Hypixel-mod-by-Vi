@@ -329,6 +329,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
 - **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
   `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Ones saved while the mod could not tell the island ("Unknown" in the file) show on every island.
   Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,

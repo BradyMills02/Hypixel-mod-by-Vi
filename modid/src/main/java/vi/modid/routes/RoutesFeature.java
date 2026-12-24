@@ -13,7 +13,7 @@ import vi.modid.client.Chat;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
-import vi.modid.skyblock.SkyBlockLocation;
+import vi.modid.waypoints.WaypointsFeature;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -94,10 +94,7 @@ public class RoutesFeature extends Feature {
         s.add(s.indexOf(width) + 1, color);
     }
 
-    public static String currentIsland() {
-        String i = SkyBlockLocation.islandKey();
-        return i == null || i.isEmpty() ? "Unknown" : i;
-    }
+    public static String currentIsland() { return WaypointsFeature.currentIsland(); }
 
     public int argb() {
         return switch (color.get()) {

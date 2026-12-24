@@ -56,13 +56,15 @@ public final class WaypointsClient {
                         .then(ClientCommands.literal("remove")
                                 .then(ClientCommands.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> {
-                                            Waypoint w = feature.remove(WaypointsFeature.currentIsland(), StringArgumentType.getString(ctx, "name"));
+                                            Waypoint w = feature.remove(StringArgumentType.getString(ctx, "name"));
                                             Chat.say(w == null ? "§cNo waypoint called that here. /viwp list shows them." : "Removed §e" + w.name);
                                             return w == null ? 0 : 1;
                                         })))
                         .then(ClientCommands.literal("clear").executes(ctx -> {
                             feature.clear(WaypointsFeature.currentIsland());
                             Chat.say("Cleared every waypoint on " + WaypointsFeature.currentIsland() + ".");
+                            int left = feature.here().size();
+                            if (left > 0) Chat.say("§7" + left + " saved without an island still show everywhere. Use /viwp remove for those.");
                             return 1;
                         }))
                         .then(ClientCommands.literal("list").executes(ctx -> { list(); return 1; }))));
@@ -89,18 +91,20 @@ public final class WaypointsClient {
         if (!feature.isEnabled()) { Chat.say("§cTurn on Custom Waypoints first (Social > Waypoints)."); return 0; }
         String island = WaypointsFeature.currentIsland();
         feature.add(island, new Waypoint(name, x, y, z));
-        Chat.say("Added §e" + name + "§r at " + x + ", " + y + ", " + z + " on " + island + ".");
+        Chat.say("Added §e" + name + "§r at " + x + ", " + y + ", " + z
+                + (WaypointsFeature.UNKNOWN.equals(island) ? ". Not sure which island you're on, so it shows everywhere." : " on " + island + "."));
         return 1;
     }
 
     private static void list() {
         String island = WaypointsFeature.currentIsland();
-        List<Waypoint> l = feature.on(island);
+        List<Waypoint> l = feature.here();
+        int onIsland = feature.on(island).size();
         if (l.isEmpty()) { Chat.say("No waypoints on " + island + ". Other islands: " + feature.counts()); return; }
         Chat.say("Waypoints on " + island + ":");
         for (int i = 0; i < l.size(); i++) {
             Waypoint w = l.get(i);
-            Chat.say((i + 1) + ". §e" + w.name + "§r  " + w.x + ", " + w.y + ", " + w.z);
+            Chat.say((i + 1) + ". §e" + w.name + "§r  " + w.x + ", " + w.y + ", " + w.z + (i < onIsland ? "" : "  §7(no island, shows everywhere)"));
         }
     }
 
@@ -143,7 +147,7 @@ public final class WaypointsClient {
         Vec3 me = mc.player.position();
         feature.temp.removeIf(t -> now > t.until() || me.distanceToSqr(t.x() + 0.5, t.y(), t.z() + 0.5) < 9);
         int color = feature.argb();
-        for (Waypoint w : feature.on(WaypointsFeature.currentIsland())) drawOne(f, me, w.name, w.x, w.y, w.z, color);
+        for (Waypoint w : feature.here()) drawOne(f, me, w.name, w.x, w.y, w.z, color);
         for (TempWaypoint t : feature.temp) drawOne(f, me, t.name(), t.x(), t.y(), t.z(), 0xFFFFAA00);
     }
 
