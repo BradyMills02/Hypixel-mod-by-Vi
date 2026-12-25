@@ -1,5 +1,7 @@
 package vi.modid.routes;
 
+import vi.modid.core.Clipboard;
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -110,18 +112,16 @@ public class RoutesFeature extends Feature {
     // ---- storage -------------------------------------------------------------------------------------------
 
     private void load() {
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            List<Route> l = GSON.fromJson(r, new TypeToken<List<Route>>() {}.getType());
-            if (l != null) for (Route route : l) if (route != null && route.name != null && route.points != null) routes.add(route);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
+        List<Route> l = SafeFiles.readJson(file, GSON, new TypeToken<List<Route>>() {}.getType(), LOGGER);
+        if (l != null) {
+            for (Route route : l) if (route != null && route.name != null && route.points != null) routes.add(route);
+            if (routes.size() < l.size()) SafeFiles.backUp(file, LOGGER); // the next save would drop the broken ones
         }
         syncNames();
     }
 
     private void save() {
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(routes, w); }
+        try { SafeFiles.write(file, GSON.toJson(routes)); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 
@@ -220,7 +220,7 @@ public class RoutesFeature extends Feature {
     public void exportToClipboard() {
         Route r = activeRoute();
         if (r == null) { Chat.say("§cSelect a route first."); return; }
-        Minecraft.getInstance().keyboardHandler.setClipboard(RouteParser.toColeWeight(r));
+        if (!Clipboard.copy(RouteParser.toColeWeight(r))) return;
         Chat.say("Copied §e" + r.name + "§r (" + r.points.size() + " points) as ColeWeight JSON.");
     }
 

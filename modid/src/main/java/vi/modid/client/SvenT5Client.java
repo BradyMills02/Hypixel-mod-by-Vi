@@ -82,7 +82,17 @@ public final class SvenT5Client {
         fr.line(eye, to, col, 2f);
     }
 
+    private static HudWidget.Content cached;
+    private static long cachedAt;
+
     private static HudWidget.Content panel(boolean preview) {
+        if (preview) return build(true);
+        long now = System.currentTimeMillis();
+        if (cached == null || now - cachedAt >= 50) { cached = build(false); cachedAt = now; } // one tick
+        return cached;
+    }
+
+    private static HudWidget.Content build(boolean preview) {
         List<String> lines = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
         if (preview) {

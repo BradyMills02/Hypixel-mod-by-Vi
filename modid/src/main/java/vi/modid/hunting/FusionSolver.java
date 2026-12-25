@@ -88,6 +88,37 @@ public final class FusionSolver {
         return plan(shard, amount, new HashSet<>(), 0);
     }
 
+    /** The cheapest way to FUSE this shard, even when buying it is cheaper. Null when nothing can make it. */
+    public Node planByFusing(ShardData.Shard shard, int amount) {
+        List<ShardData.Shard> shards = data.shards();
+        ShardData.Recipe cheapest = null;
+        double unit = Double.POSITIVE_INFINITY;
+        for (ShardData.Recipe r : data.recipes()) {
+            if (r.output() != shard.index || r.a() == shard.index || r.b() == shard.index) continue;
+            double c = (cost[r.a()] * shards.get(r.a()).fuseAmount + cost[r.b()] * shards.get(r.b()).fuseAmount)
+                    / r.quantity();
+            if (c < unit) {
+                unit = c;
+                cheapest = r;
+            }
+        }
+        if (cheapest == null) return null;
+        int fusions = (int) Math.ceil(amount / (double) cheapest.quantity());
+        Set<Integer> path = new HashSet<>();
+        path.add(shard.index);
+        ShardData.Shard a = shards.get(cheapest.a()), b = shards.get(cheapest.b());
+        List<Node> kids = new ArrayList<>(2);
+        if (a == b) {
+            kids.add(plan(a, fusions * a.fuseAmount * 2, path, 1));
+        } else {
+            kids.add(plan(a, fusions * a.fuseAmount, path, 1));
+            kids.add(plan(b, fusions * b.fuseAmount, path, 1));
+        }
+        double total = 0;
+        for (Node k : kids) total += k.totalCost();
+        return new Node(shard, amount, cheapest, fusions, total, kids, false);
+    }
+
     private Node plan(ShardData.Shard s, int amount, Set<Integer> path, int depth) {
         ShardData.Recipe r = bestRecipe(s);
         boolean loop = r != null && (path.contains(s.index) || depth > 12);

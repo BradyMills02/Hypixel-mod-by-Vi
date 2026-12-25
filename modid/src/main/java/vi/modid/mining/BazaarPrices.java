@@ -25,15 +25,16 @@ public final class BazaarPrices {
     private static final URI URL = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
     private static final long INTERVAL_MS = 120_000, RETRY_MS = 20_000;
 
-    private final HttpClient http = HttpClient.newBuilder()
+    // static: every feature makes its own BazaarPrices, but they all share one download
+    private static final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
-    private volatile Map<String, double[]> prices = Map.of(); // id -> {instantSell, sellOffer}
-    private volatile boolean loaded;
-    private volatile boolean inFlight;
-    private volatile long nextAttempt;
-    private volatile long lastOk;
-    private volatile String status = "Waiting to fetch prices...";
+    private static volatile Map<String, double[]> prices = Map.of(); // id -> {instantSell, sellOffer}
+    private static volatile boolean loaded;
+    private static volatile boolean inFlight;
+    private static volatile long nextAttempt;
+    private static volatile long lastOk;
+    private static volatile String status = "Waiting to fetch prices...";
 
     /** Call every tick; does a network call at most every INTERVAL_MS, off the game thread. */
     public void tick() {

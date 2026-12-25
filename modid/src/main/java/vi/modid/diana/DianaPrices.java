@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vi.modid.mining.BazaarPrices;
+import vi.modid.skyblock.LowestBinPrices;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -27,13 +28,14 @@ import java.util.function.Predicate;
  *     price file). NPC prices come from Hypixel's item list, with built-in fallbacks.
  *  2. Your own price from config/skyhub_diana_prices.json (name -> coins each).
  *  3. Live Bazaar price.
- * Anything left over (most Auction House items) shows as n/a and isn't counted.
+ *  4. Lowest Buy It Now price on the Auction House, if that setting is on (Manti-core, Shimmering Wool...).
+ * Anything left over shows as n/a and isn't counted.
  */
 public final class DianaPrices {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public enum Source { NPC, MANUAL, BAZAAR, NONE }
+    public enum Source { NPC, MANUAL, BAZAAR, AUCTION, NONE }
 
     public record Price(double each, Source source) {
         static final Price NONE = new Price(-1, Source.NONE);
@@ -56,6 +58,23 @@ public final class DianaPrices {
             "minos relic", 5_000_000.0);
 
     private static final java.util.regex.Pattern ENCHANT = java.util.regex.Pattern.compile("^(.+?) ([IVX]+)$");
+
+    private static final java.util.regex.Pattern NUMBERED = java.util.regex.Pattern.compile("^(.+?) (10|[1-9])$");
+    private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+    /** Drops worth showing even without a price, so they can't end up hidden under "+N more". */
+    private static final Set<String> RARE_DROPS = Set.of("manticore", "fateful stinger", "chimera i", "chimera", "brain food",
+            "shimmering wool", "daedalus stick", "minos relic", "crown of greed", "braided griffin feather");
+
+    /** Name to look prices up by: book wrapper removed, and "Chimera 1" (as chat writes it) as "Chimera I". */
+    private String lookupName(String name) {
+        name = DianaChat.unwrapBook(name).trim();
+        java.util.regex.Matcher m = NUMBERED.matcher(name);
+        return m.matches() && items.find(name) == null
+                ? m.group(1) + " " + ROMAN[Integer.parseInt(m.group(2)) - 1] : name;
+    }
+
+    public boolean isRareDrop(String name) { return RARE_DROPS.contains(DianaChat.norm(lookupName(name))); }
 
     private static int roman(String r) {
         int total = 0, prev = 0;
@@ -113,12 +132,12 @@ public final class DianaPrices {
     }
 
     public void tick() { bazaar.tick(); items.tick(); }
-    public void refreshNow() { bazaar.refreshNow(); items.refreshNow(); reload(); }
+    public void refreshNow() { bazaar.refreshNow(); LowestBinPrices.SHARED.refreshNow(); items.refreshNow(); reload(); }
     public boolean loaded() { return bazaar.isLoaded(); }
     public String status() { return bazaar.status(); }
 
     public String bazaarId(String name) {
-        name = DianaChat.unwrapBook(name);
+        name = lookupName(name);
         String n = DianaChat.norm(name);
         // any enchanted book, e.g. "Chimera I": try the ultimate-enchant id, then the normal one
         java.util.regex.Matcher ench = ENCHANT.matcher(name.trim());
@@ -150,7 +169,7 @@ public final class DianaPrices {
 
     /** SkyBlock rarity name (COMMON...DIVINE) for an item, COMMON if unknown. */
     public String tier(String name) {
-        name = DianaChat.unwrapBook(name);
+        name = lookupName(name);
         SkyBlockItems.Info info = items.find(name);
         if (info != null && info.tier() != null) return info.tier();
         return TIER_FALLBACK.getOrDefault(DianaChat.norm(name), "COMMON");
@@ -165,9 +184,10 @@ public final class DianaPrices {
 
     /**
      * @param npcToggle true for items the player switched to NPC pricing in the settings.
+     * @param auction   use the lowest Buy It Now price for items the Bazaar doesn't sell.
      */
-    public Price price(String name, Predicate<String> npcToggle, boolean sellOffer, double taxFraction) {
-        name = DianaChat.unwrapBook(name);
+    public Price price(String name, Predicate<String> npcToggle, boolean sellOffer, double taxFraction, boolean auction) {
+        name = lookupName(name);
         String key = DianaChat.norm(name);
         if (npcToggle.test(key) || manualNpc.contains(key)) {
             double npc = npcPrice(name);
@@ -176,7 +196,8 @@ public final class DianaPrices {
         Double m = manual.get(key);
         if (m != null) return new Price(m, Source.MANUAL);
         String id = bazaarId(name);
-        if (!bazaar.hasPrice(id, sellOffer)) return Price.NONE;
-        return new Price(bazaar.price(id, sellOffer) * (1 - taxFraction), Source.BAZAAR);
+        if (bazaar.hasPrice(id, sellOffer)) return new Price(bazaar.price(id, sellOffer) * (1 - taxFraction), Source.BAZAAR);
+        double bin = auction ? LowestBinPrices.SHARED.price(id) : 0;
+        return bin > 0 ? new Price(bin, Source.AUCTION) : Price.NONE;
     }
 }

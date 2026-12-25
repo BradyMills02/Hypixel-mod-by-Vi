@@ -70,6 +70,7 @@ public final class SvenT5Tracker {
     }
 
     private static final Pattern HP = Pattern.compile("([\\d.,]+)\\s*([kKmMbB])?\\s*(?:/[\\d.,]+[kKmMbB]?)?\\s*❤");
+    private static final Pattern COLOUR = Pattern.compile("§.");
     private static final String BOSS_KEY = "packmaster soul";
 
     private final SvenT5Feature f;
@@ -124,8 +125,9 @@ public final class SvenT5Tracker {
     public void tick(Minecraft mc) {
         if (!f.isEnabled() || mc.player == null || mc.level == null) { if (active) endFight(); return; }
         ticks++;
+        bodies = null;
         Player me = mc.player;
-        String myName = me.getName().getString();
+        String myName = me.getName().getString().toLowerCase(Locale.ROOT);
 
         // ---- 1. find nametags near us ----
         List<Entity> named = new ArrayList<>();
@@ -139,7 +141,7 @@ public final class SvenT5Tracker {
             String low = n.toLowerCase(Locale.ROOT);
             if (low.contains("spawned by")) {
                 anyOwners.add(e);
-                if (low.contains(myName.toLowerCase(Locale.ROOT))) owners.add(e);
+                if (low.contains(myName)) owners.add(e);
             }
             else if (low.contains(BOSS_KEY)) named.add(0, e);
             else if (chiefOf(low) != null) named.add(e);
@@ -566,13 +568,21 @@ public final class SvenT5Tracker {
         return null;
     }
 
+    /** Visible mobs that can be under a nametag, collected once per tick when first needed. */
+    private List<Entity> bodies;
+
     /** The mob a floating nametag belongs to: the tag itself if it's a visible mob, else the nearest mob just below it. */
-    private static Entity bodyFor(Minecraft mc, Entity tag) {
+    private Entity bodyFor(Minecraft mc, Entity tag) {
         if (tag instanceof LivingEntity le && !le.isInvisible() && !(tag instanceof Player)) return tag;
         Vec3 t = tag.position();
         Entity best = null; double bestD = Double.MAX_VALUE;
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == tag || !(e instanceof LivingEntity) || e instanceof Player || e.isInvisible()) continue;
+        if (bodies == null) {
+            bodies = new ArrayList<>();
+            for (Entity e : mc.level.entitiesForRendering())
+                if (e instanceof LivingEntity && !(e instanceof Player) && !e.isInvisible()) bodies.add(e);
+        }
+        for (Entity e : bodies) {
+            if (e == tag) continue;
             Vec3 p = e.position();
             double dy = t.y - p.y;
             if (dy < -0.5 || dy > 4.0) continue;
@@ -617,7 +627,8 @@ public final class SvenT5Tracker {
     static String name(Entity e) {
         try {
             if (e.getCustomName() == null) return null;
-            return e.getCustomName().getString().replaceAll("§.", "").trim();
+            String s = e.getCustomName().getString();
+            return (s.indexOf('§') < 0 ? s : COLOUR.matcher(s).replaceAll("")).trim();
         } catch (RuntimeException ex) { return null; }
     }
 

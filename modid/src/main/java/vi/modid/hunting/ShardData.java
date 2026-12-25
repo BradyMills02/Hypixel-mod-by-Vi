@@ -1,5 +1,6 @@
 package vi.modid.hunting;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -169,8 +170,18 @@ public final class ShardData {
             JsonObject fusionJson, ratesJson;
             String source;
             if (fusion != null && rates != null && Files.exists(fusion) && Files.exists(rates)) {
-                try (Reader r = Files.newBufferedReader(fusion)) { fusionJson = JsonParser.parseReader(r).getAsJsonObject(); }
-                try (Reader r = Files.newBufferedReader(rates)) { ratesJson = JsonParser.parseReader(r).getAsJsonObject(); }
+                try {
+                    try (Reader r = Files.newBufferedReader(fusion)) { fusionJson = JsonParser.parseReader(r).getAsJsonObject(); }
+                    try (Reader r = Files.newBufferedReader(rates)) { ratesJson = JsonParser.parseReader(r).getAsJsonObject(); }
+                    if (!fusionJson.has("recipes")) throw new IllegalStateException("no recipes in the file");
+                } catch (Exception broken) {
+                    // throw the damaged download away: the built-in copy is used now and a new one is fetched
+                    LOGGER.warn("Downloaded shard data is damaged, using the built-in copy", broken);
+                    Files.deleteIfExists(fusion);
+                    Files.deleteIfExists(rates);
+                    reload();
+                    return;
+                }
                 source = "downloaded " + Files.getLastModifiedTime(fusion).toString().substring(0, 10);
             } else {
                 try (Reader r = new InputStreamReader(new GZIPInputStream(resource("fusion-data.json.gz")), StandardCharsets.UTF_8)) {
@@ -287,8 +298,8 @@ public final class ShardData {
                 String r = fetch(http, RAW + "rates.json");
                 JsonParser.parseString(f).getAsJsonObject().getAsJsonObject("recipes"); // sanity check before saving
                 JsonParser.parseString(r).getAsJsonObject();
-                Files.writeString(dir.resolve("rates.json"), r);
-                Files.writeString(fusion, f);
+                SafeFiles.write(dir.resolve("rates.json"), r);
+                SafeFiles.write(fusion, f);
                 reload();
             } catch (Exception e) {
                 LOGGER.warn("Shard data download failed, keeping {}", current.source, e);

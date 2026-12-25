@@ -54,7 +54,7 @@ public final class FishingClient {
             feature.tracker().onChat(e, now);
         });
 
-        ItemFeed.listen((name, amount, source) -> {
+        ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
             feature.tracker().onItem(name, amount, System.currentTimeMillis(), feature.pauseMs());
         });

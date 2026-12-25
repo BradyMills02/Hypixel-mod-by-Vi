@@ -31,11 +31,13 @@ public final class SlayerTimerClient {
     private static final Pattern STARTED = Pattern.compile("^SLAYER QUEST STARTED!?$");
     private static final Pattern SLAIN = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$|^SLAYER QUEST COMPLETE!?$");
     private static final Pattern FAILED = Pattern.compile("^SLAYER QUEST FAILED!?$");
+    private static final Pattern PROGRESS = Pattern.compile("\\d[kKmM]?\\)?\\s*/\\s*\\d");
     private static final long DUPLICATE_MS = 15_000;
 
     private static SlayerTimerFeature feature;
     private static int ticks;
     private static boolean questActive;
+    private static boolean questEnded; // killed or failed: the sidebar may keep showing that quest
     private static long questStart, bossSpawn, lastEnd;
     private static String boss = "", progress = "";
     private static String lastLoggedSidebar = "";
@@ -61,6 +63,7 @@ public final class SlayerTimerClient {
         if (feature.debug.get()) SkyHubClient.LOGGER.info("[slayer timer] chat '{}'", s);
         if (STARTED.matcher(s).matches()) {
             questActive = true;
+            questEnded = false;
             questStart = now;
             bossSpawn = 0;
             feature.noteQuestStart(now);
@@ -74,11 +77,13 @@ public final class SlayerTimerClient {
                         + (pb ? " §a(new best!)" : feature.best(name) > 0 ? " §7(best " + secs(feature.best(name)) + ")" : ""));
             }
             questActive = false;
+            questEnded = true;
             bossSpawn = 0;
             lastEnd = now;
         } else if (FAILED.matcher(s).matches()) {
             feature.recordFail(now);
             questActive = false;
+            questEnded = true;
             bossSpawn = 0;
             lastEnd = now;
         }
@@ -94,11 +99,16 @@ public final class SlayerTimerClient {
         if (idx < 0) {
             // quest gone from the sidebar (cancelled, or claimed) - stop showing it as running
             if (questActive && now - questStart > 10_000) { questActive = false; bossSpawn = 0; }
+            questEnded = false;
             return;
         }
         if (now - lastEnd < 10_000) return; // sidebar still shows the finished quest for a moment
         String name = idx + 1 < lines.size() ? lines.get(idx + 1) : "";
         String status = idx + 2 < lines.size() ? lines.get(idx + 2) : "";
+        if (questEnded) {
+            if (!PROGRESS.matcher(status).find()) return; // still the finished quest
+            questEnded = false; // a fresh kill or XP counter: a new quest whose start line we missed
+        }
         if (feature.debug.get()) {
             String joined = name + " | " + status;
             if (!joined.equals(lastLoggedSidebar)) { lastLoggedSidebar = joined; SkyHubClient.LOGGER.info("[slayer timer] sidebar {}", joined); }

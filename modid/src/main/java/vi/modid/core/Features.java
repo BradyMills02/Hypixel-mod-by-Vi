@@ -56,6 +56,8 @@ public final class Features {
     public static JungleCheeseFeature JUNGLE_CHEESE;
     public static CrystalPathFeature CRYSTAL_PATH;
     public static DianaTrackerFeature DIANA;
+    public static vi.modid.diana.CocoonMarkerFeature COCOON_MARKER;
+    public static vi.modid.diana.DianaHighlightFeature DIANA_HIGHLIGHT;
     public static ShardPlannerFeature SHARD_PLANNER;
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
@@ -82,6 +84,7 @@ public final class Features {
     public static PriceTooltipFeature PRICE_TOOLTIP;
     public static MiningInfoFeature MINING_INFO;
     public static PetDisplayFeature PET_DISPLAY;
+    public static vi.modid.pets.PetWheelFeature PET_WHEEL;
     public static PestAlertFeature PEST_ALERT;
     public static PestSwapFeature PEST_SWAP;
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
@@ -186,6 +189,8 @@ public final class Features {
                 vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
+        COCOON_MARKER = FeatureRegistry.register(new vi.modid.diana.CocoonMarkerFeature());
+        DIANA_HIGHLIGHT = FeatureRegistry.register(new vi.modid.diana.DianaHighlightFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
         HOPPITY_EGG = FeatureRegistry.register(new HoppityEggFeature());
         RARE_DROPS = FeatureRegistry.register(new RareDropAnimationFeature());
@@ -197,6 +202,10 @@ public final class Features {
         CALENDAR = FeatureRegistry.register(new CalendarFeature());
         PRICE_TOOLTIP = FeatureRegistry.register(new PriceTooltipFeature());
         PET_DISPLAY = FeatureRegistry.register(new PetDisplayFeature());
+        PET_WHEEL = FeatureRegistry.register(new vi.modid.pets.PetWheelFeature(() -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
+        }));
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 

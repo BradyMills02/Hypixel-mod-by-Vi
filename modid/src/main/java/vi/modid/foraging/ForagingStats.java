@@ -33,5 +33,8 @@ public final class ForagingStats {
         if (whispers == null) whispers = new LinkedHashMap<>();
         if (bonus == null) bonus = new LinkedHashMap<>();
         if (mobs == null) mobs = new LinkedHashMap<>();
+        for (Map<String, ?> m : java.util.List.of(items, trees, wholeTrees, whispers, bonus, mobs)) {
+            m.values().removeIf(java.util.Objects::isNull);
+        }
     }
 }

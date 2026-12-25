@@ -23,18 +23,12 @@ import java.util.List;
 
 /** Search every Bazaar item as a grid of icons, click one, then type the price to be told about. */
 public class BazaarPickerScreen extends Screen {
-    private static final int BG = 0xF0101018, HEADER_BG = 0xFF181822, FIELD = 0xFF171722, CELL = 0xFF1E1E2A,
-            CELL_HOVER = 0xFF3A3A55, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA,
-            DIVIDER = 0xFF33334A, BTN = 0xFF2E2E42, RED = 0xFFFF7070;
-    private static final int CELL_SIZE = 18, MAX_COLS = 16;
+    private static final int CELL_SIZE = 20, MAX_COLS = 16;
 
     private record Entry(String id, String name, String key) {}
-    private record Button(int x1, int y1, int x2, int y2, Runnable action) {
-        boolean contains(double x, double y) { return x >= x1 && x < x2 && y >= y1 && y < y2; }
-    }
 
     private final Screen parent;
-    private final List<Button> buttons = new ArrayList<>();
+    private final Ui ui = new Ui();
 
     // grid step
     private String query = "";
@@ -97,24 +91,27 @@ public class BazaarPickerScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
         refresh();
-        buttons.clear();
+        ui.begin();
         if (picked == null) drawGrid(g, mx, my); else drawPrice(g, mx, my);
     }
 
     private void drawGrid(GuiGraphicsExtractor g, int mx, int my) {
+        int footH = ui.lineH() + 5;
         cols = Math.max(4, Math.min(MAX_COLS, (width - 40) / CELL_SIZE));
-        int pw = cols * CELL_SIZE + 22;
-        int rowsFit = Math.max(3, Math.min(10, (height - 70) / CELL_SIZE));
+        int pw = cols * CELL_SIZE + Ui.PAD * 2 + 7;
+        int rowsFit = Math.max(3, Math.min(10, (height - 12 - 45 - footH) / CELL_SIZE));
         gridH = rowsFit * CELL_SIZE;
-        int ph = gridH + 46;
+        int ph = gridH + 45 + footH;
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        g.fill(px, py, px + pw, py + ph, BG);
+        ui.panel(g, px, py, pw, ph);
+        ui.title(g, "Bazaar Price Alert", px + Ui.PAD + 2, py + 9);
+        ui.chipRight(g, mx, my, px + pw - Ui.PAD, py + 5, "Back", this::onClose);
 
         // search field across the top
-        box(g, mx, my, px + 7, py + 7, px + pw - 7, py + 25, query, "Search...");
+        box(g, mx, my, px + Ui.PAD, py + 23, px + pw - Ui.PAD, py + 39, query, "Search...");
 
-        gridX = px + 8;
-        gridY = py + 29;
+        gridX = px + Ui.PAD;
+        gridY = py + 43;
         int rows = (shown.size() + cols - 1) / cols;
         maxScroll = Math.max(0, rows * CELL_SIZE - gridH);
         scroll = Math.max(0, Math.min(maxScroll, scroll));
@@ -130,33 +127,29 @@ public class BazaarPickerScreen extends Screen {
                 boolean hover = mx >= x && mx < x + CELL_SIZE && my >= y && my < y + CELL_SIZE
                         && my >= gridY && my < gridY + gridH;
                 if (hover) hovered = shown.get(i);
-                g.fill(x, y, x + CELL_SIZE - 1, y + CELL_SIZE - 1, hover ? CELL_HOVER : CELL);
+                Rounded.fill(g, x, y, CELL_SIZE - 1, CELL_SIZE - 1, 4, hover ? Ui.BTN_HOVER : Ui.CARD);
                 g.item(BazaarItems.icon(shown.get(i).id()), x + 1, y + 1);
             }
         }
         g.disableScissor();
 
-        // scrollbar
-        barX = gridX + cols * CELL_SIZE + 2;
-        g.fill(barX, gridY, barX + 5, gridY + gridH, FIELD);
-        int barH = maxScroll == 0 ? gridH : Math.max(12, gridH * gridH / (gridH + maxScroll));
-        int barY = gridY + (maxScroll == 0 ? 0 : (gridH - barH) * scroll / maxScroll);
-        g.fill(barX, barY, barX + 5, barY + barH, DIVIDER);
+        barX = gridX + cols * CELL_SIZE + 3;
+        ui.scrollbar(g, barX, gridY, gridH, gridH + maxScroll, scroll);
 
         BazaarPrices bz = ItemPricer.bazaar();
         String foot;
-        int color = GRAY;
+        int color = Ui.GRAY;
         if (!bz.isLoaded()) {
             foot = bz.status();
-            g.text(font, "Loading items...", gridX + 4, gridY + 6, GRAY);
+            ui.text(g, "Loading items...", gridX + 4, gridY + 6, Ui.LIGHT);
         } else if (!ItemPricer.items().loaded()) {
             String why = ItemPricer.items().error();
             foot = why.isEmpty() ? "Loading item names..." : "Item names failed to load, retrying: " + why;
-            color = why.isEmpty() ? GRAY : RED;
+            color = why.isEmpty() ? Ui.GRAY : Ui.RED;
         } else {
-            foot = shown.isEmpty() ? "Nothing matches your search." : shown.size() + " items";
+            foot = shown.isEmpty() ? "Nothing matches your search." : shown.size() + " items. Click one to set an alert.";
         }
-        g.text(font, fit(foot, pw - 16), px + 8, py + ph - 12, color);
+        ui.whole(g, foot, px + Ui.PAD + 2, gridY + gridH + 4, pw - Ui.PAD * 2 - 4, color);
 
         if (hovered != null) {
             g.setComponentTooltipForNextFrame(font, List.of(
@@ -168,32 +161,38 @@ public class BazaarPickerScreen extends Screen {
     }
 
     private void drawPrice(GuiGraphicsExtractor g, int mx, int my) {
-        int pw = Math.min(width - 10, 290), ph = 164;
+        int pw = Math.min(width - 12, 290), ph = 142 + ui.lineH();
         int px = (width - pw) / 2, py = (height - ph) / 2;
-        g.fill(px, py, px + pw, py + ph, BG);
-        g.fill(px, py, px + pw, py + 26, HEADER_BG);
-        g.item(BazaarItems.icon(picked.id()), px + 8, py + 5);
-        g.text(font, fit(picked.name(), pw - 40), px + 30, py + 9, ACCENT);
+        ui.panel(g, px, py, pw, ph);
+        int left = px + Ui.PAD, right = px + pw - Ui.PAD;
+        g.item(BazaarItems.icon(picked.id()), left, py + 5);
+        if (font.width(picked.name()) <= right - left - 22) ui.title(g, picked.name(), left + 22, py + 9);
+        else ui.whole(g, picked.name(), left + 22, py + 9, right - left - 22, Ui.ACCENT);
 
         BazaarPrices bz = ItemPricer.bazaar();
-        g.text(font, "Instant-buy now: " + AlertLogic.formatPrice(bz.price(picked.id(), true)), px + 10, py + 33, GRAY);
-        g.text(font, "Instant-sell now: " + AlertLogic.formatPrice(bz.price(picked.id(), false)), px + 10, py + 45, GRAY);
+        ui.card(g, left, py + 25, right - left, ui.lineH() * 2 + 6, false);
+        ui.text(g, "Instant-buy now", left + 6, py + 29, Ui.GRAY);
+        ui.textRight(g, AlertLogic.formatPrice(bz.price(picked.id(), true)), right - 6, py + 29, Ui.LIGHT);
+        ui.text(g, "Instant-sell now", left + 6, py + 29 + ui.lineH(), Ui.GRAY);
+        ui.textRight(g, AlertLogic.formatPrice(bz.price(picked.id(), false)), right - 6, py + 29 + ui.lineH(), Ui.LIGHT);
 
-        box(g, mx, my, px + 9, py + 58, px + pw - 9, py + 76, price, "Price, for example 1500, 1.5k, 2m");
+        box(g, mx, my, left, py + 59, right, py + 77, price, "Price, for example 1500, 1.5k, 2m");
 
-        row(g, mx, my, px, py + 82, pw, "Watch", watchInstantBuy ? "Instant-buy" : "Instant-sell",
+        row(g, mx, my, left, py + 82, right, "Watch", watchInstantBuy ? "Instant-buy" : "Instant-sell",
                 () -> watchInstantBuy = !watchInstantBuy);
         boolean up = isAbove();
         shownAbove = up;
-        row(g, mx, my, px, py + 100, pw, "Alert when price is", up ? "At or above" : "At or below",
+        row(g, mx, my, left, py + 102, right, "Alert when price is", up ? "At or above" : "At or below",
                 () -> above = !isAbove());
 
-        double typed = AlertLogic.parsePrice(price);
-        if (!error.isEmpty()) g.text(font, fit(error, pw - 20), px + 10, py + 121, RED);
-        else if (typed > 0) g.text(font, "Target: " + AlertLogic.formatPrice(typed) + " coins", px + 10, py + 121, WHITE);
+        ui.chip(g, mx, my, left, py + 123, 80, "Back", false, this::back);
+        ui.chip(g, mx, my, right - 80, py + 123, 80, "Save", false, this::save);
 
-        button(g, mx, my, px + 10, py + ph - 24, 80, "Back", this::back);
-        button(g, mx, my, px + pw - 90, py + ph - 24, 80, "Save", this::save);
+        double typed = AlertLogic.parsePrice(price);
+        String note = !error.isEmpty() ? error
+                : typed > 0 ? "Target: " + AlertLogic.formatPrice(typed) + " coins" : "Type a price, then Save or press Enter.";
+        ui.whole(g, note, left + 2, py + 140, right - left - 4,
+                !error.isEmpty() ? Ui.RED : typed > 0 ? Ui.LIGHT : Ui.GRAY);
     }
 
     private void box(GuiGraphicsExtractor g, int mx, int my, int x1, int y1, int x2, int y2, String text,
@@ -205,23 +204,11 @@ public class BazaarPickerScreen extends Screen {
         TextBox.draw(g, font, x1, y1, x2, y2, text, placeholder, typing, mx, my);
     }
 
-    private void row(GuiGraphicsExtractor g, int mx, int my, int px, int y, int pw, String label, String value,
+    private void row(GuiGraphicsExtractor g, int mx, int my, int left, int y, int right, String label, String value,
                      Runnable action) {
-        g.text(font, label, px + 10, y + 3, WHITE);
-        button(g, mx, my, px + pw - 110, y, 100, value, action);
-    }
-
-    private void button(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, String label, Runnable action) {
-        Button b = new Button(x, y, x + w, y + 14, action);
-        g.fill(x, y, x + w, y + 14, b.contains(mx, my) ? CELL_HOVER : BTN);
-        g.text(font, label, x + (w - font.width(label)) / 2, y + 3, WHITE);
-        buttons.add(b);
-    }
-
-    private String fit(String s, int maxW) {
-        if (font.width(s) <= maxW) return s;
-        while (!s.isEmpty() && font.width(s + "...") > maxW) s = s.substring(0, s.length() - 1);
-        return s + "...";
+        ui.card(g, left, y, right - left, 18, false);
+        ui.text(g, label, left + 6, ui.textY(y, 18), Ui.WHITE);
+        ui.chip(g, mx, my, right - 102, y + 2, 100, value, false, action);
     }
 
     // ------------------------------------------------------------ price step
@@ -286,9 +273,7 @@ public class BazaarPickerScreen extends Screen {
             double mx = event.x(), my = event.y();
             typing = mx >= boxX1 && mx < boxX2 && my >= boxY1 && my < boxY2;
             if (typing) return true;
-            for (Button b : buttons) {
-                if (b.contains(mx, my)) { b.action().run(); return true; }
-            }
+            if (ui.click(mx, my)) return true;
             if (picked == null) {
                 if (mx >= barX && mx < barX + 5 && my >= gridY && my < gridY + gridH) {
                     draggingBar = true;

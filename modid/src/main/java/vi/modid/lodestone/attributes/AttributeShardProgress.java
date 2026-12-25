@@ -52,6 +52,7 @@ public final class AttributeShardProgress {
 						new TypeToken<LinkedHashMap<String, Entry>>() {
 						}.getType());
 				if (loaded != null) {
+					loaded.values().removeIf(java.util.Objects::isNull);
 					entries = loaded;
 				}
 			}

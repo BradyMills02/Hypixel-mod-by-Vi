@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.chocolate.ChocolateShopFeature;
+import vi.modid.chocolate.ShopPurchase;
 import vi.modid.hunting.ShardData;
 import vi.modid.hunting.ShardMenuReader;
 import vi.modid.hunting.ShardOwnership;
@@ -107,6 +108,10 @@ public final class ChocolateShopClient {
         if (!(low.contains("bought") || low.contains("purchased"))) return;
         ShardData.Shard shard = ShardData.get().findInText(msg);
         if (!ChocolateShopFeature.isChocolateShard(shard)) return;
+        if (!ShopPurchase.matches(msg)) {
+            if (feature.debug.get()) SkyHubClient.LOGGER.info("[chocolate shop] not counted as a shop purchase: {}", msg);
+            return;
+        }
         int qty = 1;
         Matcher m = QTY.matcher(msg);
         if (m.find()) qty = Math.max(1, ShardMenuReader.num(m.group(1) != null ? m.group(1) : m.group(2)));

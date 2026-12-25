@@ -50,6 +50,8 @@ If nothing shows up when you mine
 
 ## New on this branch
 
+- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Saved in `config/skyhub_pet_wheel.json`.
+
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
@@ -96,9 +98,10 @@ What it tracks, for the current **session** and the current **mayor term** (show
 - **Burrow coins**: "Wow! You dug out X coins!" coins that went to your purse (only when no Avarice crown is
   eating them, so nothing is counted twice).
 - **Loot value**: RARE DROP messages plus [Sacks] gains while you're digging (a drop and its later sack
-  message count once). Bazaar items are priced live. Auction House items (Minos Relic, Crown of Greed...) have
-  no free live price: put your own in `config/skyhub_diana_prices.json` (name -> coins each), then press
-  "Refresh Now". Unpriced items show `n/a` and don't count toward profit.
+  message count once). Bazaar items are priced live. Items the Bazaar doesn't sell (Manti-core, Shimmering
+  Wool...) use the cheapest Buy It Now price, before auction fees ("Use Auction Prices" turns that off). To set your
+  own price, put it in `config/skyhub_diana_prices.json` (name -> coins each) and press "Refresh Now". Unpriced
+  items show `n/a` and don't count toward profit; rare ones are listed first so they can't be missed.
 - **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
   not count coins sitting in the helmet).
 
@@ -108,6 +111,35 @@ lists every term you've tracked.
 
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.
+
+## Diana Mob Highlight (Events > Diana, on by default)
+
+Your own Diana mobs get a glowing outline around the model while they're in view (never through walls). The color shows
+how often burrows give that mob, common to rare:
+
+- White: Minos Hunter, Siamese Lynxes
+- Green: Stranded Nymph, Cretan Bull
+- Blue: Harpy, Gaia Construct
+- Purple: Minotaur, Minos Champion
+- Cyan (elusive): Sphinx, Minos Inquisitor, Manticore, King Minos
+
+Only one Siamese Lynx of a pair can be hit at a time, and the game shows angry villager particles over it. Only that one
+glows, and the glow moves when the particles do. Both glow until the particles have been seen, so if particles are
+hidden by another mod or setting, both stay lit.
+
+A mob is yours when the "Spawned by: <you>" line under its name has your name. With "Only Highlight My Mobs" off, other
+players' mobs glow grey. If a mob is outlined wrongly or not at all: turn on "Log Mob / Spawned By Lines (debug)" and send me the
+`[diana highlight]` lines from logs/latest.log.
+
+## Cocooned Mob Marker (Events > Diana, on by default)
+
+When chat says "CAUGHT! You cocooned a ..." for a Diana mob, the spot gets a box, a beam and a label with the mob's
+name, distance and a rough hatch countdown (about 6.4 s). After it hatches the marker moves to where you last had the mob
+in sight; it never shows a mob's position through walls. It goes away when the mob dies near you, when you come back and
+the mob isn't there, after "Remove Marker After" minutes, or when you change lobby.
+
+If a marker is in the wrong place or goes away too early: turn on "Log Cocoon Markers (debug)" and send me the
+`[cocoon marker]` lines from logs/latest.log.
 
 ---
 # Hunting tab + Chocolate Shop Shards
@@ -241,7 +273,7 @@ Fuel keeps burning while you're offline, so the countdown does too.
 - Chat message and sound when a minion runs out, wherever you are (also for minions that ran out while you were away).
 - Hover the fuel in a minion's menu to see when it runs out, as a day and time.
 - Settings: hide minions with no fuel, only show minions running low (and the "low" hours), most rows, coordinates,
-  fuel name, "Forget All Minions" (use it after you move minions around).
+  fuel name, "Forget All Fuel Data" (use it after you move minions around; profit history is kept).
 
 Display only: it reads the menu you opened and never clicks or moves anything.
 
@@ -338,7 +370,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   takes (cheapest way: gain each enchant's levels from 0, apply, repeat) and how many Grand / Titanic / Colossal
   Experience Bottles buy it (cheapest by default, or pick one). Stars, reforges and gemstones aren't priced yet.
   "?" means no price / no known XP cost. Collection XP discounts (-25% on some enchants) aren't applied.
-  XP costs come from NEU-REPO's enchants_xp_cost (MIT, `assets/modbyvi/items/`). Debug toggle logs the hovered
+  XP costs come from NEU-REPO's enchants_xp_cost (MIT, `assets/modbyvi/data/`). Debug toggle logs the hovered
   item's hidden data as `[price breakdown]`.
 - **Commissions & Powder** (Mining): your commissions (DONE in green) and powder from the tab list, with powder gained
   this session and powder/hour (pauses when powder stops going up; spending powder never counts as negative).

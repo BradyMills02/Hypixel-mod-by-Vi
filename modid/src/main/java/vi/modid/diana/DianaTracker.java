@@ -58,7 +58,7 @@ public final class DianaTracker {
                 activity(now);
                 each(now, s -> s.addItem(e.item(), e.amount()));
                 Deque<Long> q = recentDrops.computeIfAbsent(DianaChat.norm(e.item()), k -> new ArrayDeque<>());
-                for (long i = 0; i < e.amount(); i++) q.add(now);
+                for (long i = 0; i < Math.min(e.amount(), 1000); i++) q.add(now);
             }
         }
     }

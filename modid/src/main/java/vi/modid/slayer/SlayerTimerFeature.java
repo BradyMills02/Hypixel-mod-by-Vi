@@ -1,5 +1,6 @@
 package vi.modid.slayer;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -9,8 +10,6 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -54,18 +53,13 @@ public class SlayerTimerFeature extends Feature {
 
     public void init(Path configDir) {
         file = configDir.resolve("skyhub_slayer.json");
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            Map<String, Long> m = GSON.fromJson(r, new TypeToken<Map<String, Long>>() {}.getType());
-            if (m != null) best.putAll(m);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
-        }
+        Map<String, Long> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Long>>() {}.getType(), LOGGER);
+        if (m != null) m.forEach((boss, ms) -> { if (ms != null) best.put(boss, ms); });
     }
 
     private void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(best, w); }
+        try { SafeFiles.write(file, GSON.toJson(best)); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 

@@ -11,8 +11,6 @@ import java.util.List;
 public class ShardPlannerFeature extends Feature {
     public final Setting.Action open = add(new Setting.Action("open", "Shard Planner", "Open",
             () -> vi.modid.client.gui.ShardBrowserScreen.open(this)));
-    public final Setting.Choice planBy = add(new Setting.Choice("plan_by", "Plan By",
-            List.of("Coins", "Hunting Time"), "Coins"));
     public final Setting.Choice buyPrice = add(new Setting.Choice("buy_price", "Bazaar Price",
             List.of("Instant Buy", "Buy Order"), "Instant Buy"));
     public final Setting.Bool tooltips = add(new Setting.Bool("tooltips", "Shard Tooltips: Have / Shards Still Needed", true));
@@ -31,10 +29,6 @@ public class ShardPlannerFeature extends Feature {
         super("shard_planner", "Shard Planner",
                 "Which attribute shards to get first for each goal, plus fusion routes.", Category.HUNTING);
         settingsOnly();
-    }
-
-    public FusionSolver.Mode mode() {
-        return "Coins".equals(planBy.get()) ? FusionSolver.Mode.COINS : FusionSolver.Mode.TIME;
     }
 
     public boolean instantBuy() { return "Instant Buy".equals(buyPrice.get()); }

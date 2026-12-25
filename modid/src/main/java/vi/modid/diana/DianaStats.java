@@ -48,6 +48,9 @@ public final class DianaStats {
         if (crownTotals == null) crownTotals = new LinkedHashMap<>();
         if (crownSources == null) crownSources = new LinkedHashMap<>();
         if (crownSourceCounts == null) crownSourceCounts = new LinkedHashMap<>();
+        for (Map<String, ?> m : java.util.List.of(items, mobs, crownGains, crownMs, crownTotals, crownSources, crownSourceCounts)) {
+            m.values().removeIf(java.util.Objects::isNull);
+        }
     }
 
     public static double perHour(double amount, long activeMs) {

@@ -1,5 +1,6 @@
 package vi.modid.fishing;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -88,20 +89,15 @@ public class FishingFeature extends Feature {
         SeaCreatureData.init(configDir);
         file = configDir.resolve("skyhub_fishing.json");
         Map<String, FishingStats> saved = new LinkedHashMap<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file)) {
-                Map<String, FishingStats> loaded = GSON.fromJson(r, new TypeToken<Map<String, FishingStats>>() {}.getType());
-                if (loaded != null) saved.putAll(loaded);
-            } catch (Exception e) {
-                LOGGER.warn("Could not read {}, starting fresh", file, e);
-            }
-        }
+        Map<String, FishingStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, FishingStats>>() {}.getType(), LOGGER);
+        if (loaded != null) saved.putAll(loaded);
+        saved.values().removeIf(java.util.Objects::isNull);
         tracker = new FishingTracker(saved);
     }
 
     public void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(new TreeMap<>(tracker.totalAll()), w); }
+        try { SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll()))); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 
@@ -162,13 +158,29 @@ public class FishingFeature extends Feature {
     /** The pile the HUD panels show right now: the current area/type, session or all-time. */
     public Summary current() {
         String key = tracker.bucket();
-        return summarize(key, showingTotal() ? tracker.total(key) : tracker.session(key));
+        FishingStats s = showingTotal() ? tracker.total(key) : tracker.session(key);
+        long now = System.currentTimeMillis();
+        // the HUD asks every frame; pricing once a second is enough. A reset or view change gives a new stats object.
+        if (cached == null || cached.stats() != s || !cached.key().equals(key) || now - cachedAt >= 1000) {
+            cached = summarize(key, s);
+            cachedAt = now;
+        }
+        return cached;
     }
+
+    private Summary cached;
+    private long cachedAt;
+    private final Map<String, Double> baitPrices = new java.util.HashMap<>();
+    private long baitPricesAt;
 
     /** Price of one bait (for the bait cost line), 0 if unknown. */
     public double baitPrice(String bait) {
-        ItemPricer.Price p = pricer.price(bait, false, 0, false);
-        return p.known() ? p.each() : 0;
+        long now = System.currentTimeMillis();
+        if (now - baitPricesAt >= 1000) { baitPrices.clear(); baitPricesAt = now; }
+        return baitPrices.computeIfAbsent(bait, b -> {
+            ItemPricer.Price p = pricer.price(b, false, 0, false);
+            return p.known() ? p.each() : 0.0;
+        });
     }
 
     // ------------------------------------------------------------------ buttons

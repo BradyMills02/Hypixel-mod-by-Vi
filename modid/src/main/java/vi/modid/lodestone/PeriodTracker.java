@@ -1,5 +1,6 @@
 package vi.modid.lodestone;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
@@ -56,15 +57,14 @@ public final class PeriodTracker {
 	}
 
 	private void load() {
-		try {
-			if (Files.exists(file)) {
-				Data loaded = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Data.class);
-				if (loaded != null) {
-					data = loaded;
-				}
+		Data loaded = SafeFiles.readJson(file, GSON, Data.class, logger);
+		if (loaded != null) {
+			if (usable(loaded.session) && usable(loaded.daily) && usable(loaded.total)) {
+				data = loaded;
+			} else {
+				logger.warn("Damaged {}, keeping a copy as .bad", file);
+				SafeFiles.backUp(file, logger);
 			}
-		} catch (IOException | RuntimeException e) {
-			logger.warn("Failed to load {}", file, e);
 		}
 		long now = System.currentTimeMillis();
 		if (data.session.periodStartMillis == 0) {
@@ -76,9 +76,13 @@ public final class PeriodTracker {
 		checkDailyRollover(now);
 	}
 
+	private static boolean usable(Period p) {
+		return p != null && p.items != null && !p.items.containsValue(null);
+	}
+
 	public void save() {
 		try {
-			Files.writeString(file, GSON.toJson(data), StandardCharsets.UTF_8);
+			SafeFiles.write(file, GSON.toJson(data));
 		} catch (IOException e) {
 			logger.warn("Failed to save {}", file, e);
 		}

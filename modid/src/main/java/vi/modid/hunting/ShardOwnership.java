@@ -1,5 +1,6 @@
 package vi.modid.hunting;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -38,13 +39,9 @@ public final class ShardOwnership {
 
     public static void init(Path configDir) {
         file = configDir.resolve("skyhub_shards.json");
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            Map<String, Entry> m = GSON.fromJson(r, new TypeToken<Map<String, Entry>>() {}.getType());
-            if (m != null) DATA.putAll(m);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
-        }
+        Map<String, Entry> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Entry>>() {}.getType(), LOGGER);
+        if (m != null) DATA.putAll(m);
+        DATA.values().removeIf(java.util.Objects::isNull);
     }
 
     /** Entry for a shard, created empty if we've never seen it. */
@@ -106,8 +103,8 @@ public final class ShardOwnership {
     public static void save() {
         if (file == null) return;
         dirty = false;
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(DATA, w);
+        try {
+            SafeFiles.write(file, GSON.toJson(DATA));
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file, e);
         }

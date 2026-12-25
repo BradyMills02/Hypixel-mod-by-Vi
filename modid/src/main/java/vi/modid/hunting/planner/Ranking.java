@@ -114,6 +114,7 @@ final class Ranking {
             Cost insta = shards == 0 ? Cost.NOTHING : prices.cost(i, shards, true);
             Cost order = shards == 0 ? Cost.NOTHING : prices.cost(i, shards, false);
             double score = perLevel(i, o.goal(), stats, all, 0) * levels;
+            if (o.show() == Options.Show.CHEAPER_TO_FUSE && !(o.instantBuy() ? insta : order).fusion()) continue;
             double coins = (o.instantBuy() ? insta : order).coins();
             double key = maxed ? Double.NaN : switch (o.sort()) {
                 case BEST_VALUE -> shards == 0 ? Double.POSITIVE_INFINITY : score / coins;

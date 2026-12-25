@@ -91,7 +91,11 @@ public class VisitorsFeature extends Feature {
         if (count >= 0 && newCount > count) {
             int full = (int) Math.round(max.get());
             if (fullAlert.get() && newCount >= full) Alerts.show("Visitor queue full (" + newCount + ")!", GOLD, sound.get());
-            else if (newAlert.get()) Alerts.show("New visitor" + (newNames.isEmpty() ? "" : ": " + newNames.get(newNames.size() - 1)), LIME, sound.get());
+            else if (newAlert.get()) {
+                List<String> arrived = new ArrayList<>(newNames);
+                for (String old : names) arrived.remove(old);
+                Alerts.show("New visitor" + (arrived.isEmpty() ? "" : ": " + String.join(", ", arrived)), LIME, sound.get());
+            }
         }
         count = newCount;
         names.clear();

@@ -1,5 +1,6 @@
 package vi.modid.diana;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -9,6 +10,7 @@ import vi.modid.client.Chat;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
+import vi.modid.skyblock.LowestBinPrices;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -44,6 +46,7 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
+    public final Setting.Bool auctionPrices = add(new Setting.Bool("auction_prices", "Use Auction Prices (Lowest BIN)", true));
     /** Drops you can switch to NPC sell price. Pet items and the Hilt start on. */
     private static final String[][] NPC_DROPS = {
             {"Crochet Tiger Plushie", "Pet Item"}, {"Antique Remedies", "Pet Item"},
@@ -72,7 +75,7 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Slider crownX = inLayout(new Setting.Slider("crown_x", "Crown Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider crownY = inLayout(new Setting.Slider("crown_y", "Crown Panel Y (%)", 0, 0, 100, 1));
     public final Setting.Slider crownScale = inLayout(new Setting.Slider("crown_scale", "Crown Panel Size", 1.0, 0.5, 3.0, 0.1));
-    public final Setting.Action refresh = add(new Setting.Action("refresh_prices", "Prices (Bazaar + manual file)", "Refresh Now", this::refreshPrices));
+    public final Setting.Action refresh = add(new Setting.Action("refresh_prices", "Prices (Bazaar + Auction + manual file)", "Refresh Now", this::refreshPrices));
     public final Setting.Action crownSources = add(new Setting.Action("crown_sources", "Crown Coin Sources", "Open",
             () -> vi.modid.client.gui.CrownSourcesScreen.open(this)));
     public final Setting.Action history = add(new Setting.Action("history", "Past Mayor Terms", "Print to Chat", this::printHistory));
@@ -113,34 +116,25 @@ public class DianaTrackerFeature extends Feature {
         prices.init(configDir);
         file = configDir.resolve("skyhub_diana.json");
         Map<Integer, DianaStats> terms = new LinkedHashMap<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file)) {
-                Map<Integer, DianaStats> loaded = GSON.fromJson(r, new TypeToken<Map<Integer, DianaStats>>() {}.getType());
-                if (loaded != null) terms.putAll(loaded);
-            } catch (Exception e) {
-                LOGGER.warn("Could not read {}, starting fresh", file, e);
-            }
-        }
+        Map<Integer, DianaStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<Integer, DianaStats>>() {}.getType(), LOGGER);
+        if (loaded != null) terms.putAll(loaded);
+        terms.values().removeIf(java.util.Objects::isNull);
         tracker = new DianaTracker(terms);
 
         sinceFile = configDir.resolve("skyhub_diana_since.json");
-        DianaSince.Data sd = null;
-        if (Files.exists(sinceFile)) {
-            try (Reader r = Files.newBufferedReader(sinceFile)) { sd = GSON.fromJson(r, DianaSince.Data.class); }
-            catch (Exception e) { LOGGER.warn("Could not read {}", sinceFile, e); }
-        }
+        DianaSince.Data sd = SafeFiles.readJson(sinceFile, GSON, DianaSince.Data.class, LOGGER);
         since = new DianaSince(sd);
     }
 
     public void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) {
-            GSON.toJson(new TreeMap<>(tracker.terms()), w);
+        try {
+            SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.terms())));
         } catch (Exception e) {
             LOGGER.warn("Could not save {}", file, e);
         }
         if (sinceFile != null) {
-            try (Writer w = Files.newBufferedWriter(sinceFile)) { GSON.toJson(since.data(), w); }
+            try { SafeFiles.write(sinceFile, GSON.toJson(since.data())); }
             catch (Exception e) { LOGGER.warn("Could not save {}", sinceFile, e); }
         }
     }
@@ -149,6 +143,7 @@ public class DianaTrackerFeature extends Feature {
         if (!isEnabled()) return;
         long now = System.currentTimeMillis();
         prices.tick();
+        if (auctionPrices.get()) LowestBinPrices.SHARED.tick();
         tracker.tick(now, pauseMs());
         if (now - lastSave > SAVE_EVERY_MS && tracker.takeDirty()) {
             lastSave = now;
@@ -199,11 +194,30 @@ public class DianaTrackerFeature extends Feature {
         public double perHour(double v) { return DianaStats.perHour(v, activeMs); }
     }
 
-    public Summary sessionSummary() { return summarize("Session", tracker.session()); }
+    /** The HUD asks every frame; pricing once a second is enough. A reset gives a new stats object. */
+    private static final class Cache {
+        DianaStats stats;
+        Summary summary;
+        long at;
+    }
+
+    private final Cache sessionCache = new Cache(), termCache = new Cache();
+
+    public Summary sessionSummary() { return cached(sessionCache, "Session", tracker.session()); }
 
     public Summary termSummary() {
         long now = System.currentTimeMillis();
-        return summarize("Year " + SkyBlockTime.electionYear(now) + " Term", tracker.term(now));
+        return cached(termCache, "Year " + SkyBlockTime.electionYear(now) + " Term", tracker.term(now));
+    }
+
+    private Summary cached(Cache c, String label, DianaStats s) {
+        long now = System.currentTimeMillis();
+        if (c.stats != s || now - c.at >= 1000) {
+            c.stats = s;
+            c.summary = summarize(label, s);
+            c.at = now;
+        }
+        return c.summary;
     }
 
     private Summary summarize(String label, DianaStats s) {
@@ -211,12 +225,14 @@ public class DianaTrackerFeature extends Feature {
         double taxF = tax.get() / 100.0, itemValue = 0;
         List<ItemLine> lines = new ArrayList<>();
         for (var e : s.items.entrySet()) {
-            DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF);
+            DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF, auctionPrices.get());
             double v = p.known() ? p.each() * e.getValue() : 0;
             itemValue += v;
             lines.add(new ItemLine(e.getKey(), e.getValue(), v, p.known(), p.source() == DianaPrices.Source.NPC));
         }
-        lines.sort(Comparator.comparingDouble(ItemLine::value).reversed().thenComparing(ItemLine::name));
+        // a rare drop with no price goes first: sorted by its value of 0 it would be cut off by Max Item Lines
+        lines.sort(Comparator.comparing((ItemLine l) -> l.priced() || !prices.isRareDrop(l.name()))
+                .thenComparing(Comparator.comparingDouble(ItemLine::value).reversed()).thenComparing(ItemLine::name));
         double profit = itemValue + s.burrowCoins + (crownAsProfit.get() ? s.crownCoins : 0);
         List<CrownLine> crowns = new ArrayList<>();
         java.util.Set<String> ids = new java.util.LinkedHashSet<>(s.crownGains.keySet());

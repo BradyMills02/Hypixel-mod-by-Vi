@@ -21,7 +21,7 @@ public final class DianaChat {
     private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\([^)]*Magic Find\\)\\s*$");
     private static final Pattern DUG_OUT = Pattern.compile("^You dug out (?:an? )?(.+?)!?$");
     // "Uh oh! You dug out a Minos Hunter!", "Woah! You dug out a Minos Inquisitor!" (prefix varies)
-    private static final Pattern MOB_LINE = Pattern.compile("^(?!.*DROP!).*You dug out (?:a |an |the )?(.+?)!?$");
+    private static final Pattern MOB_LINE = Pattern.compile("^(?!.*DROP!)[A-Za-z ,'!?]{0,24}You dug out (?:a |an |the )?(.+?)!?$");
     /** Diana mobs, longest first so "Minos Champion" wins over shorter matches. Siamese Lynxes come as a pair. */
     public static final java.util.List<String> MOBS = java.util.List.of(
             "Minos Inquisitor", "Minos Champion", "Gaia Construct", "Stranded Nymph", "Siamese Lynx",
@@ -30,9 +30,40 @@ public final class DianaChat {
     private static final Pattern BOOK = Pattern.compile("^Enchanted Book(?:\\s*\\((.+)\\))?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COUNT = Pattern.compile("^(\\d[\\d,]*)x (.+)$");
 
+    // "CAUGHT! You cocooned a Empyrean Harpy!" ("a" even before a vowel). Other mobs' cocoons use the same line.
+    private static final Pattern COCOON = Pattern.compile("^CAUGHT! You cocooned an? (.+?)!.*$");
+
+    // Mob nametags have a level or a health bar; anything else with a mob's name in it is not a mob.
+    private static final Pattern MOB_TAG = Pattern.compile("\\[Lv\\s?\\d+]|❤");
+    private static final Pattern DEAD_TAG = Pattern.compile("(?:^|\\s)0(?:/[\\d.,]+[kKmMbB]?)?❤");
+
     private DianaChat() {}
 
+    /** The Diana mob in a "You cocooned a ..." line without its tier word, or null for any other line or mob. */
+    public static String cocoonedMob(String raw) {
+        Matcher m = COCOON.matcher(clean(raw));
+        return m.matches() ? mobIn(m.group(1)) : null;
+    }
+
+    /** The Diana mob named somewhere in this text (chat or a nametag), or null. */
+    public static String mobIn(String text) {
+        String low = text.toLowerCase(java.util.Locale.ROOT);
+        for (String mob : MOBS) if (low.contains(mob.toLowerCase(java.util.Locale.ROOT))) return mob;
+        return null;
+    }
+
     public static String clean(String raw) { return COLOR.matcher(raw).replaceAll("").trim(); }
+
+    /** The Diana mob a floating nametag belongs to, or null if it isn't a Diana mob's nametag. */
+    public static String mobInTag(String tag) {
+        if (!MOB_TAG.matcher(tag).find()) return null;
+        String mob = mobIn(tag);
+        // the two Siamese Lynxes have their own names above their heads
+        return mob == null && (tag.contains("Bagheera") || tag.contains("Azrael")) ? "Siamese Lynx" : mob;
+    }
+
+    /** True once a nametag's health has reached 0. */
+    public static boolean isDeadTag(String tag) { return DEAD_TAG.matcher(tag).find(); }
 
     /** Returns null for anything that isn't a Diana line we track. */
     public static Event parse(String raw) {
@@ -47,10 +78,8 @@ public final class DianaChat {
 
         m = MOB_LINE.matcher(s);
         if (m.matches()) {
-            String dug = m.group(1).toLowerCase(java.util.Locale.ROOT);
-            for (String mob : MOBS) {
-                if (dug.contains(mob.toLowerCase(java.util.Locale.ROOT))) return new Event(Kind.MOB, mob, 1);
-            }
+            String mob = mobIn(m.group(1));
+            if (mob != null) return new Event(Kind.MOB, mob, 1);
         }
 
         m = DROP.matcher(s);

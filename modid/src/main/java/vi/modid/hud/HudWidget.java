@@ -107,7 +107,7 @@ public final class HudWidget {
                      BooleanSupplier active, Function<Boolean, Content> content) {
         this.name = name; this.x = x; this.y = y; this.scale = scale;
         this.active = active; this.content = content;
-        this.defX = x.get(); this.defY = y.get(); this.defScale = scale.get();
+        this.defX = x.defaultValue(); this.defY = y.defaultValue(); this.defScale = scale.defaultValue();
     }
 
     public void resetToDefault() { x.set(defX); y.set(defY); scale.set(defScale); }

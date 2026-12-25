@@ -1,5 +1,6 @@
 package vi.modid.foraging;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -72,20 +73,15 @@ public class ForagingFeature extends Feature {
         pricer.init(configDir, "skyhub_foraging_prices.json", Map.of());
         file = configDir.resolve("skyhub_foraging.json");
         Map<String, ForagingStats> saved = new LinkedHashMap<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file)) {
-                Map<String, ForagingStats> loaded = GSON.fromJson(r, new TypeToken<Map<String, ForagingStats>>() {}.getType());
-                if (loaded != null) saved.putAll(loaded);
-            } catch (Exception e) {
-                LOGGER.warn("Could not read {}, starting fresh", file, e);
-            }
-        }
+        Map<String, ForagingStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, ForagingStats>>() {}.getType(), LOGGER);
+        if (loaded != null) saved.putAll(loaded);
+        saved.values().removeIf(java.util.Objects::isNull);
         tracker = new ForagingTracker(saved);
     }
 
     public void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(new TreeMap<>(tracker.totalAll()), w); }
+        try { SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll()))); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 

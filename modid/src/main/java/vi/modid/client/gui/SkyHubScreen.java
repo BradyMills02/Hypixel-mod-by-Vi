@@ -17,6 +17,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -25,16 +26,11 @@ import java.util.Set;
 
 /**
  * Tabbed settings menu: category tabs on the left (with subcategory tabs under Combat etc.),
- * feature cards on the right. Everything is drawn manually so there are only a few
- * Minecraft API touch points: extractRenderState, fill, text, scissor, and mouse input.
+ * feature cards on the right, in the shared {@link Ui} look of the Shard Planner.
  */
 public class SkyHubScreen extends Screen {
-    private static final int SIDEBAR_W = 135, TAB_H = 16, SUB_H = 14, CARD_H = 30, ROW_H = 20;
-
-    private static final int BG = 0xF0101018, SIDEBAR_BG = 0xFF181822, TAB_SEL = 0xFF2A2A3C,
-            TAB_HOVER = 0xFF222232, ACCENT = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA,
-            LIGHT = 0xFFDDDDDD, CARD = 0xFF1E1E2A, CARD_HOVER = 0xFF262636, SUB = 0xFF171722,
-            DIVIDER = 0xFF33334A, ON = 0xFF3DDC84, OFF = 0xFF55556A, TRACK = 0xFF33334A, BTN = 0xFF2E2E42;
+    private static final int SEARCH_W = 120, ROW_H = 18, ROW_GAP = 1, SUB = 0xFF171722, HALO = 0x40FFFFFF,
+            TOGGLE_W = 24, TOGGLE_H = 12;
 
     // remembered between openings
     private static Category selCategory = Category.GENERAL;
@@ -43,19 +39,14 @@ public class SkyHubScreen extends Screen {
     private static String query = "";
 
     private boolean searchFocused;
-    private Hit searchHit;
     private Setting.Keybind listening; // a key button waiting for the next press
     private boolean swallowChar; // the letter typed by the key just bound must not start a search
 
     private int scroll, contentHeight, areaTop, areaBottom;
-    private final List<Hit> tabHits = new ArrayList<>();
-    private final List<Hit> hits = new ArrayList<>();
+    private final Ui ui = new Ui(); // header and sidebar
+    private final Ui list = new Ui(); // the scrolled cards, only clickable inside their area
     private final List<SliderHit> sliderHits = new ArrayList<>();
     private SliderHit dragging;
-
-    private record Hit(int x1, int y1, int x2, int y2, Runnable action) {
-        boolean contains(double x, double y) { return x >= x1 && x < x2 && y >= y1 && y < y2; }
-    }
 
     private record SliderHit(int x1, int y1, int x2, int y2, int trackX1, int trackX2, Setting.Slider slider) {
         boolean contains(double x, double y) { return x >= x1 && x < x2 && y >= y1 && y < y2; }
@@ -79,227 +70,255 @@ public class SkyHubScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractRenderState(g, mx, my, partialTick);
-        tabHits.clear();
-        hits.clear();
+        ui.begin();
+        list.begin();
         sliderHits.clear();
 
-        int pw = Math.min(width - 20, 540), ph = Math.min(height - 20, 330);
+        int pw = Math.min(width - 12, 620), ph = Math.min(height - 12, 400);
         int px = (width - pw) / 2, py = (height - ph) / 2;
+        int left = px + Ui.PAD, right = px + pw - Ui.PAD;
+        ui.panel(g, px, py, pw, ph);
 
-        g.fill(px, py, px + pw, py + ph, BG);
-        g.fill(px, py, px + SIDEBAR_W, py + ph, SIDEBAR_BG);
-        text(g, "Lodestone", px + 12, py + 10, ACCENT);
+        int sideW = sidebarWidth(pw);
+        int x0 = left + sideW + Ui.PAD;
 
-        drawSidebar(g, mx, my, px, py, ph);
-        drawContent(g, mx, my, px, py, pw, ph);
-        drawSearch(g, px, py, pw, mx, my);
+        // header: name, where you are, search and close
+        ui.title(g, "Lodestone", left + 2, py + 9);
+        int closeX = ui.chipRight(g, mx, my, right, py + 5, "Close", this::onClose);
+        int searchX1 = closeX - Ui.GAP, searchX0 = searchX1 - SEARCH_W;
+        TextBox.draw(g, font, searchX0, py + 5, searchX1, py + 5 + Ui.CHIP_H, query, "Search settings...",
+                searchFocused, mx, my);
+        ui.clickable(searchX0, py + 5, SEARCH_W, Ui.CHIP_H, () -> searchFocused = true);
+
+        String title = searching() ? "Search results"
+                : selCategory.displayName() + (selSub != null ? "  >  " + selSub : "");
+        int titleX = Math.max(x0, left + font.width("Lodestone") + 12);
+        ui.whole(g, title, titleX, py + 9, searchX0 - titleX - 6, Ui.WHITE);
+        g.fill(left, py + 23, right, py + 24, Ui.DIVIDER);
+
+        drawSidebar(g, mx, my, left, py + 27, sideW, py + ph - 5);
+        drawContent(g, mx, my, x0, right - 7, right - 4, py + 27, py + ph - 6);
     }
 
     private boolean searching() { return !query.isBlank(); }
 
-    /** Search box in the top-right corner. Click it (or just start typing) to search every tab. */
-    private void drawSearch(GuiGraphicsExtractor g, int px, int py, int pw, int mx, int my) {
-        int w = 130, x1 = px + pw - 10, x0 = x1 - w, y0 = py + 5, y1 = py + 20;
-        searchHit = new Hit(x0, y0, x1, y1, () -> searchFocused = true);
-        TextBox.draw(g, font, x0, y0, x1, y1, query, "Search settings...", searchFocused, mx, my);
+    /** Wide enough for the longest tab name, so none is cut off. The same on every tab, so nothing jumps. */
+    private int sidebarWidth(int pw) {
+        int w = 80;
+        for (Category c : Category.values()) {
+            w = Math.max(w, ui.width(c.displayName()) + (c.subcategories().isEmpty() ? 12 : 22));
+            for (String sub : c.subcategories()) w = Math.max(w, ui.width(sub) + 26);
+        }
+        return Math.min(w, pw * 2 / 5);
     }
 
-    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int px, int py, int ph) {
-        int y = py + 28;
-        // squeeze the rows a little when there are more tabs than fit (big GUI scale / small window)
-        int rows = Category.values().length, subs = selCategory.subcategories().size();
-        int avail = ph - 32;
-        int tabH = TAB_H, subH = SUB_H;
-        if (rows * tabH + subs * subH > avail) {
-            tabH = Math.max(11, (avail - subs * 12) / rows);
-            subH = Math.max(10, Math.min(SUB_H, tabH - 2));
-        }
-        int tabText = (tabH - 8) / 2, subText = (subH - 8) / 2;
+    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int bottom) {
+        // shorter rows when there are more tabs than fit (big GUI scale or a small window)
+        int rows = Category.values().length + selCategory.subcategories().size();
+        int step = Math.max(9, Math.min(16, (bottom - y) / rows));
         for (Category c : Category.values()) {
-            boolean exact = c == selCategory && selSub == null;
             boolean parent = c == selCategory;
-            Hit tab = new Hit(px + 4, y, px + SIDEBAR_W - 4, y + tabH, () -> select(c, null));
-            g.fill(tab.x1, tab.y1, tab.x2, tab.y2, exact ? TAB_SEL : tab.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-            if (parent) g.fill(px + 4, y + 2, px + 6, y + tabH - 2, ACCENT);
-            if (!c.subcategories().isEmpty()) text(g, parent ? "▼" : "▶", px + 12, y + tabText, parent ? WHITE : GRAY);
-            text(g, c.displayName(), px + (c.subcategories().isEmpty() ? 12 : 22), y + tabText, parent ? WHITE : GRAY);
-            tabHits.add(tab);
-            y += tabH;
+            if (!parent && FeatureRegistry.in(c, null).isEmpty()) continue; // nothing to show there
+            boolean folds = !c.subcategories().isEmpty();
+            int textY = tab(g, mx, my, x, y, w, step - 1, parent && selSub == null, () -> select(c, null));
+            if (parent) Rounded.fill(g, x + 1, y + 2, 2, step - 5, 1, Ui.ACCENT);
+            if (folds) ui.text(g, parent ? "\u25bc" : "\u25b6", x + 6, textY, parent ? Ui.WHITE : Ui.GRAY);
+            int tx = x + (folds ? 16 : 6);
+            ui.whole(g, c.displayName(), tx, textY, x + w - 4 - tx, parent ? Ui.WHITE : Ui.GRAY);
+            y += step;
 
             // subcategory tabs only under the open category, so the sidebar fits as tabs are added
-            for (String sub : parent ? c.subcategories() : java.util.List.<String>of()) {
-                boolean subSel = parent && sub.equals(selSub);
-                Hit st = new Hit(px + 12, y, px + SIDEBAR_W - 4, y + subH, () -> select(c, sub));
-                g.fill(st.x1, st.y1, st.x2, st.y2, subSel ? TAB_SEL : st.contains(mx, my) ? TAB_HOVER : SIDEBAR_BG);
-                if (subSel) g.fill(px + 12, y + 2, px + 14, y + subH - 2, ACCENT);
-                text(g, sub, px + 20, y + subText, subSel ? WHITE : GRAY);
-                tabHits.add(st);
-                y += subH;
+            for (String sub : parent ? c.subcategories() : List.<String>of()) {
+                if (!sub.equals(selSub) && FeatureRegistry.in(c, sub).isEmpty()) continue;
+                boolean picked = sub.equals(selSub);
+                int subY = tab(g, mx, my, x + 8, y, w - 8, step - 1, picked, () -> select(c, sub));
+                ui.whole(g, sub, x + 18, subY, w - 22, picked ? Ui.ACCENT : Ui.GRAY);
+                y += step;
             }
         }
     }
 
-    private void drawContent(GuiGraphicsExtractor g, int mx, int my, int px, int py, int pw, int ph) {
-        int x0 = px + SIDEBAR_W + 10, x1 = px + pw - 10;
-        areaTop = py + 28;
-        areaBottom = py + ph - 8;
+    /** One sidebar row's background and click area; returns the y for its text. */
+    private int tab(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h, boolean picked, Runnable action) {
+        boolean over = mx >= x && mx < x + w && my >= y && my < y + h;
+        if (over || picked) Rounded.fill(g, x, y, w, h, 4, over ? Ui.BTN_HOVER : Ui.TAB_SEL);
+        ui.clickable(x, y, w, h, action);
+        return y + (h - ui.lineH() + 3) / 2;
+    }
 
-        String title = searching() ? "Search results"
-                : selCategory.displayName() + (selSub != null ? "  >  " + selSub : "");
-        text(g, title, x0, py + 10, WHITE);
-        g.fill(x0, py + 22, x1, py + 23, DIVIDER);
+    private void drawContent(GuiGraphicsExtractor g, int mx, int my, int x0, int x1, int barX, int top, int bottom) {
+        areaTop = top;
+        areaBottom = bottom;
 
-        int maxScroll = Math.max(0, contentHeight - (areaBottom - areaTop));
-        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        int view = areaBottom - areaTop;
+        scroll = Math.max(0, Math.min(Math.max(0, contentHeight - view), scroll));
+        if (!inContent(my)) mx = -1; // nothing scrolled out of sight lights up
 
-        g.enableScissor(x0 - 2, areaTop, x1 + 2, areaBottom);
-        int origin = areaTop - scroll + 2;
+        g.enableScissor(x0, areaTop, x1, areaBottom);
+        int origin = areaTop - scroll;
         int y = origin;
-        List<Feature> list = searching() ? FeatureRegistry.search(query) : FeatureRegistry.in(selCategory, selSub);
-        if (list.isEmpty()) {
-            text(g, searching() ? "Nothing matches \"" + query.trim() + "\"." : "No features here yet.", x0, y + 4, GRAY);
+        List<Feature> features = searching() ? FeatureRegistry.search(query) : FeatureRegistry.in(selCategory, selSub);
+        if (features.isEmpty()) {
+            ui.whole(g, searching() ? "Nothing matches \"" + query.trim() + "\"." : "No features here yet.",
+                    x0 + 2, y + 4, x1 - x0 - 4, Ui.GRAY);
             y += 16;
         }
-        for (MenuLayout.Section section : MenuLayout.sections(list, searching() ? null : selCategory)) {
+        for (MenuLayout.Section section : MenuLayout.sections(features, searching() ? null : selCategory)) {
             if (!section.title().isEmpty()) {
-                if (y > origin) y += 4;
-                text(g, section.title(), x0 + 1, y + 1, GRAY);
-                g.fill(x0 + font.width(section.title()) + 7, y + 5, x1, y + 6, DIVIDER);
-                y += 13;
+                if (y > origin) y += 3;
+                ui.text(g, section.title(), x0 + 2, y + 1, Ui.GRAY);
+                int lineY = y + ui.lineH() / 2;
+                g.fill(x0 + ui.width(section.title()) + 8, lineY, x1, lineY + 1, Ui.DIVIDER);
+                y += ui.lineH() + 2;
             }
             for (Feature f : section.features()) {
-                y += drawFeature(g, f, x0, x1, y, mx, my) + 4;
+                y += drawFeature(g, f, x0, x1, y, mx, my) + Ui.GAP;
             }
         }
         g.disableScissor();
-        contentHeight = y - origin;
+        contentHeight = y - origin - Ui.GAP;
+        ui.scrollbar(g, barX, areaTop, view, contentHeight, scroll);
     }
 
     private int drawFeature(GuiGraphicsExtractor g, Feature f, int x0, int x1, int y, int mx, int my) {
         boolean hasSettings = !f.settings().isEmpty();
         boolean settingHit = searching() && f.settings().stream().anyMatch(st -> FeatureRegistry.settingMatches(st, query));
         boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()) || settingHit);
-        boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + CARD_H && my >= areaTop && my < areaBottom;
+        boolean folds = hasSettings && !f.isSettingsOnly();
 
+        int tx = x1 - TOGGLE_W - 8;
+        int textRight = f.isSettingsOnly() ? x1 - 8 : folds ? tx - 16 : tx - 6;
+        int lineH = ui.lineH();
+        // the description wraps, so none of it is cut off
+        List<FormattedCharSequence> about = ui.wrap(f.description(), textRight - x0 - 8);
+        int cardH = 7 + lineH * (1 + about.size());
+
+        boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + cardH;
         // placeholder/not-yet-built features get a dimmer name so they read as unfinished at a glance
         boolean placeholder = f.description().startsWith("(placeholder)");
-        g.fill(x0, y, x1, y + CARD_H, hover ? CARD_HOVER : CARD);
-        text(g, fit(f.name(), x1 - x0 - 80), x0 + 8, y + 5, placeholder ? GRAY : WHITE);
-        text(g, fit(f.description(), x1 - x0 - 80), x0 + 8, y + 17, placeholder ? OFF : GRAY);
+        list.card(g, x0, y, x1 - x0, cardH, hover);
 
-        int tx = x1 - 34;
-        if (searching()) {
-            // which tab this result lives in
+        int nameRight = textRight;
+        if (searching()) { // which tab this result lives in
             String where = f.category().displayName() + (f.subcategory() != null ? " > " + f.subcategory() : "");
-            text(g, where, tx - 22 - font.width(where), y + 5, ACCENT);
+            int whereW = Math.min(ui.width(where), (textRight - x0) / 2);
+            nameRight -= whereW + 6;
+            ui.whole(g, where, textRight - whereW, y + 5, whereW, Ui.ACCENT);
         }
+        ui.whole(g, f.name(), x0 + 8, y + 5, nameRight - x0 - 8, placeholder ? Ui.GRAY : Ui.WHITE);
+        int ay = y + 5 + lineH;
+        for (FormattedCharSequence row : about) {
+            ui.text(g, row, x0 + 8, ay, Ui.GRAY);
+            ay += lineH;
+        }
+
+        int mid = y + (cardH - TOGGLE_H) / 2;
         if (!f.isSettingsOnly()) {
-            drawToggle(g, tx, y + 9, f.isEnabled());
-            hits.add(new Hit(tx, y + 7, tx + 26, y + 21, () -> f.setEnabled(!f.isEnabled())));
+            drawToggle(g, mx, my, tx, mid, f.isEnabled(), () -> f.setEnabled(!f.isEnabled()));
         }
-
-        if (hasSettings && !f.isSettingsOnly()) {
-            text(g, open ? "▼" : "▶", tx - 14, y + 11, GRAY);
-            hits.add(new Hit(x0, y, tx - 4, y + CARD_H, () -> {
+        if (folds) {
+            ui.text(g, open ? "\u25bc" : "\u25b6", tx - 12, mid + 3, hover && mx < tx - 4 ? Ui.ACCENT : Ui.GRAY);
+            clickable(x0, y, tx - 4 - x0, cardH, () -> {
                 if (!expanded.remove(f.id())) expanded.add(f.id());
-            }));
+            });
         }
 
-        int h = CARD_H;
+        int h = cardH;
         if (open) {
-            int sy = y + CARD_H;
+            int sy = y + cardH + ROW_GAP;
             for (Setting<?> s : f.settings()) {
                 boolean hit = settingHit && FeatureRegistry.settingMatches(s, query);
                 if (!s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
-                drawSetting(g, s, x0, x1, sy);
-                sy += ROW_H;
+                drawSetting(g, s, x0 + 8, x1, sy, mx, my);
+                sy += ROW_H + ROW_GAP;
                 if (s instanceof Setting.Slider sl) {
                     HudWidget widget = HudManager.widgetForXSlider(sl);
                     if (widget != null) {
-                        drawMoveRow(g, widget, x0, x1, sy);
-                        sy += ROW_H;
+                        drawMoveRow(g, widget, x0 + 8, x1, sy, mx, my);
+                        sy += ROW_H + ROW_GAP;
                     }
                 }
             }
-            h = sy - y;
+            h = sy - ROW_GAP - y;
         }
         return h;
     }
 
     /** Every tracker panel's X-position slider gets a "Move" button next to it that jumps straight
      * into the HUD editor with that one panel flashed, instead of only being draggable from Edit HUD. */
-    private void drawMoveRow(GuiGraphicsExtractor g, HudWidget widget, int x0, int x1, int y) {
-        g.fill(x0 + 6, y, x1, y + ROW_H, SUB);
-        text(g, "Position", x0 + 24, y + 6, LIGHT);
-        int w = 90, bx0 = x1 - 10 - w;
-        g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
-        text(g, "Move", bx0 + (w - font.width("Move")) / 2, y + 6, WHITE);
-        hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17,
-                () -> Minecraft.getInstance().setScreenAndShow(new HudEditorScreen(widget))));
+    private void drawMoveRow(GuiGraphicsExtractor g, HudWidget widget, int x0, int x1, int y, int mx, int my) {
+        Rounded.fill(g, x0, y, x1 - x0, ROW_H, 4, SUB);
+        int bx = button(g, mx, my, x0, x1, y, "Move", false,
+                () -> Minecraft.getInstance().setScreenAndShow(new HudEditorScreen(widget)));
+        ui.whole(g, "Position", x0 + 16, textY(y), bx - x0 - 22, Ui.LIGHT);
     }
 
-    private void drawSetting(GuiGraphicsExtractor g, Setting<?> s, int x0, int x1, int y) {
+    private void drawSetting(GuiGraphicsExtractor g, Setting<?> s, int x0, int x1, int y, int mx, int my) {
         if (s instanceof Setting.Group grp) {
             // dropdown header: whole row is clickable, arrow shows open/closed
-            g.fill(x0 + 6, y, x1, y + ROW_H, BTN);
-            text(g, (grp.get() ? "▼  " : "▶  ") + s.name(), x0 + 14, y + 6, WHITE);
-            hits.add(new Hit(x0 + 6, y, x1, y + ROW_H, grp::toggle));
+            boolean over = mx >= x0 && mx < x1 && my >= y && my < y + ROW_H;
+            Rounded.fill(g, x0, y, x1 - x0, ROW_H, 4, over ? Ui.BTN_HOVER : Ui.BTN);
+            ui.whole(g, (grp.get() ? "\u25bc  " : "\u25b6  ") + s.name(), x0 + 8, textY(y), x1 - x0 - 16, Ui.WHITE);
+            clickable(x0, y, x1 - x0, ROW_H, grp::toggle);
             return;
         }
-        int indent = s.group() != null ? 10 : 0; // settings inside a dropdown sit slightly to the right
-        g.fill(x0 + 6, y, x1, y + ROW_H, SUB);
-        text(g, s.name(), x0 + 14 + indent, y + 6, LIGHT);
+        int nameX = x0 + (s.group() != null ? 16 : 8); // settings inside a dropdown sit slightly to the right
+        Rounded.fill(g, x0, y, x1 - x0, ROW_H, 4, SUB);
+        int controlX = x1 - 8; // where the control starts; the name gets the room before it
 
         if (s instanceof Setting.Bool b) {
-            int tx = x1 - 34;
-            drawToggle(g, tx, y + 4, b.get());
-            hits.add(new Hit(tx, y + 2, tx + 26, y + 16, b::toggle));
+            controlX = x1 - TOGGLE_W - 8;
+            drawToggle(g, mx, my, controlX, y + (ROW_H - TOGGLE_H) / 2, b.get(), b::toggle);
         } else if (s instanceof Setting.Slider sl) {
-            int bx0 = x1 - 110, bx1 = x1 - 10;
-            g.fill(bx0, y + 8, bx1, y + 12, TRACK);
+            int bx1 = x1 - 10, bx0 = bx1 - Math.min(100, (x1 - x0) / 3);
+            boolean over = dragging != null ? dragging.slider() == sl
+                    : mx >= bx0 - 2 && mx < bx1 + 2 && my >= y && my < y + ROW_H;
             int kx = bx0 + (int) (sl.fraction() * (bx1 - bx0));
-            g.fill(bx0, y + 8, kx, y + 12, ACCENT);
-            g.fill(kx - 2, y + 4, kx + 2, y + 16, WHITE);
+            Rounded.fill(g, bx0, y + 7, bx1 - bx0, 4, 2, Ui.DIVIDER);
+            if (kx > bx0) Rounded.fill(g, bx0, y + 7, kx - bx0, 4, 2, Ui.ACCENT);
+            if (over) Rounded.fill(g, kx - 4, y + 2, 8, 14, 4, HALO);
+            Rounded.fill(g, kx - 2, y + 4, 4, 10, 2, Ui.WHITE);
             String v = sl.display();
-            text(g, v, bx0 - 6 - font.width(v), y + 6, WHITE);
-            sliderHits.add(new SliderHit(bx0 - 2, y + 2, bx1 + 2, y + 18, bx0, bx1, sl));
+            controlX = bx0 - 6 - ui.width(v);
+            ui.text(g, v, controlX, textY(y), Ui.WHITE);
+            sliderHits.add(new SliderHit(bx0 - 2, y, bx1 + 2, y + ROW_H, bx0, bx1, sl));
         } else if (s instanceof Setting.Choice c) {
-            int w = 90, bx0 = x1 - 10 - w;
-            g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
-            String v = c.get();
-            text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
-            hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, c::cycle));
+            controlX = button(g, mx, my, x0, x1, y, c.get(), false, c::cycle);
         } else if (s instanceof Setting.Keybind k) {
-            int w = 90, bx0 = x1 - 10 - w;
-            g.fill(bx0, y + 3, bx0 + w, y + 17, listening == k ? ACCENT : BTN);
-            String v = listening == k ? "Press a key" : fit(k.keyName(), w - 6);
-            text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
-            hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, () -> listening = k));
+            controlX = button(g, mx, my, x0, x1, y, listening == k ? "Press a key" : k.keyName(), listening == k,
+                    () -> listening = k);
         } else if (s instanceof Setting.Action a) {
-            int w = 90, bx0 = x1 - 10 - w;
-            g.fill(bx0, y + 3, bx0 + w, y + 17, BTN);
-            String v = a.get();
-            text(g, v, bx0 + (w - font.width(v)) / 2, y + 6, WHITE);
-            hits.add(new Hit(bx0, y + 3, bx0 + w, y + 17, a::run));
+            controlX = button(g, mx, my, x0, x1, y, a.get(), false, a::run);
         }
+        ui.whole(g, s.name(), nameX, textY(y), controlX - nameX - 6, Ui.LIGHT);
     }
 
-    private void drawToggle(GuiGraphicsExtractor g, int x, int y, boolean on) {
-        g.fill(x, y, x + 26, y + 12, on ? ON : OFF);
-        int kx = on ? x + 15 : x + 1;
-        g.fill(kx, y + 1, kx + 10, y + 11, WHITE);
+    /** A chip at the right end of a setting row; returns where it starts. */
+    private int button(GuiGraphicsExtractor g, int mx, int my, int x0, int x1, int y, String label, boolean selected,
+                       Runnable action) {
+        int room = (x1 - x0) * 3 / 5;
+        while (label.length() > 1 && ui.chipWidth(label) > room) {
+            label = label.substring(0, label.length() - (label.endsWith("...") ? 4 : 1)) + "...";
+        }
+        int w = Math.max(70, ui.chipWidth(label)), bx = x1 - 6 - w;
+        list.chip(g, mx, my, bx, y + (ROW_H - Ui.CHIP_H) / 2, w, label, selected, action);
+        return bx;
     }
 
-    // single place to adjust if the text method signature changes
-    private void text(GuiGraphicsExtractor g, String s, int x, int y, int color) {
-        g.text(font, s, x, y, color);
+    private void drawToggle(GuiGraphicsExtractor g, int mx, int my, int x, int y, boolean on, Runnable action) {
+        if (mx >= x && mx < x + TOGGLE_W && my >= y && my < y + TOGGLE_H) {
+            Rounded.fill(g, x - 2, y - 2, TOGGLE_W + 4, TOGGLE_H + 4, 8, HALO);
+        }
+        Rounded.fill(g, x, y, TOGGLE_W, TOGGLE_H, 6, on ? Ui.ACCENT : Ui.BTN_HOVER);
+        Rounded.fill(g, on ? x + TOGGLE_W - 11 : x + 1, y + 1, 10, 10, 5, Ui.WHITE);
+        clickable(x, y, TOGGLE_W, TOGGLE_H, action);
     }
 
-    private String fit(String s, int maxW) {
-        if (font.width(s) <= maxW) return s;
-        while (!s.isEmpty() && font.width(s + "...") > maxW) s = s.substring(0, s.length() - 1);
-        return s + "...";
+    private void clickable(int x, int y, int w, int h, Runnable action) {
+        list.clickable(x, y, w, h, action);
     }
+
+    private int textY(int rowY) { return rowY + (ROW_H - ui.lineH() + 3) / 2; }
 
     private void select(Category c, String sub) {
         selCategory = c;
@@ -330,18 +349,13 @@ public class SkyHubScreen extends Screen {
         }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
-            if (searchHit != null && searchHit.contains(mx, my)) { searchFocused = true; return true; }
             searchFocused = false;
-            for (Hit h : tabHits) {
-                if (h.contains(mx, my)) { h.action().run(); return true; }
-            }
+            if (ui.click(mx, my)) return true;
             if (inContent(my)) {
                 for (SliderHit s : sliderHits) {
                     if (s.contains(mx, my)) { dragging = s; applySlider(mx); return true; }
                 }
-                for (Hit h : hits) {
-                    if (h.contains(mx, my)) { h.action().run(); return true; }
-                }
+                if (list.click(mx, my)) return true;
             }
         }
         return super.mouseClicked(event, doubleClick);

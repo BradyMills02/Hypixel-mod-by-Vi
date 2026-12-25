@@ -1,5 +1,6 @@
 package vi.modid.whatsnew;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -83,7 +84,10 @@ public final class WhatsNew {
      * other screens opened from there are left alone.
      */
     private static boolean isMainMenu(Screen screen) {
-        if (screen instanceof TitleScreen) return true;
+        if (screen instanceof TitleScreen) {
+            firstMenu = TitleScreen.class; // so a screen opened from it is never taken for the main menu
+            return true;
+        }
         if (firstMenu == null) firstMenu = screen.getClass();
         return screen.getClass() == firstMenu;
     }
@@ -138,8 +142,8 @@ public final class WhatsNew {
         if (file == null) return;
         JsonObject root = new JsonObject();
         root.addProperty("seen_version", version);
-        try (Writer w = Files.newBufferedWriter(file)) {
-            w.write(root.toString());
+        try {
+            SafeFiles.write(file, root.toString());
         } catch (IOException e) {
             LOGGER.warn("Could not save {}", file, e);
         }
@@ -152,6 +156,7 @@ public final class WhatsNew {
             if (id != null) seenVersion = id.getAsString();
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not read {}", file, e);
+            SafeFiles.backUp(file, LOGGER);
         }
     }
 

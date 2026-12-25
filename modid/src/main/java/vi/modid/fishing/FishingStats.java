@@ -38,6 +38,8 @@ public final class FishingStats {
     public void fixNulls() {
         if (creatures == null) creatures = new LinkedHashMap<>();
         if (items == null) items = new LinkedHashMap<>();
+        creatures.values().removeIf(java.util.Objects::isNull);
+        items.values().removeIf(java.util.Objects::isNull);
         if (treasure == null) treasure = new LinkedHashMap<>();
         if (treasureTiers == null) treasureTiers = new LinkedHashMap<>();
         if (trophies == null) trophies = new LinkedHashMap<>();

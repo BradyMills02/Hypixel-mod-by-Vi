@@ -45,9 +45,9 @@ public final class AttributeMenuScanner {
 	private static final Pattern TITLE_PATTERN = Pattern.compile("\\(\\d+/\\d+\\) Attribute Menu");
 	private static final Pattern SOURCE_PATTERN = Pattern.compile("Source: (.+) \\(([A-Z]\\d+)\\)");
 	private static final Pattern RARITY_PATTERN = Pattern.compile("Rarity: (\\w+)");
-	private static final Pattern LEVEL_PATTERN = Pattern.compile("Attribute Level: (\\d+)(?: \\(MAX!\\))?");
-	private static final Pattern UNLOCK_PATTERN = Pattern.compile("Syphon ([\\d,]+) shards? to unlock!");
-	private static final Pattern TO_MAX_PATTERN = Pattern.compile("Syphon ([\\d,]+) (?:shards? to max|more to max)!");
+	private static final Pattern LEVEL_PATTERN = Pattern.compile("Attribute Level: (\\d{1,6})(?: \\(MAX!\\))?");
+	private static final Pattern UNLOCK_PATTERN = Pattern.compile("Syphon ([\\d,]{1,9}) shards? to unlock!");
+	private static final Pattern TO_MAX_PATTERN = Pattern.compile("Syphon ([\\d,]{1,9}) (?:shards? to max|more to max)!");
 	private static final Pattern ROMAN_NUMERAL_SUFFIX = Pattern.compile("^(.*) (I{1,3}|IV|VI{0,3}|IX|X)$");
 
 	private static final int REPEAT_TICKS = 10;

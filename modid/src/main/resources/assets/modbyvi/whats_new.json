@@ -1,21 +1,163 @@
 [
   {
-    "version": "0.5.1",
-    "title": "Mining and slayer trackers count at the right time",
+    "version": "0.11.3",
+    "title": "Diana Loot shows your rarest drops",
     "lines": [
+      "Manti-core, Chimera and other rare drops had no price, so they were hidden at the bottom of the Diana Loot list. They now have a price and show near the top.",
+      "Items that only sell on the Auction House now use the cheapest Buy It Now price, and count toward your profit. You can turn this off in the Diana Tracker settings.",
+      "Auction prices work again. The site they came from was down, so the mod now uses a different one."
+    ]
+  },
+  {
+    "version": "0.11.2",
+    "title": "Siamese Lynxes: only the one to hit glows",
+    "lines": [
+      "Only one lynx of the pair can be hit at a time. Now only that one glows, and the glow moves when it swaps.",
+      "It follows the angry particles the game shows over that lynx. Both glow until those have been seen."
+    ]
+  },
+  {
+    "version": "0.11.1",
+    "title": "Easier to add pets to your wheel",
+    "lines": [
+      "The Add Pet list has a search bar.",
+      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these."
+    ]
+  },
+  {
+    "version": "0.10.0",
+    "title": "Diana mobs glow in a color for how rare they are",
+    "lines": [
+      "Your Diana mobs now have a glowing outline around their body instead of a box.",
+      "Common to rare: white for Minos Hunter and Siamese Lynxes, green for Stranded Nymph and Cretan Bull, blue for Harpy and Gaia Construct, purple for Minotaur and Minos Champion.",
+      "Cyan is for the elusive ones: Sphinx, Minos Inquisitor, Manticore and King Minos.",
+      "Other players' mobs stay grey if you turn on highlighting for everyone's."
+    ]
+  },
+  {
+    "version": "0.9.0",
+    "title": "Find your cocooned Diana mobs, and see which mobs are yours",
+    "lines": [
+      "When you cocoon a Diana mob, its spot is now marked with a box, a beam, the mob's name and how far away it is.",
+      "It counts down to the hatch, and stays there while you dig other burrows. It goes away when the mob dies.",
+      "Settings are in Events > Diana > Cocooned Mob Marker. You can mark only rare mobs, or turn it off.",
+      "Diana mobs that belong to you now have a green outline, so you can tell them from other players' mobs.",
+      "It only shows while the mob is in view, not through walls.",
+      "Settings are in Events > Diana > Diana Mob Highlight. You can also outline everyone's mobs (others are grey), or turn it off."
+    ]
+  },
+  {
+    "version": "0.8.0",
+    "title": "Pet Wheel",
+    "lines": [
+      "New: press R for a wheel of pets for the island you are on. Pick one and it is lit up in your Pets menu for you to click, or press R again for the normal menu.",
+      "Edit your wheels in Items & Pets: names, islands and which pets. Open /pets first so it learns them.",
       "Mining Profit only counts on mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows and Mineshafts.",
       "Its timer also stops when you leave them, and its panel now shows in the Gold Mine and Deep Caverns.",
       "The Slayer Loot timer pauses when you haven't killed a boss for 5 minutes, so your hourly numbers stay right.",
-      "Change the 5 minutes with \"Pause After No Boss Kill\" in the Slayer Loot Tracker's settings. 0 means never pause."
+      "Change the 5 minutes with \"Pause After No Boss Kill\" in the Slayer Loot Tracker's settings. 0 means never pause.",
+      "Every tracker now has a \"Show Panel\" switch in its settings. Turn it off to hide the panel while it keeps counting.",
+      "Fishing and Diana already had this, with one switch for each of their panels.",
+      "Turn it back on any time to see what was counted while it was hidden."
+    ]
+  },
+  {
+    "version": "0.6.6",
+    "title": "Menu polish",
+    "lines": [
+      "The patch notes popup only appears on the main menu, even if you click away quickly.",
+      "Edit HUD keeps a panel where you drop it and moves the list out of the way.",
+      "The version list in patch notes follows what you are reading."
+    ]
+  },
+  {
+    "version": "0.6.5",
+    "title": "Crash fix",
+    "lines": [
+      "Copying a very large route or block scan no longer crashes the game. It is saved to a file instead."
+    ]
+  },
+  {
+    "version": "0.6.4",
+    "title": "Safer saved files",
+    "lines": [
+      "Slayer best times, the Party Finder avoid list and shard data now survive a damaged file.",
+      "Odd values in saved files can no longer cause errors."
+    ]
+  },
+  {
+    "version": "0.6.3",
+    "title": "Stress test fixes",
+    "lines": [
+      "Other players typing Diana messages in chat no longer count on your tracker.",
+      "Fixed a few crashes from unusually long or large text.",
+      "Shard Planner text stays readable on small windows, and empty menu tabs are hidden."
+    ]
+  },
+  {
+    "version": "0.6.2",
+    "title": "Easier to read patch notes",
+    "lines": [
+      "One card for each version.",
+      "A list of versions on the left to jump between them."
+    ]
+  },
+  {
+    "version": "0.6.1",
+    "title": "Bug fixes",
+    "lines": [
+      "Inferno fuel timers are kept after a restart, and Reset All now resets the HUD.",
+      "A damaged settings file is backed up instead of being wiped.",
+      "Slayer loot, chocolate shop purchases and Party Finder counting are more accurate.",
+      "Forgetting fuel data no longer erases minion profit history.",
+      "Unfinished features are hidden, Dungeon Map has its own tab, and several things run lighter."
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "title": "New look for every menu",
+    "lines": [
+      "The main menu, price alerts, item picker, fishing stats, crown sources, patch notes and Edit HUD match the Shard Planner.",
+      "Edit HUD only draws the panel you pick, hover or tick, so panels no longer pile on top of each other."
+    ]
+  },
+  {
+    "version": "0.5.4",
+    "title": "Better damage ranking",
+    "lines": [
+      "Shards that only boost damage to one kind of mob now rank lower than general damage shards."
+    ]
+  },
+  {
+    "version": "0.5.3",
+    "title": "Simpler Fusion Planner",
+    "lines": [
+      "One list of every shard that is cheaper to fuse than buy, cheapest first.",
+      "Click a shard to see which two shards to fuse, and what to buy."
+    ]
+  },
+  {
+    "version": "0.5.2",
+    "title": "Fusion steps always shown",
+    "lines": [
+      "The Fusion Planner shows how to fuse a shard even when buying it is cheaper, and tells you when it is."
+    ]
+  },
+  {
+    "version": "0.5.1",
+    "title": "Finding places by blocks is on",
+    "lines": [
+      "Find Places By Their Blocks is now on while Crystal Path Lines is on.",
+      "It sees through walls, which Hypixel may not allow. Turn it off in Crystal Path Lines if you want to be safe."
     ]
   },
   {
     "version": "0.5.0",
-    "title": "Hide a tracker's panel and keep counting",
+    "title": "New Fusion Planner",
     "lines": [
-      "Every tracker now has a \"Show Panel\" switch in its settings. Turn it off to hide the panel while it keeps counting.",
-      "Fishing and Diana already had this, with one switch for each of their panels.",
-      "Turn it back on any time to see what was counted while it was hidden."
+      "Fusion planner now looks like the Shard Planner.",
+      "Switch between shards you can only get by fusing, and shards that are cheaper to fuse than buy.",
+      "Click a shard to see the fusion steps and a shopping list. Click a line in the list to search it in the Bazaar."
     ]
   },
   {

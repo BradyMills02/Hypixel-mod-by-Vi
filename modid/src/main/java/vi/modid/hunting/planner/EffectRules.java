@@ -122,7 +122,7 @@ final class EffectRules {
         int at = Math.max(1, level);
         List<ShardEffect.Effect> effects = new ArrayList<>();
         String lower = text.toLowerCase(Locale.ROOT);
-        double factor = lower.contains(" mobs") ? 0.3 : lower.contains(" while ") ? 0.4 : 1;
+        double factor = lower.contains(" mobs") ? 0.1 : lower.contains(" while ") ? 0.4 : 1;
         for (Map.Entry<String, Stat> e : STATS.entrySet()) {
             Matcher m = Pattern.compile("\\+([\\d.]*\\d)(%?) " + e.getKey() + "\\b").matcher(text);
             if (m.find()) {

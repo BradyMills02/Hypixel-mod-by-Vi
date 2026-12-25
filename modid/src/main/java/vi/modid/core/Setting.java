@@ -12,6 +12,7 @@ import java.util.List;
 public abstract class Setting<T> {
     private final String id;
     private final String name;
+    private final T defaultValue;
     protected T value;
     private Group group; // null = always shown; otherwise only while that dropdown is open
 
@@ -19,11 +20,14 @@ public abstract class Setting<T> {
         this.id = id;
         this.name = name;
         this.value = defaultValue;
+        this.defaultValue = defaultValue;
     }
 
     public String id() { return id; }
     public String name() { return name; }
     public T get() { return value; }
+    /** The value written in the code, whatever has been loaded since. */
+    public T defaultValue() { return defaultValue; }
     public void set(T v) { this.value = v; }
 
     /** Put this setting inside a dropdown group (hidden until the group is opened). */

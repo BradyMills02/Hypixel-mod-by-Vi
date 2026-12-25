@@ -1,5 +1,6 @@
 package vi.modid.dungeons;
 
+import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -49,18 +50,14 @@ public class DungeonSplitsFeature extends DungeonFeature {
 
     public void init(Path configDir) {
         file = configDir.resolve("skyhub_dungeons.json");
-        if (!Files.exists(file)) return;
-        try (Reader r = Files.newBufferedReader(file)) {
-            Map<String, FloorStats> m = GSON.fromJson(r, new TypeToken<Map<String, FloorStats>>() {}.getType());
-            if (m != null) floors = new TreeMap<>(m);
-        } catch (Exception e) {
-            LOGGER.warn("Could not read {}", file, e);
-        }
+        Map<String, FloorStats> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, FloorStats>>() {}.getType(), LOGGER);
+        if (m != null) floors = new TreeMap<>(m);
+        floors.values().removeIf(java.util.Objects::isNull);
     }
 
     public void save() {
         if (file == null) return;
-        try (Writer w = Files.newBufferedWriter(file)) { GSON.toJson(floors, w); }
+        try { SafeFiles.write(file, GSON.toJson(floors)); }
         catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
     }
 
@@ -71,7 +68,8 @@ public class DungeonSplitsFeature extends DungeonFeature {
     public long best(String floor, String split) {
         FloorStats f = floors.get(floor);
         if (f == null || f.best == null) return 0;
-        return f.best.getOrDefault(split, 0L);
+        Long t = f.best.get(split);
+        return t == null ? 0 : t;
     }
 
     private void resetAll() { floors.clear(); save(); }
