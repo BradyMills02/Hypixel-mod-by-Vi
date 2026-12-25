@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.23.0",
+    "title": "Timers, deployable alerts and pet XP rate",
+    "lines": [
+      "Booster Cookie and God Potion time left, with warnings (Items & Pets, off until you turn it on).",
+      "Deployable Alerts: time left on your own power orb, flare, mining lantern and more, with warnings when it runs out or you walk away (under Combat).",
+      "Active Pet panel can show pet XP per hour and time to max level (off until you turn it on).",
+      "None of these have been tried on Hypixel yet."
+    ]
+  },
+  {
     "version": "0.22.0",
     "title": "Fixes, speed and Test Mode",
     "lines": [

@@ -57,6 +57,7 @@ public final class PetDisplayClient {
         if (feature == null || !feature.isEnabled() || mc.player == null) return;
         if (++ticks % 20 != 0) return;
         List<String> sec = TabList.section(TabList.lines(mc), "Pet", 3);
+        PetXpClient.sample(sec);
         if (feature.debug.get()) {
             String s = sec.toString();
             if (!s.equals(lastLog)) { lastLog = s; SkyHubClient.LOGGER.info("[pet display] {}", s); }
@@ -102,6 +103,7 @@ public final class PetDisplayClient {
         String name = preview ? "Golden Dragon" : pet, lvl = preview ? "87" : level, prog = preview ? "1.2M/3.4M XP (35%)" : progress;
         p.line(name, WHITE, "", WHITE, lvl.isEmpty() ? "" : "Lvl " + lvl, GOLD);
         if (!prog.isEmpty()) p.note(prog, prog.toUpperCase().contains("MAX") ? GREEN : LABEL);
+        if (PetXpClient.on()) p.note(preview ? "Pet XP: 1.2M/h, level 100 in 3d 4h" : PetXpClient.line(), LABEL);
         return p.build();
     }
 }

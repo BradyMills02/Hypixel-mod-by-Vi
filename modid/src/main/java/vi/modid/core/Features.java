@@ -121,6 +121,7 @@ public final class Features {
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
+    public static vi.modid.misc.BuffTimersFeature BUFF_TIMERS;
 
     private Features() {}
 
@@ -216,6 +217,7 @@ public final class Features {
             var mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
         }));
+        BUFF_TIMERS = FeatureRegistry.register(new vi.modid.misc.BuffTimersFeature());
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
         ITEM_SEARCH = FeatureRegistry.register(new vi.modid.itemsearch.ItemSearchFeature(
                 vi.modid.client.ItemSearchClient::forgetAll));
