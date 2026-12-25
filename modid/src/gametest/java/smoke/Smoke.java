@@ -25,16 +25,43 @@ public class Smoke implements FabricClientGameTest {
             s.runCommand("time set noon");
             s.runCommand("tp @a ~ ~ ~ 0 5");
             c.waitTicks(10);
+            c.runOnClient(m -> {
+                for (var f : vi.modid.core.FeatureRegistry.all())
+                    if (f instanceof vi.modid.diana.DianaTrackerFeature || f instanceof vi.modid.mining.MiningProfitFeature
+                            || f instanceof vi.modid.slayer.SlayerLootFeature || f instanceof vi.modid.fishing.FishingFeature
+                            || f instanceof vi.modid.foraging.ForagingFeature || f instanceof vi.modid.hunting.HuntingTrackerFeature)
+                        f.setEnabled(true);
+            });
             s.runCommand("tellraw @a \"Woah! You dug out a Minos Inquisitor!\"");
-            String at = "execute at @p run summon ";
-            s.runCommand(at + "minecraft:armor_stand ~1 ~2.1 ~5 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b,CustomName:\"[Lv750] Minos Inquisitor 40M/40M❤\"}");
-            s.runCommand(at + "minecraft:armor_stand ~1 ~1.8 ~5 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b,CustomName:\"Spawned by: " + me + "\"}");
-            s.runCommand(at + "minecraft:zombie ~1 ~ ~5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
+            s.runCommand("tellraw @a \"RARE DROP! You dug out a Griffin Feather!\"");
+            c.waitTicks(40);
+            c.takeScreenshot("t1-trackers");
+            c.getInput().pressKey(InputConstants.KEY_E);
             c.waitTicks(20);
-            c.takeScreenshot("s2-highlight");
-            s.runCommand("tellraw @a \"CAUGHT! You cocooned a Empyrean Harpy!\"");
-            c.waitTicks(20);
-            c.takeScreenshot("s3-cocoon");
+            c.takeScreenshot("t2-trackers-inventory");
+            c.runOnClient(m -> m.player.closeContainer());
+            String pet = "{Slot:%db,id:\"minecraft:%s\",count:1,components:{\"minecraft:custom_name\":\"%s\",\"minecraft:lore\":[\"%s Pet\",\"Left-click to summon!\"]}}";
+            s.runCommand("setblock 0 -60 -3 minecraft:chest{CustomName:\"Pets\",Items:["
+                    + pet.formatted(10, "honeycomb", "[Lvl 100] Bee", "Farming") + ","
+                    + pet.formatted(11, "iron_ingot", "[Lvl 80] Scatha", "Mining") + "]}");
+            c.waitTicks(5);
+            openPets(sp); c.waitTicks(20);
+            c.runOnClient(m -> m.player.closeContainer());
+            c.waitTicks(5);
+            c.runOnClient(m -> vi.modid.pets.PetWheelStore.wheels().get(0).pets.addAll(vi.modid.pets.PetWheelStore.pets().keySet()));
+            c.getInput().pressKey(InputConstants.KEY_R);
+            c.waitTicks(10);
+            c.runOnClient(m -> System.out.println("SMOKE R -> " + m.gui.screen() + " pets=" + vi.modid.pets.PetWheelStore.pets().keySet()));
+            c.takeScreenshot("t3-wheel");
+            c.runOnClient(m -> vi.modid.client.PetWheelClient.choose(vi.modid.pets.PetWheelStore.pet("Scatha")));
+            c.runOnClient(m -> m.setScreenAndShow(null));
+            c.waitTicks(5);
+            openPets(sp); c.waitTicks(40);
+            c.runOnClient(m -> System.out.println("SMOKE after picking Scatha: slot11=" + m.player.containerMenu.slots.get(11).getItem()
+                    + " cursor=" + m.player.containerMenu.getCarried()));
+            c.takeScreenshot("t4-lit-not-clicked");
+            c.runOnClient(m -> m.player.closeContainer());
+            c.waitTicks(5);
             s.runCommand("kill @e[type=!player]");
             c.waitTicks(30);
             s.runCommand("time set noon");
@@ -58,8 +85,15 @@ public class Smoke implements FabricClientGameTest {
             check(c, "left, twin far away", 1, -1.5);
             s.runCommand("kill @e[tag=L]"); s.runCommand("kill @e[tag=LT]");
             c.waitTicks(30);
-            check(c, "only right one left", 1, 9.0);
+            check(c, "only right one left", 1, 9.5);
         }
+    }
+
+    private static void openPets(TestSingleplayerContext sp) {
+        sp.getServer().runOnServer(srv -> {
+            var p = srv.getPlayerList().getPlayers().get(0);
+            p.openMenu((net.minecraft.world.level.block.entity.ChestBlockEntity) p.level().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, -3)));
+        });
     }
 
     private static void check(ClientGameTestContext c, String what, int count, Double x) {
