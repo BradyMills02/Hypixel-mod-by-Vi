@@ -33,7 +33,7 @@ public class CakeShot implements FabricClientGameTest {
                 long soon = System.currentTimeMillis() + 25 * 60_000;
                 p.ends.replaceAll((k, v) -> v - (47 * 3600_000L + 35 * 60_000L));
             });
-            onSkyBlock(c, 230, "Hub");
+            onSkyBlock(c, 320, "Hub");
             c.takeScreenshot("cake-soon");
             c.runOnClient(mc -> { check(timers().plate(PID).warnedFor > 0, "early warning given"); timers().plate(PID).ends.replaceAll((k, v) -> v - 3600_000L); });
             onSkyBlock(c, 60, "Catacombs");
