@@ -554,6 +554,14 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
   A chest counts when the "CHEST REWARDS" chat line appears. Saved in `config/skyhub_dungeon_profit.json`; turn on
   "Log Dungeon Profit" if a chest is not counted.
 
+**Dungeon Waypoints (beta, Map)**
+
+Imports the text Odin's `/dwp export` makes (Base64 or plain JSON): copy it, then press Import or use `/vidwp import`.
+Importing again replaces the list, and the old one is kept as `config/skyhub_dungeon_waypoints.previous.json`. Unlike
+Odin, walls hide the waypoints, and links are not loaded. Rooms are recognised with Odin's room list (BSD 3-Clause, see
+`assets/modbyvi/dungeons/ODIN_LICENSE.txt`). With the Dungeon Debug Log on, `[dungeon] room` lines say which room it
+found and `[dungeon] unknown room` lines which ones it doesn't know.
+
 **Dungeon Map (beta, Map)**
 - Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).
   Room colours: brown normal, green entrance, red blood, purple puzzle, orange trap, yellow miniboss, pink fairy,

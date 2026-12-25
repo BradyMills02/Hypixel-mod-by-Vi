@@ -169,6 +169,7 @@ public class SkyHubClient implements ClientModInitializer {
             "/lodestone profit - profit from all trackers",
             "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
+            "/vidwp import - dungeon waypoints copied from Odin",
             "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
 
     /** Dungeon run state (shared) and every dungeon feature. */
@@ -179,6 +180,7 @@ public class SkyHubClient implements ClientModInitializer {
         DungeonSplitsClient.register(Features.DUNGEON_SPLITS);
         DungeonInfoClient.register(Features.DUNGEON_INFO);
         DungeonMapClient.register(Features.DUNGEON_MAP);
+        DungeonWaypointsClient.register(Features.DUNGEON_WAYPOINTS);
         DungeonAlertsClient.register(Features.DUNGEON_ALERTS);
         DeathTrackerClient.register(Features.DEATH_TRACKER);
         DeathSaveClient.register(Features.DEATH_SAVE);
