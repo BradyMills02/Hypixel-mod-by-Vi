@@ -38,6 +38,7 @@
 - Slayer Boss Timer, Loot and Highlight: do one boss. [slayer timer] [slayer loot] [slayer highlight]
 - Sven T5 Helper: do a Tier V Sven. [sven t5]
 - Ability Cooldowns: use a few abilities. [ability cd]
+- Deployable Alerts: place each orb, flare, lantern, umberella, black hole or totem you have. Check the panel, time, ending soon, ran out and out of range. [deployable]
 - Glacite: check Cold and mineshaft alerts, and corpse loot. [glacite] [GlaciteCorpse] [MineshaftAdvisor]
 - Garden: pests, visitors, crop fever. [pest alert] [pest swap] [visitors] [crop fever]
 - Beacon Reminder on Galatea. [beacon]

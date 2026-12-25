@@ -90,6 +90,7 @@ public final class Features {
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
     public static AbilityCooldownFeature ABILITY_COOLDOWNS;
+    public static vi.modid.combat.DeployableFeature DEPLOYABLES;
     public static DungeonDebugFeature DUNGEON_DEBUG;
     public static DungeonSplitsFeature DUNGEON_SPLITS;
     public static DungeonInfoFeature DUNGEON_INFO;
@@ -167,6 +168,7 @@ public final class Features {
 
         ABILITY_COOLDOWNS = FeatureRegistry.register(new AbilityCooldownFeature());
         QUIVER_WARNING = FeatureRegistry.register(new vi.modid.combat.QuiverWarningFeature());
+        DEPLOYABLES = FeatureRegistry.register(new vi.modid.combat.DeployableFeature());
 
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));

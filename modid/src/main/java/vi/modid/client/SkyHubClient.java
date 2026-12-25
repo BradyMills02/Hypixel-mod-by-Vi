@@ -88,6 +88,7 @@ public class SkyHubClient implements ClientModInitializer {
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
         HoppityEggClient.register(Features.HOPPITY_EGG);
         AbilityCooldownClient.register(Features.ABILITY_COOLDOWNS);
+        DeployableClient.register(Features.DEPLOYABLES);
         // gaps filled from other SkyBlock mods (display / alerts only)
         Features.OTHER_MODS.install();
         Features.SLAYER_LOOT.install(configDir);
