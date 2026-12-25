@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.24.1",
+    "title": "Easier to read crystal lines",
+    "lines": [
+      "The names on the Crystal Hollows run lines are bigger.",
+      "When several run orders are equally short, Shortest Run now starts with the closest crystal.",
+      "Item Search now uses the mod's own colours."
+    ]
+  },
+  {
     "version": "0.24.0",
     "title": "Crystal Hollows lines in run order",
     "lines": [

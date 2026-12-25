@@ -715,7 +715,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     }
 
     private static void mark(WorldRender.Frame f, String name, Vec3 p, String note) {
-        label(f, name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note, p.add(0, 1.6, 0), 1.0f, 0xFFFFFFFF);
+        label(f, name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note, p.add(0, 1.6, 0), 1.8f, 0xFFFFFFFF);
     }
 
     /** The path from the player onwards: what has already been walked is left off. */
