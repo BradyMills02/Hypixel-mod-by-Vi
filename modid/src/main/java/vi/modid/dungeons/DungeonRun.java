@@ -52,6 +52,9 @@ public final class DungeonRun {
     private static final Pattern DEATH = Pattern.compile("^☠ (\\w{1,16}) (?:was killed by |were killed by )?(.+?) and became a ghost\\.?$");
     private static final Pattern BLESSING = Pattern.compile("^DUNGEON BUFF! .*?Blessing of (\\w+) ([IVX]+)!?.*$");
 
+    private static final Pattern PARTY_PRINCE = Pattern.compile("(?i)^party > .*\\bprince (dead|killed)!?$");
+    private static final Pattern PARTY_BAT = Pattern.compile("(?i)^party > .*\\bbat (dead|killed)!?$");
+
     private static final Pattern TAB_SECRETS = Pattern.compile("^Secrets Found: ([\\d.]+)%$");
     private static final Pattern TAB_CRYPTS = Pattern.compile("^Crypts: (\\d+)$");
     private static final Pattern TAB_DEATHS = Pattern.compile("^(?:Team )?Deaths: \\(?(\\d+)\\)?$");
@@ -89,7 +92,7 @@ public final class DungeonRun {
     public static String rank = "";
     public static final Map<String, Member> party = new LinkedHashMap<>();
     public static final Map<String, Integer> blessings = new LinkedHashMap<>();
-    public static boolean mimicDead;
+    public static boolean mimicDead, princeDead, batDead;
     /** Deaths this run per player (in the order they first died), and what killed them last. */
     public static final Map<String, Integer> deathsBy = new LinkedHashMap<>();
     public static final Map<String, String> deathCause = new LinkedHashMap<>();
@@ -132,6 +135,24 @@ public final class DungeonRun {
 
     public static boolean running() { return start > 0 && end == 0; }
 
+    /**
+     * Blood and boss rooms that count for score although not done yet: the run will finish them anyway.
+     * Both before blood is cleared, the boss room until you are in it (the Entrance floor only counts one).
+     */
+    public static int roomsAhead() {
+        if (bossEntry > 0) return 0;
+        if (bloodDone > 0) return 1;
+        return floor.equals("E") ? 1 : 2;
+    }
+
+    /** Cleared part (0..1) used by the score estimate, with the rooms ahead counted. */
+    public static double clearedForScore() {
+        double shown = Math.max(0, clearedPct) / 100.0;
+        if (completedRooms <= 0 || clearedPct <= 0) return shown;
+        double total = Math.round(completedRooms * 100.0 / clearedPct);
+        return Math.min(1, (completedRooms + roomsAhead()) / total);
+    }
+
     /** Run time so far (or the final time once it ended). Uses the sidebar clock when we missed the start line. */
     public static long elapsed() {
         if (start == 0) return Math.max(0, sidebarElapsedMs);
@@ -164,7 +185,7 @@ public final class DungeonRun {
         rank = "";
         party.clear();
         blessings.clear();
-        mimicDead = false;
+        mimicDead = princeDead = batDead = false;
         deathsBy.clear();
         deathCause.clear();
     }
@@ -224,6 +245,10 @@ public final class DungeonRun {
             blessings.put(Text.titleCase(m.group(1)), roman(m.group(2)) + blessings.getOrDefault(Text.titleCase(m.group(1)), 0));
         } else if (s.toLowerCase(Locale.ROOT).matches("^party > .*mimic (dead|killed).*$|^mimic (dead|killed)!?$")) {
             mimicDead = true;
+        } else if (s.equals("A Prince falls. +1 Bonus Score") || PARTY_PRINCE.matcher(s).matches()) {
+            princeDead = true;
+        } else if (s.equals("A Bat has been slain. +1 Bonus Score") || PARTY_BAT.matcher(s).matches()) {
+            batDead = true;
         } else {
             known = false;
         }

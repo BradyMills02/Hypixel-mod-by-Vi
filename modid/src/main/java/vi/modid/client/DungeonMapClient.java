@@ -133,6 +133,8 @@ public final class DungeonMapClient {
             in.puzzlePenalty = DungeonRun.puzzlesFailed;
             in.deaths = Math.max(0, DungeonRun.deaths);
             in.bonus = DungeonInfoClient.bonus();
+            in.roomsAhead = DungeonRun.roomsAhead();
+            in.offMapRooms = DungeonRun.floor.equals("E") ? 0 : 1;
             p = ScorePlanner.plan(in);
         }
         Set<Integer> skip = p == null ? Set.of() : p.skippable;

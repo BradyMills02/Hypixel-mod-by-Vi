@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vi.modid.alerts.Alerts;
+import vi.modid.core.ConfigManager;
+import vi.modid.diana.SkyBlockTime;
 import vi.modid.dungeons.DungeonInfoFeature;
 import vi.modid.dungeons.DungeonRun;
 import vi.modid.hud.HudManager;
@@ -21,7 +23,9 @@ import static vi.modid.hud.Panel.*;
  *   Skill   = 20 + 80 x cleared% - 10 per failed/unfinished puzzle - 2 per death   (20..100)
  *   Explore = 60 x cleared% + 40 x (secrets% / secrets% needed for the floor)     (0..100)
  *   Speed   = assumed 100 (only drops on very slow runs)
- *   Bonus   = crypts (max 5) + 2 for the Mimic on F6/F7/M6/M7 (from party chat) + 10 with Paul's EZPZ
+ *   Bonus   = crypts (max 5) + 2 for the Mimic on F6/F7/M6/M7 (from party chat) + 1 each for a Prince and a Bat
+ *             + 10 with Paul's EZPZ (switched off when his term ends)
+ * "cleared" counts the blood and boss rooms ahead of time.
  */
 public final class DungeonInfoClient {
     private static DungeonInfoFeature feature;
@@ -41,11 +45,31 @@ public final class DungeonInfoClient {
 
     private static void tick(Minecraft mc) {
         if (mc.level != lastLevel) { lastLevel = mc.level; alerted = false; }
+        if (feature != null) checkPaul(mc);
         if (feature == null || !feature.isEnabled() || !feature.scoreAlert.get() || alerted) return;
         if (!DungeonRun.inDungeon() || !DungeonRun.running() || DungeonRun.clearedPct < 0) return;
         if (estimate() >= 300) {
             alerted = true;
             Alerts.show("300 score reached (est.)", GREEN, true);
+        }
+    }
+
+    /** Paul's perk only lasts his term: remember the term it was switched on in and switch it off after that. */
+    private static void checkPaul(Minecraft mc) {
+        if (!feature.paul.get().equals("On")) {
+            feature.paulTerm.set(0.0);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        int term = (int) Math.round(feature.paulTerm.get());
+        if (term == 0) {
+            feature.paulTerm.set((double) SkyBlockTime.electionYear(now));
+            ConfigManager.save();
+        } else if (now >= SkyBlockTime.termEndMs(term) && mc.player != null) {
+            feature.paul.set("Off");
+            feature.paulTerm.set(0.0);
+            ConfigManager.save();
+            Chat.say("Paul's term is over, so his +10 score has been switched off.");
         }
     }
 
@@ -55,14 +79,14 @@ public final class DungeonInfoClient {
     }
 
     public static int skill() {
-        double cleared = Math.max(0, DungeonRun.clearedPct) / 100.0;
+        double cleared = DungeonRun.clearedForScore();
         int v = (int) Math.floor(20 + 80 * cleared) - 10 * (DungeonRun.puzzlesFailed + DungeonRun.puzzlesOpen)
                 - 2 * Math.max(0, DungeonRun.deaths);
         return Math.max(20, Math.min(100, v));
     }
 
     public static int explore() {
-        double cleared = Math.max(0, DungeonRun.clearedPct) / 100.0;
+        double cleared = DungeonRun.clearedForScore();
         double secrets = Math.max(0, DungeonRun.secretsPct) / DungeonRun.requiredSecretsPct();
         int v = (int) Math.floor(60 * cleared) + (int) Math.floor(40 * Math.min(1, secrets));
         return Math.max(0, Math.min(100, v));
@@ -71,6 +95,8 @@ public final class DungeonInfoClient {
     public static int bonus() {
         int b = Math.min(5, Math.max(0, DungeonRun.crypts));
         if (DungeonRun.mimicDead && mimicCounts()) b += 2;
+        if (DungeonRun.princeDead) b += 1;
+        if (DungeonRun.batDead) b += 1;
         if (feature != null && feature.paul.get().equals("On")) b += 10;
         return b;
     }
