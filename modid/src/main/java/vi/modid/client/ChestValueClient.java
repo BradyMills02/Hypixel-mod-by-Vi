@@ -80,6 +80,10 @@ public final class ChestValueClient {
      * rerolled earlier never counts.
      */
     private static void watchReroll(Minecraft mc) {
+        if (!feature.kismet.get()) {
+            freshChest = null;
+            return;
+        }
         AbstractContainerScreen<?> cs = chestMenu();
         if (cs == null) {
             // a menu whose items haven't arrived yet isn't "closed": the button may still be on its way
@@ -136,7 +140,7 @@ public final class ChestValueClient {
         Matcher e = ESSENCE.matcher(name);
         if (e.matches()) {
             String id = "ESSENCE_" + e.group(1).toUpperCase(Locale.ROOT);
-            return bazaar(id) * (e.group(2) != null ? Integer.parseInt(e.group(2)) : count);
+            return bazaar(id) * (e.group(2) != null ? Double.parseDouble(e.group(2).replace(",", "")) : count);
         }
         Matcher sh = SHARD.matcher(name);
         if (sh.matches()) {

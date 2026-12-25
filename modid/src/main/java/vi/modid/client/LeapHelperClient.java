@@ -55,7 +55,7 @@ public final class LeapHelperClient {
     /** Dead if the tab list says so or the head's own lore does. */
     private static boolean dead(ItemStack head, DungeonRun.Member m) {
         if (m != null && m.dead) return true;
-        for (String l : Text.lore(head)) if (l.toLowerCase(Locale.ROOT).contains("dead")) return true;
+        for (String l : Text.lore(head)) if (l.toLowerCase(Locale.ROOT).matches(".*\\bdead\\b.*")) return true;
         return false;
     }
 

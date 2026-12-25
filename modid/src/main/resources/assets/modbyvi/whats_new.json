@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.14.0",
+    "title": "Dungeon update",
+    "lines": [
+      "Dungeon panels work when the tab list shows no location.",
+      "Reward Chest Value reads the new chest names, books, shards and essence, and ignores the Reroll button.",
+      "The score estimate counts blood and boss rooms, Prince and Bat points. The RNG Meter shows the last floor you ran.",
+      "Best splits are no longer saved after joining late. Party Finder and Spirit Leap handle more messages.",
+      "New and off by default: Secret Chime, and a reroll and Kismet Feather counter on the chest panel."
+    ]
+  },
+  {
     "version": "0.13.0",
     "title": "Your mate's Diana changes, and book prices",
     "lines": [
