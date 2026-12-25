@@ -1,0 +1,16 @@
+name: Shot
+on: {push: {branches: [dev-tab-check]}}
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: modid}}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 25}
+      - uses: gradle/actions/setup-gradle@v5
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libgl1-mesa-dri imagemagick >/dev/null
+      - run: chmod +x gradlew && xvfb-run -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon
+      - if: always()
+        run: |
+          for f in $(find . -path '*screenshots*' -name '*devtab*.png'); do convert $f -quality 85 /tmp/o.jpg; echo "BEGIN $(basename $f .png)"; base64 -w 200 /tmp/o.jpg; echo END; done
