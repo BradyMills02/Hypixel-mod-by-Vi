@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.WallSkullBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
 import vi.modid.dungeons.DungeonRooms;
 import vi.modid.dungeons.DungeonRun;
 import vi.modid.dungeons.DungeonWaypointsFeature;
@@ -122,7 +123,7 @@ public final class SecretsTaken {
         double bestSq = reach * reach;
         for (OdinWaypoint w : feature.in(room.name())) {
             if (!w.secret() || taken(room.name(), w) || !which.test(w)) continue;
-            double d = block(w).getCenter().distanceToSqr(x, y, z);
+            double d = Vec3.atCenterOf(block(w)).distanceToSqr(x, y, z);
             if (d <= bestSq) { bestSq = d; best = new Key(room.name(), w); }
         }
         return best;
