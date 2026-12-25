@@ -54,28 +54,62 @@ public class Smoke implements FabricClientGameTest {
             c.waitTicks(20);
             c.takeScreenshot("t2-trackers-inventory");
             c.runOnClient(m -> m.player.closeContainer());
-            String pet = "{Slot:%db,id:\"minecraft:%s\",count:1,components:{\"minecraft:custom_name\":\"%s\",\"minecraft:lore\":[\"%s Pet\",\"Left-click to summon!\"]}}";
-            s.runCommand("setblock 0 -60 -3 minecraft:chest{CustomName:\"Pets\",Items:["
-                    + pet.formatted(10, "honeycomb", "[Lvl 100] Bee", "Farming") + ","
-                    + pet.formatted(11, "iron_ingot", "[Lvl 80] Scatha", "Mining") + "]}");
-            c.waitTicks(5);
-            openPets(sp); c.waitTicks(20);
-            c.runOnClient(m -> m.player.closeContainer());
-            c.waitTicks(5);
-            c.runOnClient(m -> vi.modid.pets.PetWheelStore.wheels().get(0).pets.addAll(vi.modid.pets.PetWheelStore.pets().keySet()));
-            c.getInput().pressKey(InputConstants.KEY_R);
-            c.waitTicks(10);
-            c.runOnClient(m -> System.out.println("SMOKE R -> " + m.gui.screen() + " pets=" + vi.modid.pets.PetWheelStore.pets().keySet()));
-            c.takeScreenshot("t3-wheel");
-            c.runOnClient(m -> vi.modid.client.PetWheelClient.choose(vi.modid.pets.PetWheelStore.pet("Scatha")));
+            c.runOnClient(m -> {
+                vi.modid.client.ItemSearchClient.LIST.add("ENCHANTED_COAL", "Enchanted Coal", 64);
+                vi.modid.client.ItemSearchClient.LIST.add("minecraft:dirt", "Dirt", 5);
+            });
+            c.waitTicks(100);
+            c.getInput().pressKey(InputConstants.KEY_E); c.waitTicks(20);
+            c.takeScreenshot("n1-shopping");
+            c.runOnClient(m -> m.player.closeContainer()); c.waitTicks(5);
+            c.runOnClient(m -> m.setScreenAndShow(new vi.modid.client.gui.ItemSearchScreen())); c.waitTicks(10);
+            c.takeScreenshot("n2-search");
             c.runOnClient(m -> m.setScreenAndShow(null));
-            c.waitTicks(5);
-            openPets(sp); c.waitTicks(40);
-            c.runOnClient(m -> System.out.println("SMOKE after picking Scatha: slot11=" + m.player.containerMenu.slots.get(11).getItem()
-                    + " cursor=" + m.player.containerMenu.getCarried()));
-            c.takeScreenshot("t4-lit-not-clicked");
-            c.runOnClient(m -> m.player.closeContainer());
-            c.waitTicks(5);
+            for (double t : new double[]{0, 5}) c.runOnClient(m -> {
+                vi.modid.core.Features.MOD_SETTINGS.bazaarTax.set(t);
+                System.out.println("SMOKE profit rows at tax " + t + ": " + vi.modid.client.ProfitSummaryClient.rows("Session"));
+            });
+            c.runOnClient(m -> vi.modid.client.gui.ProfitSummaryScreen.open()); c.waitTicks(10);
+            c.takeScreenshot("n3-profit");
+            c.runOnClient(m -> m.setScreenAndShow(null)); c.waitTicks(5);
+            // the Pets menu, two pages, behaving like a server menu: nothing moves, clicks are counted
+            pets(sp, 1); c.waitTicks(20); pets(sp, 2); c.waitTicks(20);
+            c.runOnClient(m -> m.player.closeContainer()); c.waitTicks(10);
+            c.runOnClient(m -> {
+                var l = vi.modid.pets.PetWheelStore.wheels().get(0).pets; l.clear();
+                for (String n : new String[]{"Bee", "Scatha"})
+                    for (var e : vi.modid.pets.PetWheelStore.pets().entrySet()) if (e.getValue().name.equals(n)) l.add(e.getKey());
+                System.out.println("SMOKE wheel=" + l + " equip default=" + vi.modid.core.Features.PET_WHEEL.equipFromWheel.get());
+            });
+            CLICKS.clear();
+            // default mode: picking never clicks
+            c.getInput().pressKey(InputConstants.KEY_R); c.waitTicks(10);
+            c.takeScreenshot("w0-default-wheel");
+            slice(c, 1, 1); c.waitTicks(3); pets(sp, 1); c.waitTicks(20);
+            clicks("default mode", "[]"); c.takeScreenshot("w1-default-lit");
+            c.runOnClient(m -> m.player.closeContainer()); c.waitTicks(10);
+            c.runOnClient(m -> vi.modid.core.Features.PET_WHEEL.equipFromWheel.set(true));
+            // pet on this page
+            c.getInput().pressKey(InputConstants.KEY_R); c.waitTicks(3); pets(sp, 1); c.waitTicks(20);
+            c.takeScreenshot("w2-over-menu");
+            slice(c, 0, 3); c.waitTicks(20);
+            clicks("pet on page, 3 fast clicks", "[Bee]"); CLICKS.clear();
+            c.waitTicks(40);
+            // pet on the next page
+            c.getInput().pressKey(InputConstants.KEY_R); c.waitTicks(3); pets(sp, 1); c.waitTicks(20);
+            slice(c, 1, 3); c.waitTicks(5);
+            clicks("other page, 3 fast clicks", "[Next Page]");
+            pets(sp, 2); c.waitTicks(1); slice(c, 1, 1); c.waitTicks(20);
+            clicks("click while page loads", "[Next Page]");
+            c.takeScreenshot("w3-click-again");
+            c.waitTicks(60);
+            clicks("left alone, never clicks itself", "[Next Page]");
+            slice(c, 1, 2); c.waitTicks(20);
+            clicks("second click", "[Next Page, Scatha]");
+            c.waitTicks(40);
+            c.takeScreenshot("w4-after");
+            c.runOnClient(m -> System.out.println("SMOKE screen after=" + m.gui.screen()));
+            c.runOnClient(m -> { if (m.gui.screen() != null) m.player.closeContainer(); });
             s.runCommand("kill @e[type=!player]");
             c.waitTicks(30);
             s.runCommand("time set noon");
@@ -103,10 +137,51 @@ public class Smoke implements FabricClientGameTest {
         }
     }
 
-    private static void openPets(TestSingleplayerContext sp) {
+    static final java.util.List<String> CLICKS = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+    private static void clicks(String what, String want) {
+        System.out.println("SMOKE wheel [" + what + "] " + (CLICKS.toString().equals(want) ? "PASS " : "WRONG ") + CLICKS);
+    }
+
+    /** Really clicks the wheel's slice with the mouse, n times. */
+    private static void slice(ClientGameTestContext c, int slice, int n) {
+        double[] at = c.computeOnClient(m -> {
+            int w = m.getWindow().getGuiScaledWidth(), h = m.getWindow().getGuiScaledHeight();
+            double a = (slice + 0.5) * Math.PI / 3;
+            return new double[]{(w / 2 + Math.sin(a) * 60) * m.getWindow().getGuiScale(), (h / 2 - Math.cos(a) * 60) * m.getWindow().getGuiScale()};
+        });
+        c.getInput().setCursorPos(at[0], at[1]);
+        for (int i = 0; i < n; i++) c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static net.minecraft.world.item.ItemStack item(net.minecraft.world.item.Item i, String name, String... lore) {
+        var s = new net.minecraft.world.item.ItemStack(i);
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
+        s.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(
+                java.util.Arrays.stream(lore).<net.minecraft.network.chat.Component>map(net.minecraft.network.chat.Component::literal).toList()));
+        return s;
+    }
+
+    private static void pets(TestSingleplayerContext sp, int page) {
         sp.getServer().runOnServer(srv -> {
             var p = srv.getPlayerList().getPlayers().get(0);
-            p.openMenu((net.minecraft.world.level.block.entity.ChestBlockEntity) p.level().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, -3)));
+            var box = new net.minecraft.world.SimpleContainer(54);
+            if (page == 1) {
+                box.setItem(10, item(net.minecraft.world.item.Items.HONEYCOMB, "[Lvl 100] Bee", "Farming Pet", "Left-click to summon!"));
+                box.setItem(53, item(net.minecraft.world.item.Items.ARROW, "Next Page"));
+            } else {
+                box.setItem(12, item(net.minecraft.world.item.Items.IRON_INGOT, "[Lvl 80] Scatha", "Mining Pet", "Left-click to summon!"));
+                box.setItem(45, item(net.minecraft.world.item.Items.ARROW, "Previous Page"));
+            }
+            p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) ->
+                    new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x6, id, inv, box, 6) {
+                        @Override
+                        public void clicked(int slot, int button, net.minecraft.world.inventory.ContainerInput in, net.minecraft.world.entity.player.Player who) {
+                            String n = slot < 0 ? "outside" : slots.get(slot).getItem().getHoverName().getString().replaceAll("\\[.*] ", "");
+                            CLICKS.add(n);
+                            if (n.equals("Bee") || n.equals("Scatha")) srv.execute(((net.minecraft.server.level.ServerPlayer) who)::closeContainer);
+                        }
+                    }, net.minecraft.network.chat.Component.literal("Pets (" + page + "/2)")));
         });
     }
 
