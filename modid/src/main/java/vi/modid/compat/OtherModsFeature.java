@@ -41,8 +41,8 @@ public class OtherModsFeature extends Feature {
             new Advice("skyblocker", "Skyblocker", "config/skyblocker.json", new String[]{
                     "Chat: turn off options that hide ability / cooldown messages or mana use (Ability Cooldowns reads them)",
                     "Item Tooltip: turn off Bazaar / Lowest BIN price lines if Price Tooltip is on (shown twice)",
-                    "Mining, Crystal Hollows Waypoints: keep Enable and Find In Chat ON. Our map and route use the places it finds and gets from other Skyblocker users",
-                    "Mining: turn off the Crystal Hollows Map, Wishing Compass Solver, Chest Highlighter and Metal Detector Helper (we have them)",
+                    "Mining, Crystal Hollows Waypoints: keep Enabled Waypoints and Find Waypoints In Chat ON. Our map and route use the places it finds and gets from other Skyblocker users",
+                    "Mining: turn off the Crystal Hollows Map, Wishing Compass Solver, Treasure Chest Highlighter, Powder Mining Tracker and Metal Detector Helper (we have them)",
                     "Slayer, Dungeons, Fishing: hide panels that duplicate ours"}),
             new Advice("odin", "Odin", "config/odin/", new String[]{
                     "Chat Commands / party auto-replies: OFF (auto party chat is against your rules)",
