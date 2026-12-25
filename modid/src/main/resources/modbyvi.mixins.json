@@ -4,11 +4,10 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractContainerScreenAccessor",
+    "AngryParticleMixin",
     "ChatComponentMixin",
     "EntityTeamColorMixin",
-    "MinecraftGlowMixin",
-    "PetWheelHideChestMixin",
-    "PetWheelHideMenuMixin"
+    "MinecraftGlowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

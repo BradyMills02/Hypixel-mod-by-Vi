@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.13.0",
+    "title": "Your mate's Diana changes, and book prices",
+    "lines": [
+      "Includes the Diana changes from main: cocoon marker, mob glow and rare drop prices.",
+      "Equip From The Wheel is removed. The Pet Wheel lights up your pet and you click it.",
+      "Enchanted books with one enchant, such as Chimera, show their Bazaar price."
+    ]
+  },
+  {
     "version": "0.12.0",
     "title": "New tracker design",
     "lines": [
@@ -7,6 +16,31 @@
       "Click the grey word under a tracker, with your inventory open, to see Session, Daily or Total (Diana also Event).",
       "Reset Session appears under it in your inventory and needs two clicks.",
       "Trackers pause after 1 minute of no activity. Change it per tracker with Pause When Idle."
+    ]
+  },
+  {
+    "version": "0.11.3",
+    "title": "Diana Loot shows your rarest drops",
+    "lines": [
+      "Manti-core, Chimera and other rare drops had no price, so they were hidden at the bottom of the Diana Loot list. They now have a price and show near the top.",
+      "Items that only sell on the Auction House now use the cheapest Buy It Now price, and count toward your profit. You can turn this off in the Diana Tracker settings.",
+      "Auction prices work again. The site they came from was down, so the mod now uses a different one."
+    ]
+  },
+  {
+    "version": "0.11.2",
+    "title": "Siamese Lynxes: only the one to hit glows",
+    "lines": [
+      "Only one lynx of the pair can be hit at a time. Now only that one glows, and the glow moves when it swaps.",
+      "It follows the angry particles the game shows over that lynx. Both glow until those have been seen."
+    ]
+  },
+  {
+    "version": "0.11.1",
+    "title": "Easier to add pets to your wheel",
+    "lines": [
+      "The Add Pet list has a search bar.",
+      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these."
     ]
   },
   {
@@ -48,7 +82,11 @@
     "lines": [
       "New setting on Pet Wheel: Equip From The Wheel. It is off unless you turn it on.",
       "Your click on a slice is passed to that pet in the Pets menu. For a pet on another page the first click turns the page, then click again.",
-      "Hypixel does not say this is allowed. Turning it on is at your own risk."
+      "Hypixel does not say this is allowed. Turning it on is at your own risk.",
+      "Your Diana mobs now have a glowing outline around their body instead of a box.",
+      "Common to rare: white for Minos Hunter and Siamese Lynxes, green for Stranded Nymph and Cretan Bull, blue for Harpy and Gaia Construct, purple for Minotaur and Minos Champion.",
+      "Cyan is for the elusive ones: Sphinx, Minos Inquisitor, Manticore and King Minos.",
+      "Other players' mobs stay grey if you turn on highlighting for everyone's."
     ]
   },
   {
@@ -56,7 +94,13 @@
     "title": "Easier to add pets to your wheel",
     "lines": [
       "The Add Pet list has a search bar.",
-      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these."
+      "Favourite pets are at the top, then grouped by skill, then A to Z. Open /pets once so it learns these.",
+      "When you cocoon a Diana mob, its spot is now marked with a box, a beam, the mob's name and how far away it is.",
+      "It counts down to the hatch, and stays there while you dig other burrows. It goes away when the mob dies.",
+      "Settings are in Events > Diana > Cocooned Mob Marker. You can mark only rare mobs, or turn it off.",
+      "Diana mobs that belong to you now have a green outline, so you can tell them from other players' mobs.",
+      "It only shows while the mob is in view, not through walls.",
+      "Settings are in Events > Diana > Diana Mob Highlight. You can also outline everyone's mobs (others are grey), or turn it off."
     ]
   },
   {

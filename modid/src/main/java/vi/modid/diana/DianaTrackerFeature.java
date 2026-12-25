@@ -14,6 +14,7 @@ import vi.modid.tracker.Periods;
 import vi.modid.tracker.ResetArm;
 import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
+import vi.modid.skyblock.LowestBinPrices;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -48,6 +49,7 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
+    public final Setting.Bool auctionPrices = add(new Setting.Bool("auction_prices", "Use Auction Prices (Lowest BIN)", true));
     /** Drops you can switch to NPC sell price. Pet items and the Hilt start on. */
     private static final String[][] NPC_DROPS = {
             {"Crochet Tiger Plushie", "Pet Item"}, {"Antique Remedies", "Pet Item"},
@@ -76,7 +78,7 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Slider crownX = inLayout(new Setting.Slider("crown_x", "Crown Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider crownY = inLayout(new Setting.Slider("crown_y", "Crown Panel Y (%)", 0, 0, 100, 1));
     public final Setting.Slider crownScale = inLayout(new Setting.Slider("crown_scale", "Crown Panel Size", 1.0, 0.5, 3.0, 0.1));
-    public final Setting.Action refresh = add(new Setting.Action("refresh_prices", "Prices (Bazaar + manual file)", "Refresh Now", this::refreshPrices));
+    public final Setting.Action refresh = add(new Setting.Action("refresh_prices", "Prices (Bazaar + Auction + manual file)", "Refresh Now", this::refreshPrices));
     public final Setting.Action crownSources = add(new Setting.Action("crown_sources", "Crown Coin Sources", "Open",
             () -> vi.modid.client.gui.CrownSourcesScreen.open(this)));
     public final Setting.Action history = add(new Setting.Action("history", "Past Mayor Terms", "Print to Chat", this::printHistory));
@@ -169,6 +171,7 @@ public class DianaTrackerFeature extends Feature {
         if (!isEnabled()) return;
         long now = System.currentTimeMillis();
         prices.tick();
+        if (auctionPrices.get()) LowestBinPrices.SHARED.tick();
         tracker.tick(now, TrackerUi.ms(idle));
         if (now - lastSave > SAVE_EVERY_MS && tracker.takeDirty()) {
             lastSave = now;
@@ -265,12 +268,14 @@ public class DianaTrackerFeature extends Feature {
         double taxF = tax.get() / 100.0, itemValue = 0;
         List<ItemLine> lines = new ArrayList<>();
         for (var e : s.items.entrySet()) {
-            DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF);
+            DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF, auctionPrices.get());
             double v = p.known() ? p.each() * e.getValue() : 0;
             itemValue += v;
             lines.add(new ItemLine(e.getKey(), e.getValue(), v, p.known(), p.source() == DianaPrices.Source.NPC));
         }
-        lines.sort(Comparator.comparingDouble(ItemLine::value).reversed().thenComparing(ItemLine::name));
+        // a rare drop with no price goes first: sorted by its value of 0 it would be cut off by Max Item Lines
+        lines.sort(Comparator.comparing((ItemLine l) -> l.priced() || !prices.isRareDrop(l.name()))
+                .thenComparing(Comparator.comparingDouble(ItemLine::value).reversed()).thenComparing(ItemLine::name));
         double profit = itemValue + s.burrowCoins + (crownAsProfit.get() ? s.crownCoins : 0);
         List<CrownLine> crowns = new ArrayList<>();
         java.util.Set<String> ids = new java.util.LinkedHashSet<>(s.crownGains.keySet());

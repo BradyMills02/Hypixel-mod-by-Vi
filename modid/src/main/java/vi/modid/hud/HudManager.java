@@ -60,7 +60,7 @@ public final class HudManager {
         mouseX = mx;
         mouseY = my;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || vi.modid.client.PetWheelPassThrough.hides(mc.gui.screen())) return;
+        if (mc.player == null) return;
         interactiveFrame = true;
         try { renderSet(g, false, true, HudManager::showsHere); }
         finally { interactiveFrame = false; }
@@ -92,7 +92,6 @@ public final class HudManager {
 
     /** Routes a click on an open inventory to the widget under the mouse. True = handled (inventory doesn't see it). */
     private static boolean click(double mx, double my, int button) {
-        if (vi.modid.client.PetWheelPassThrough.hides(Minecraft.getInstance().gui.screen())) return false;
         for (int i = WIDGETS.size() - 1; i >= 0; i--) {
             HudWidget w = WIDGETS.get(i);
             if (!w.interactive || w.lastContent == null || !w.active.getAsBoolean() || !showsHere(w)) continue;
@@ -121,7 +120,7 @@ public final class HudManager {
         // peek mode: tracker panels (the interactive ones) stay hidden until you open an inventory
         boolean peek = settings != null && settings.peek.get();
         boolean menu = mc.gui.screen() instanceof AbstractContainerScreen<?>;
-        boolean alertsLater = menu && !vi.modid.client.PetWheelPassThrough.hides(mc.gui.screen());
+        boolean alertsLater = menu;
         renderSet(g, false, menu || peek ? Boolean.FALSE : null, w -> showsHere(w) && !(alertsLater && w.alert));
     }
 

@@ -27,16 +27,7 @@ public class PetWheelScreen extends Screen {
     private static final int SLICES = PetWheelStore.PER_PAGE;
     private static final int SLICE = 0x99181826, SLICE_HOT = 0xB0285578, RING = 0xB0101018;
 
-    /** What the wheel tells whoever has put it over the Pets menu. */
-    public interface Host {
-        void pick(PetWheelStore.Pet pet);
-
-        void edit();
-    }
-
-    private Host host; // null when the wheel is its own screen
     private boolean held = true; // the key that opened the wheel has not been let go yet
-    private String again; // the pet whose page was just turned to
     private final KeyMapping key;
     private final Ui ui = new Ui();
     private final List<PetWheelStore.Wheel> wheels;
@@ -57,15 +48,6 @@ public class PetWheelScreen extends Screen {
     public static void open(KeyMapping key) {
         Minecraft.getInstance().setScreenAndShow(create(key));
     }
-
-    /** A wheel to draw and click over the Pets menu, without being the screen itself. */
-    public static PetWheelScreen over(KeyMapping key, Host host) {
-        PetWheelScreen wheel = create(key);
-        wheel.host = host;
-        return wheel;
-    }
-
-    public void clickAgain(String petKey) { again = petKey; }
 
     /** True while the key that opened the wheel is still down, so its repeats are not a second press. */
     public boolean stillHeld() {
@@ -106,7 +88,7 @@ public class PetWheelScreen extends Screen {
         return Math.max(1, wheels.stream().mapToInt(PetWheelScreen::pagesOf).sum());
     }
 
-    public PetWheelStore.Wheel current() {
+    private PetWheelStore.Wheel current() {
         int left = page;
         for (PetWheelStore.Wheel w : wheels) {
             if (left < pagesOf(w)) return w;
@@ -175,9 +157,7 @@ public class PetWheelScreen extends Screen {
             g.item(icons[i], 0, 0);
             g.pose().popMatrix();
             centred(g, pet.name, x, y + 5, room, Ui.WHITE);
-            boolean turned = pet.key.equals(again);
-            centred(g, turned ? "Click again" : "Lv " + pet.level, x, y + 5 + ui.lineH(), room,
-                    turned ? Ui.ACCENT : Ui.LIGHT);
+            centred(g, "Lv " + pet.level, x, y + 5 + ui.lineH(), room, Ui.LIGHT);
         }
 
         // the middle: what you have out
@@ -194,10 +174,7 @@ public class PetWheelScreen extends Screen {
         String pageText = "Page " + (page + 1) + " of " + pages();
         ui.chip(g, mx, my, cx - 40, below, 80, pageText, false, () -> page = (page + 1) % pages());
         ui.chip(g, mx, my, width - 56, below, 50, "Edit", false,
-                () -> {
-                    if (host != null) host.edit();
-                    else minecraft.setScreenAndShow(new PetWheelEditScreen(null, current()));
-                });
+                () -> minecraft.setScreenAndShow(new PetWheelEditScreen(null, current())));
         if (pages() > 1) {
             int ax = radius + 12;
             ui.chip(g, mx, my, Math.max(2, cx - ax - 18), cy - 7, 18, "<", false,
@@ -269,7 +246,7 @@ public class PetWheelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (key.matchesMouse(event) && host == null) {
+        if (key.matchesMouse(event)) {
             onClose();
             PetWheelClient.openMenu();
             return true;
@@ -280,10 +257,6 @@ public class PetWheelScreen extends Screen {
         if (slice < 0) return true;
         PetWheelStore.Pet pet = petAt(slice);
         if (pet == null) return true;
-        if (host != null) {
-            host.pick(pet);
-            return true;
-        }
         onClose();
         // with two pets of one name we cannot tell which is out, so the menu is opened then
         if (pet.name.equals(PetWheelStore.equipped()) && PetWheelStore.pets().values().stream()
