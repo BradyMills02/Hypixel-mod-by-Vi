@@ -158,7 +158,7 @@ public final class KuudraChestLogic {
     public static Value keyCost(String tier, String materialId, double discountPercent, Prices prices) {
         int t = TIERS.indexOf(tier);
         if (t < 0 || t >= KEY_COINS.length) return null;
-        double star = prices.each("NETHER_STAR"), material = prices.each(materialId);
+        double star = prices.each("CORRUPTED_NETHER_STAR"), material = prices.each(materialId);
         return new Value(KEY_COINS[t] * (1 - discountPercent / 100) + 2 * star + KEY_MATERIAL[t] * material, (star > 0 ? 0 : 1) + (material > 0 ? 0 : 1));
     }
 
