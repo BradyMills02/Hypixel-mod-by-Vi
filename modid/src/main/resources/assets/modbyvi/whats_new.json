@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.29.0",
+    "title": "Diana hides without a Griffin",
+    "lines": [
+      "Diana panels, burrow markers, hints and mob glow now hide while you don't have a Griffin out.",
+      "They stay for a minute after you swap pets, and while you fight a mob you dug up. Everything keeps counting.",
+      "Change it under Events, Diana, 'Only With A Griffin'."
+    ]
+  },
+  {
+    "version": "0.28.2",
+    "title": "Old burrows clear themselves",
+    "lines": [
+      "Diana burrow markers now reset once you have been out of the Hub for 2 minutes. Logging off counts too.",
+      "Change the time in Burrow Finder: 'Forget Burrows After Leaving The Hub'. It replaces 'Forget Burrows When I Leave'.",
+      "Your remembered burrow spots, travel times and Burrow Speed numbers stay."
+    ]
+  },
+  {
     "version": "0.28.1",
     "title": "Burrow markers only in the Hub",
     "lines": [

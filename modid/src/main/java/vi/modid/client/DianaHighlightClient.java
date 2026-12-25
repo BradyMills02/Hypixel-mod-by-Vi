@@ -132,7 +132,8 @@ public final class DianaHighlightClient {
                 if (!hitBody) mobs.putIfAbsent(twin.getId(), new Mob(twin, name(tag), rgb));
             }
         }
-        glowing = glow;
+        if (GriffinClient.shows()) glowing = glow;
+        else { glowing = Map.of(); mobs.clear(); }
         known.removeIf(id -> mc.level.getEntity(id) == null);
         dug.retainAll(known);
         logged.retainAll(known);

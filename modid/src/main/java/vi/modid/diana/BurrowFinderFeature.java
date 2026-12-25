@@ -27,7 +27,7 @@ public class BurrowFinderFeature extends Feature {
     public final Setting.Bool learnSpots = add(new Setting.Bool("learn_spots", "Try Spots I've Found Burrows On First", true));
     public final Setting.Bool spade = add(new Setting.Bool("spade", "Find Burrow From Your Spade (Echo)", true));
     public final Setting.Bool useSpade = add(new Setting.Bool("use_spade", "Tell Me When To Use My Spade", true));
-    public final Setting.Bool forget = add(new Setting.Bool("forget", "Forget Burrows When I Leave", false));
+    public final Setting.Slider forgetMinutes = add(new Setting.Slider("forget_min", "Forget Burrows After Leaving The Hub (min, 0 = at once)", 2, 0, 30, 1));
     public final Setting.Action clear = add(new Setting.Action("clear", "Marked Burrows", "Clear All",
             () -> vi.modid.client.BurrowFinderClient.clear()));
 
