@@ -55,6 +55,7 @@ public final class MiningProfitClient {
                 if (feature.debug.get()) SkyHubClient.LOGGER.info("[Sacks] skipped: fishing or foraging");
                 return;
             }
+            if (vi.modid.skyblock.ItemFeed.sackMenuRecently()) return; // items put into sacks from their menu aren't mined
             feature.onSackItems(LEDGER.read(hover));
         });
 

@@ -38,7 +38,7 @@ public final class DianaClient {
             LEDGER.onChat(plain);
             if (plain.trim().startsWith("[Sacks]")) {
                 String hover = Text.allHoverText(message); // added and removed items are two separate hovers
-                if (hover != null) for (SackLedger.Change e : LEDGER.read(hover)) feature.onSackItem(e.name(), e.amount());
+                if (hover != null && !vi.modid.skyblock.ItemFeed.sackMenuRecently()) for (SackLedger.Change e : LEDGER.read(hover)) feature.onSackItem(e.name(), e.amount());
             }
         });
 

@@ -34,6 +34,8 @@ public final class SlayerHighlightClient {
             "bloodfiend"                                   // Vampire (Riftstalker Bloodfiend)
     };
 
+    private static final java.util.regex.Pattern COLOUR = java.util.regex.Pattern.compile("§.");
+
     private record Boss(Entity tag, Entity body, String name, boolean mine) {}
 
     private static SlayerHighlightFeature feature;
@@ -135,7 +137,9 @@ public final class SlayerHighlightClient {
     private static String name(Entity e) {
         try {
             if (e.getCustomName() == null) return null;
-            return e.getCustomName().getString().replaceAll("§.", "").trim();
+            String s = e.getCustomName().getString();
+            // most names have no colour codes: don't build the pattern for every mob every tick
+            return (s.indexOf('§') < 0 ? s : COLOUR.matcher(s).replaceAll("")).trim();
         } catch (RuntimeException ex) { return null; }
     }
 }

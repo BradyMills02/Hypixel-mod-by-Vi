@@ -79,6 +79,9 @@ public final class ItemFeed {
 
     public static void setDebug(boolean d) { debug = d; }
 
+    /** A sack menu was just open, so a [Sacks] message is probably items you put in, not loot. */
+    public static boolean sackMenuRecently() { return System.currentTimeMillis() - lastSackMenu < SACK_MENU_MS; }
+
     // ------------------------------------------------------------------ chat
 
     public static void onChat(Component message, String plain) {
@@ -90,7 +93,7 @@ public final class ItemFeed {
             return;
         }
         if (!plain.startsWith("[Sacks]") || !anyWanted()) return;
-        if (System.currentTimeMillis() - lastSackMenu < SACK_MENU_MS) { log("sack message ignored: sack menu was open"); return; }
+        if (sackMenuRecently()) { log("sack message ignored: sack menu was open"); return; }
         String hover = Text.allHoverText(message);
         if (hover == null) return;
         for (SackLedger.Change e : LEDGER.read(hover)) {

@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Waypoints for the dungeon room you are in, imported from the text Odin's "/dwp export" makes. Display only.
@@ -40,7 +41,12 @@ public class DungeonWaypointsFeature extends DungeonFeature {
                         + "then press Import. Walls hide them, so you see a waypoint once it is in view. Importing "
                         + "again replaces the list. /vidwp import does the same.", "Map");
         Map<String, List<OdinWaypoint>> saved = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, List<OdinWaypoint>>>() {}.getType(), LOGGER);
-        if (saved != null) rooms = saved;
+        if (saved != null) {
+            // an empty entry (hand edited file) would crash the drawing
+            saved.values().removeIf(Objects::isNull);
+            saved.values().forEach(l -> l.removeIf(Objects::isNull));
+            rooms = saved;
+        }
     }
 
     /** Waypoints of a room. The same list object until the next import. */
@@ -56,8 +62,11 @@ public class DungeonWaypointsFeature extends DungeonFeature {
         try { r = OdinWaypointParser.parse(clip); }
         catch (IllegalArgumentException e) { Chat.say("§c" + e.getMessage()); return; }
         try {
-            if (Files.exists(file)) Files.copy(file, file.resolveSibling("skyhub_dungeon_waypoints.previous.json"), StandardCopyOption.REPLACE_EXISTING);
-            SafeFiles.write(file, GSON.toJson(r.rooms()));
+            String json = GSON.toJson(r.rooms());
+            // Importing the same list twice must not replace the backup with a copy of itself.
+            if (Files.exists(file) && !Files.readString(file).equals(json))
+                Files.copy(file, file.resolveSibling("skyhub_dungeon_waypoints.previous.json"), StandardCopyOption.REPLACE_EXISTING);
+            SafeFiles.write(file, json);
         } catch (IOException e) {
             LOGGER.warn("Could not save {}", file, e);
             Chat.say("§cCould not save the waypoints, so they will be gone after a restart.");

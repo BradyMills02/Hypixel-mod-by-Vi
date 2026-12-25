@@ -17,6 +17,18 @@
     ]
   },
   {
+    "version": "0.32.1",
+    "title": "Bug fixes",
+    "lines": [
+      "Chest and reroll profit waits for prices instead of counting 0. Failed dungeon runs no longer count.",
+      "Fixed things Hypixel's new icons broke, like area detection and health.",
+      "Moving items into sacks from their menu no longer counts as loot. Other counting fixes.",
+      "Burrows are no longer forgotten just because you switched Hubs.",
+      "Dungeon Waypoints: a huge paste can no longer freeze the game, and a damaged file no longer crashes it.",
+      "Menus run smoother. Century Cakes no longer starts on top of Split or Steal."
+    ]
+  },
+  {
     "version": "0.32.0",
     "title": "Taken secrets hide their waypoint",
     "lines": [

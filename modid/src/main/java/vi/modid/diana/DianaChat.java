@@ -37,8 +37,8 @@ public final class DianaChat {
     private static final Pattern COCOON = Pattern.compile("^CAUGHT! You cocooned an? (.+?)!.*$");
 
     // Mob nametags have a level or a health bar; anything else with a mob's name in it is not a mob.
-    private static final Pattern MOB_TAG = Pattern.compile("\\[Lv\\s?\\d+]|❤");
-    private static final Pattern DEAD_TAG = Pattern.compile("(?:^|\\s)0(?:/[\\d.,]+[kKmMbB]?)?❤");
+    private static final Pattern MOB_TAG = Pattern.compile("\\[Lv\\s?\\d+]|[❤\\uE010]");
+    private static final Pattern DEAD_TAG = Pattern.compile("(?:^|\\s)0(?:/[\\d.,]+[kKmMbB]?)?[❤\\uE010]");
 
     private DianaChat() {}
 

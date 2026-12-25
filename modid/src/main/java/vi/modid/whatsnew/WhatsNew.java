@@ -61,9 +61,10 @@ public final class WhatsNew {
     }
 
     private static void tick(Minecraft mc) {
+        if (mc.level != null) { waited = 0; return; } // in a world: nothing to check
         if (!pending()) return;
         Screen screen = mc.gui.screen();
-        if (mc.level != null || mc.getConnection() != null || mc.gui.overlay() != null || screen == null
+        if (mc.getConnection() != null || mc.gui.overlay() != null || screen == null
                 || busy(screen) || !isMainMenu(screen)) {
             waited = 0;
             return;
