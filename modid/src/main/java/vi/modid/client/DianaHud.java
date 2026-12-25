@@ -3,11 +3,15 @@ package vi.modid.client;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vi.modid.diana.DianaSince;
+import vi.modid.diana.DianaStats;
 import vi.modid.diana.DianaTracker;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.diana.DianaTrackerFeature.CrownLine;
 import vi.modid.diana.DianaTrackerFeature.ItemLine;
+import vi.modid.diana.DianaTrackerFeature.MobLine;
 import vi.modid.diana.DianaTrackerFeature.Summary;
+import vi.modid.diana.DianaTrackerFeature.TreasureLine;
+import vi.modid.diana.DianaTrackerFeature.Treasures;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.Panel;
@@ -20,10 +24,11 @@ import static vi.modid.diana.DianaTrackerFeature.coins;
 import static vi.modid.hud.Panel.*;
 
 /**
- * The three Diana HUD panels: Diana Loot, Diana Stats and Crown of Avarice.
- * Loot and Crown have the grey view word under them (Session, Daily, Total, Event).
+ * The Diana HUD panels: Diana Loot, Diana Mobs, Diana Treasures, Diana Stats and Crown of Avarice.
+ * All but Stats have the grey view word under them (Session, Daily, Total, Event).
  */
 public final class DianaHud {
+    private static final int MOBS_TITLE = 0xFFFF6B6B;
     private static ItemStack spade;
 
     private DianaHud() {}
@@ -33,17 +38,18 @@ public final class DianaHud {
     static HudWidget.Content loot(DianaTrackerFeature f, boolean preview) {
         if (spade == null) spade = new ItemStack(Items.GOLDEN_SHOVEL);
         Summary s = f.summaryFor(f.lootView.get());
-        Panel p = new Panel("Diana Loot", ORANGE, spade);
+        Panel p = new Panel("Diana Loot", ORANGE, spade).box(f.darkBox.get());
 
         if (!s.started()) {
             if (preview) {
-                p.line("Chimera", 0xFFFF55FF, "x2", AQUA, "72.7M", ORANGE)
-                 .line("Griffin Feather", 0xFF5555FF, "x51", AQUA, "8.1M", ORANGE)
-                 .line("Crochet Tiger Plushie", 0xFFAA00AA, "x2", AQUA, "500.0K npc", ORANGE)
-                 .divider()
-                 .line("Burrows", LABEL, "366", WHITE, "333/h", GRAY)
-                 .line("Profit", LABEL, "88.4M", GREEN, "81.3M/h", GRAY)
-                 .line("Time", LABEL, "1h 5m", WHITE, "", GRAY);
+                wide(p, "Chimera I", 0xFFFF55FF, "x2", "8.3%", "72.7M", ORANGE);
+                wide(p, "Griffin Feather", 0xFF5555FF, "x51", "", "8.1M", ORANGE);
+                wide(p, "Crochet Tiger Plushie", 0xFFAA00AA, "x2", "", "500.0K npc", ORANGE);
+                p.divider();
+                total(p, "Burrows", "366", WHITE, "333/h");
+                total(p, "Profit", "88.4M", GREEN, "81.3M/h");
+                total(p, "Per Burrow", "241.5K", GREEN, "");
+                total(p, "Time", "1h 5m", WHITE, "");
             } else if (HudManager.interactiveFrame()) {
                 p.note("Nothing dug yet.", GRAY);
             } else {
@@ -56,27 +62,109 @@ public final class DianaHud {
         List<ItemLine> items = s.items();
         for (int i = 0; i < items.size() && i < max; i++) {
             ItemLine l = items.get(i);
-            p.line(l.name(), f.rarityColor(l.name()), "x" + String.format(Locale.ROOT, "%,d", l.count()), AQUA,
+            wide(p, l.name(), f.rarityColor(l.name()), "x" + count(l.count()), l.chance() >= 0 ? percent(l.chance()) : "",
                     l.priced() ? coins(l.value()) + (l.npc() ? " npc" : "") : "n/a", l.priced() ? ORANGE : RED);
         }
-        if (items.size() > max && max > 0) p.line("+" + (items.size() - max) + " more", GRAY, "", GRAY, "", GRAY);
+        if (items.size() > max && max > 0) p.note("+" + (items.size() - max) + " more", GRAY);
         if (!items.isEmpty()) p.divider();
 
-        p.line("Burrows", LABEL, String.format(Locale.ROOT, "%,d", s.burrows()), WHITE, rate(s, s.burrows(), false), GRAY);
-        if (s.mobsDug() > 0) p.line("Mobs", LABEL, String.format(Locale.ROOT, "%,d", s.mobsDug()), WHITE, rate(s, s.mobsDug(), false), GRAY);
-        if (s.burrowCoins() > 0) p.line("Coins", LABEL, coins(s.burrowCoins()), ORANGE, rate(s, s.burrowCoins(), true), GRAY);
-        if (s.crownCoins() > 0) p.line("Crown", LABEL, coins(s.crownCoins()), ORANGE, rate(s, s.crownCoins(), true), GRAY);
-        p.line("Profit", LABEL, coins(s.profit()), GREEN, rate(s, s.profit(), true), GRAY);
-        p.line("Time", LABEL, longDuration(s.activeMs()), WHITE, f.paused() ? "Paused" : "", GRAY);
+        total(p, "Burrows", count(s.burrows()), WHITE, rate(s, s.burrows(), false));
+        if (s.mobsDug() > 0) total(p, "Mobs", count(s.mobsDug()), WHITE, rate(s, s.mobsDug(), false));
+        if (s.burrowCoins() > 0) total(p, "Coins", coins(s.burrowCoins()), ORANGE, rate(s, s.burrowCoins(), true));
+        if (s.crownCoins() > 0) total(p, "Crown", coins(s.crownCoins()), ORANGE, rate(s, s.crownCoins(), true));
+        total(p, "Profit", coins(s.profit()), GREEN, rate(s, s.profit(), true));
+        if (s.burrows() > 0) total(p, "Per Burrow", coins(s.profit() / s.burrows()), GREEN, "");
+        total(p, "Time", longDuration(s.activeMs()), WHITE, f.paused() ? "Paused" : "");
         if (!f.pricesLoaded()) p.note(f.priceStatus(), GRAY);
         return TrackerUi.footer(p, f.lootView, f.resetArm, f::resetSession).build();
+    }
+
+    // ------------------------------------------------------------ Diana Mobs
+
+    static HudWidget.Content mobs(DianaTrackerFeature f, boolean preview) {
+        Summary s = f.summaryFor(f.mobsView.get());
+        Panel p = new Panel("Diana Mobs", MOBS_TITLE, ItemStack.EMPTY).box(f.darkBox.get());
+        if (s.mobs().isEmpty()) {
+            if (preview) {
+                mob(p, "King Minos", 7, 0.005);
+                mob(p, "Minos Inquisitor", 24, 0.017);
+                mob(p, "Minos Hunter", 233, 0.165);
+                p.divider().line("Mobs", LABEL, "264", WHITE, "128/h", GRAY);
+            } else if (HudManager.interactiveFrame()) {
+                p.note("No mobs dug out yet.", GRAY);
+            } else {
+                return null;
+            }
+            return TrackerUi.footer(p, f.mobsView, null, null).build();
+        }
+        for (MobLine m : s.mobs()) mob(p, m.name(), m.count(), m.share());
+        p.divider().line("Mobs", LABEL, count(s.mobsDug()), WHITE, rate(s, s.mobsDug(), false), GRAY);
+        return TrackerUi.footer(p, f.mobsView, null, null).build();
+    }
+
+    private static void mob(Panel p, String name, long n, double share) {
+        p.line(name, mobColor(name), count(n), WHITE, percent(share), GRAY);
+    }
+
+    private static int mobColor(String mob) {
+        return switch (mob) {
+            case "King Minos", "Manticore" -> 0xFFFF5555;
+            case "Minos Inquisitor", "Sphinx" -> 0xFFFF55FF;
+            case "Minos Champion" -> PURPLE;
+            case "Minotaur" -> ORANGE;
+            default -> GREEN;
+        };
+    }
+
+    // ------------------------------------------------------------ Diana Treasures
+
+    static HudWidget.Content treasures(DianaTrackerFeature f, boolean preview) {
+        Treasures t = f.summaryFor(f.treasuresView.get()).treasures();
+        Panel p = new Panel("Diana Treasures", GOLD, ItemStack.EMPTY).box(f.darkBox.get());
+        if (t.total() == 0) {
+            if (preview) {
+                wide(p, "Griffin Feather", 0xFF5555FF, "51", "68.0%", "8.1M", ORANGE);
+                wide(p, "1.00M Coins", GOLD, "1", "1.3%", "1.00M", ORANGE);
+                wide(p, "10.0K Coins", GOLD, "23", "30.7%", "230.0K", ORANGE);
+                p.divider();
+                total(p, "Treasures", "75", WHITE, "68.2/h");
+                total(p, "Coins", "1.23M", ORANGE, "1.12M/h");
+                total(p, "Worth", "9.33M", GREEN, "8.48M/h");
+            } else if (HudManager.interactiveFrame()) {
+                p.note("No treasures dug out yet.", GRAY);
+            } else {
+                return null;
+            }
+            return TrackerUi.footer(p, f.treasuresView, null, null).build();
+        }
+        for (TreasureLine l : t.lines()) {
+            wide(p, l.name(), l.isCoins() ? GOLD : f.rarityColor(l.name()), count(l.count()), percent(l.share()),
+                    l.priced() ? coins(l.value()) : "n/a", l.priced() ? ORANGE : RED);
+        }
+        p.divider();
+        total(p, "Treasures", count(t.total()), WHITE, rate(t.activeMs(), t.total(), false));
+        if (t.coins() > 0) total(p, "Coins", coins(t.coins()), ORANGE, rate(t.activeMs(), t.coins(), true));
+        total(p, "Worth", coins(t.value()), GREEN, rate(t.activeMs(), t.value(), true));
+        return TrackerUi.footer(p, f.treasuresView, null, null).build();
+    }
+
+    // ------------------------------------------------------------ rows
+
+    /** Name, how many, percent and coins. */
+    private static void wide(Panel p, String name, int color, String count, String percent, String value, int valueColor) {
+        p.row(new int[]{color, WHITE, GRAY, valueColor}, name, count, percent, value);
+    }
+
+    /** A line under the divider: its number lines up with the counts and its rate with the coins. */
+    private static void total(Panel p, String label, String value, int color, String rate) {
+        p.row(new int[]{LABEL, color, GRAY, GRAY}, label, value, "", rate);
     }
 
     // ------------------------------------------------------------ Diana Stats
 
     static HudWidget.Content stats(DianaTrackerFeature f, boolean preview) {
         DianaSince since = f.since();
-        Panel p = new Panel("Diana Stats", PURPLE, ItemStack.EMPTY).tag("Lifetime", null);
+        Panel p = new Panel("Diana Stats", PURPLE, ItemStack.EMPTY).tag("Lifetime", null).box(f.darkBox.get());
         boolean any = false;
         for (DianaSince.Counter c : DianaSince.COUNTERS) {
             long cur = since.current(c.id()), last = since.last(c.id());
@@ -92,7 +180,7 @@ public final class DianaHud {
 
     static HudWidget.Content crown(DianaTrackerFeature f, ItemStack icon, boolean preview) {
         Summary s = f.summaryFor(f.crownView.get());
-        Panel p = new Panel("Crown of Avarice", ORANGE, icon);
+        Panel p = new Panel("Crown of Avarice", ORANGE, icon).box(f.darkBox.get());
 
         List<CrownLine> crowns = s.crowns().stream().filter(c -> c.gained() > 0 || c.equipped()).toList();
         CrownLine worn = crowns.stream().filter(CrownLine::equipped).findFirst().orElse(null);
@@ -141,10 +229,18 @@ public final class DianaHud {
     // ------------------------------------------------------------ formatting
 
     private static String rate(Summary s, double amount, boolean money) {
-        if (s.activeMs() < 60_000) return "";
-        double r = s.perHour(amount);
+        return rate(s.activeMs(), amount, money);
+    }
+
+    private static String rate(long activeMs, double amount, boolean money) {
+        if (activeMs < 60_000) return "";
+        double r = DianaStats.perHour(amount, activeMs);
         return (money ? coins(r) : String.format(Locale.ROOT, r >= 100 ? "%,.0f" : "%.1f", r)) + "/h";
     }
+
+    private static String count(long n) { return String.format(Locale.ROOT, "%,d", n); }
+
+    private static String percent(double share) { return String.format(Locale.ROOT, share < 0.01 ? "%.2f%%" : "%.1f%%", share * 100); }
 
     /** 55d 3h 53m / 1h 5m / 4m 10s */
     static String longDuration(long ms) {
