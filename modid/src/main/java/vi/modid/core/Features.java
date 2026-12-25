@@ -101,6 +101,7 @@ public final class Features {
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
     public static ChestValueFeature CHEST_VALUE;
+    public static vi.modid.dungeons.DungeonProfitFeature DUNGEON_PROFIT;
     public static vi.modid.dungeons.SecretChimeFeature SECRET_CHIME;
     public static GlaciteTunnelsFeature GLACITE_TUNNELS;
     public static InfernoMinionsFeature INFERNO_MINIONS;
@@ -188,6 +189,7 @@ public final class Features {
         LEAP_HELPER = FeatureRegistry.register(new LeapHelperFeature());
         TERMINALS = FeatureRegistry.register(new TerminalsFeature());
         CHEST_VALUE = FeatureRegistry.register(new ChestValueFeature());
+        DUNGEON_PROFIT = FeatureRegistry.register(new vi.modid.dungeons.DungeonProfitFeature());
         SECRET_CHIME = FeatureRegistry.register(new vi.modid.dungeons.SecretChimeFeature());
         DUNGEON_DEBUG = FeatureRegistry.register(new DungeonDebugFeature());
 

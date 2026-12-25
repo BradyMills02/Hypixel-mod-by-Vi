@@ -465,6 +465,9 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - **F7 / M7 Terminals** (Boss): progress of each Goldor section, time per section, and terminals per teammate.
 - **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
   and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
+- **Dungeon Profit** (Loot): runs, chests opened, loot, chest and Kismet Feather cost, profit per hour and per floor.
+  A chest counts when the "CHEST REWARDS" chat line appears. Saved in `config/skyhub_dungeon_profit.json`; turn on
+  "Log Dungeon Profit" if a chest is not counted.
 
 **Dungeon Map (beta, Map)**
 - Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).
