@@ -16,7 +16,7 @@ public class RunShot implements FabricClientGameTest {
     static void call(String m) { try { var x = CrystalPathFeature.class.getDeclaredMethod(m); x.setAccessible(true); x.invoke(r()); } catch (Exception e) { throw new RuntimeException(e); } }
     @Override public void runTest(ClientGameTestContext c) {
         try (var w = c.worldBuilder().create()) {
-            c.runOnClient(mc -> { mc.options.guiScale().set(1); mc.options.fov().set(90); mc.options.hideGui = false;
+            c.runOnClient(mc -> { mc.options.guiScale().set(1); mc.options.fov().set(90);
                 say("defaults walk=" + r().walkable.get() + " lines=" + r().runLines.get() + " order=" + r().runOrder.get());
                 say("ids " + r().settings().stream().map(Setting::id).toList()); });
             w.getServer().runCommand("time set noon");
