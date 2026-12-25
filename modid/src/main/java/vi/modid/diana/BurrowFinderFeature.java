@@ -24,11 +24,15 @@ public class BurrowFinderFeature extends Feature {
 
     public final Setting.Bool near = add(new Setting.Bool("near", "Mark Burrows Near You", true));
     public final Setting.Bool arrow = add(new Setting.Bool("arrow", "Find Next Burrow From The Arrow", true));
+    public final Setting.Bool learnSpots = add(new Setting.Bool("learn_spots", "Try Spots I've Found Burrows On First", true));
     public final Setting.Bool spade = add(new Setting.Bool("spade", "Find Burrow From Your Spade (Echo)", true));
     public final Setting.Bool useSpade = add(new Setting.Bool("use_spade", "Tell Me When To Use My Spade", true));
     public final Setting.Bool forget = add(new Setting.Bool("forget", "Forget Burrows When I Leave", false));
     public final Setting.Action clear = add(new Setting.Action("clear", "Marked Burrows", "Clear All",
             () -> vi.modid.client.BurrowFinderClient.clear()));
+
+    public final Setting.Action forgetSpots = add(new Setting.Action("forget_spots", "Remembered Burrow Spots", "Forget",
+            () -> vi.modid.client.BurrowSpeedClient.forgetSpots()).askFirst());
 
     public final Setting.Group look = add(new Setting.Group("look", "Look"));
     public final Setting.Bool line = in(look, new Setting.Bool("line", "Line To The Next Burrow", true));
@@ -52,7 +56,9 @@ public class BurrowFinderFeature extends Feature {
     public final Setting.Group warps = add(new Setting.Group("warps", "Warps"));
     public final Setting.Keybind warpKey = in(warps, new Setting.Keybind("warp_key", "Warp Key"));
     public final Setting.Bool warpHint = in(warps, new Setting.Bool("warp_hint", "Show The Best Warp", true));
-    public final Setting.Slider warpSaves = in(warps, new Setting.Slider("warp_saves", "Only If It Saves (blocks)", 10, 0, 100, 5));
+    public final Setting.Slider warpSaves = in(warps, new Setting.Slider("warp_saves_sec", "Only If It Saves (seconds)", 0.5, 0, 5, 0.1));
+    public final Setting.Action forgetTravel = in(warps, new Setting.Action("forget_travel", "Learned Travel Times", "Forget",
+            () -> vi.modid.client.BurrowSpeedClient.forgetTravel()).askFirst());
     private final Map<HubWarp, Setting.Bool> allowed = new EnumMap<>(HubWarp.class);
 
     public final Setting.Slider hintX = add(new Setting.Slider("hint_x", "Burrow Warp X (%)", 50, 0, 100, 1));

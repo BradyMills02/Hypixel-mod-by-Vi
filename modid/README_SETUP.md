@@ -145,13 +145,24 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
 - A guess goes away or moves to the next block that fits once you are close, spade in hand, and see no burrow there
   for about 4 seconds in a row. Putting the spade away starts that wait over.
 - **Tell Me When To Use My Spade**: when a chain is done with no burrow within 90 blocks, or when an arrow wasn't read.
-- **Warps**: shows the Hub warp that gets you closest, if you are over 60 blocks away and it saves enough. The **Warp Key**
+- **Try Spots I've Found Burrows On First**: every block you see a burrow on is remembered in
+  `config/skyhub_burrow_spots.json`. When an arrow fits several places, those are tried first.
+- **Warps**: shows the Hub warp that gets you there soonest and the seconds it saves. It learns your travel speed, how long
+  warps take and what you lose after landing from your last trips (`config/skyhub_burrow_travel.json`). The **Warp Key**
   has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
 - Each burrow is a block of solid color that shows through walls. Colors are under **Colors**.
 - Burrows are kept for 30 minutes, also when you leave the Hub, unless **Forget Burrows When I Leave** is on.
 
 It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or
 missing: turn on Dev > Diana > "Log Burrow Finder (debug)" and send me the `[burrow finder]` lines from logs/latest.log.
+
+## Burrow Speed (Events > Diana, on by default)
+
+- **Last 10 min** and **Best 10 min**: burrows per hour over 10 minutes of digging. The best is kept until you reset it.
+- **Traveling / Fighting / Searching / Digging**: share of your time and seconds per burrow. Fighting is from the mob coming
+  out until that burrow is finished, Searching is while no burrow is marked, Digging is while you stand at one. The biggest
+  is orange. Breaks longer than "Pause When Idle" aren't counted.
+- Shows in the Hub for 5 minutes after your last dig. Click the grey word under it for Session, Daily or Total.
 
 ## Diana Mob Highlight (Events > Diana, on by default)
 

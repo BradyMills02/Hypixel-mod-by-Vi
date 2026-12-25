@@ -1,7 +1,5 @@
 package vi.modid.diana;
 
-import java.util.Collection;
-
 /** The Hub's warps and where they put you. */
 public enum HubWarp {
     HUB("Hub", "hub", 0, 77, 0, 0),
@@ -13,6 +11,8 @@ public enum HubWarp {
     TAYLOR("Taylor", "taylor", 29, 73, -42, 0),
     DARK_AUCTION("Dark Auction", "da", 91, 75, 173, 0);
 
+    private static final double NEAR = 12;
+
     public final String label, command;
     private final double x, y, z, extra; // extra: blocks lost getting out of there
 
@@ -20,16 +20,15 @@ public enum HubWarp {
         this.label = label; this.command = command; this.x = x; this.y = y; this.z = z; this.extra = extra;
     }
 
-    /** The warp that saves the most, or null if it saves less than minSaved or you are already closer than minAway. */
-    public static HubWarp best(Spot target, double px, double py, double pz, Collection<HubWarp> allowed, double minSaved, double minAway) {
-        double walk = target.distance(px, py, pz);
-        if (walk <= minAway) return null;
-        HubWarp best = null;
-        double bestCost = walk - minSaved;
-        for (HubWarp w : allowed) {
-            double cost = target.distance(w.x, w.y, w.z) + w.extra;
-            if (cost < bestCost) { bestCost = cost; best = w; }
-        }
-        return best;
+    /** How far this block is from where the warp puts you. */
+    public double distance(Spot s) { return s.distance(x, y, z); }
+
+    double extra() { return extra; }
+
+    /** The warp that puts you here, or null. */
+    public static HubWarp at(double px, double py, double pz) {
+        for (HubWarp w : values())
+            if ((px - w.x) * (px - w.x) + (py - w.y) * (py - w.y) + (pz - w.z) * (pz - w.z) < NEAR * NEAR) return w;
+        return null;
     }
 }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.27.0",
+    "title": "More burrows per hour",
+    "lines": [
+      "New Burrow Speed panel in Events > Diana: burrows per hour now against your best, and how long you spend traveling, fighting, searching and digging.",
+      "The Burrow Finder learns how fast you travel and how long warps take, and only suggests a warp that saves you time. It also shows how many seconds it saves.",
+      "It remembers every spot where you have found a burrow, and tries those first when an arrow fits several places."
+    ]
+  },
+  {
     "version": "0.26.1",
     "title": "Burrow markers stay up close",
     "lines": [
