@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.22.0",
+    "title": "Sack counts stay up to date",
+    "lines": [
+      "Item Search and Shopping List update your sack counts from sack messages, so you do not need to reopen your sacks. Keep Sack Notifications on.",
+      "Sacks you have not opened yet are marked as partial. Each SkyBlock profile has its own remembered items."
+    ]
+  },
+  {
+    "version": "0.21.0",
+    "title": "Diana Burrow Finder",
+    "lines": [
+      "Burrows near you are marked as Start (green), Mob (red) or Treasure (gold).",
+      "After you dig one, the arrow above it is read to mark the block where the next burrow is. Using your spade's Echo does the same from its trail.",
+      "A line and a beam lead you to the next one, with its place in the chain (like 3/10) and its distance. The last burrow of a chain is yellow.",
+      "It shows which Hub warp gets you closer. Set a Warp Key in its Warps settings to use that warp with one press.",
+      "It says Use Spade when a chain is done and no burrow is near, or when an arrow could not be read.",
+      "It is on from the start, in Events > Diana > Burrow Finder. Turn off the burrow guesses of your other mods, or you will see everything twice."
+    ]
+  },
+  {
     "version": "0.20.0",
     "title": "Profit Summary, Item Search, Shopping List and dungeon update",
     "lines": [
