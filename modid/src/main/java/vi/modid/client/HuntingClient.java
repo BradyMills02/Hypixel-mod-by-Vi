@@ -94,7 +94,7 @@ public final class HuntingClient {
         boolean debug = tracker.debug.get();
         String low = msg.toLowerCase(Locale.ROOT);
         String skip = null;
-        if (PLAYER_CHAT.matcher(msg).find()) skip = "player chat";
+        if (msg.startsWith("[NPC] ") || PLAYER_CHAT.matcher(msg).find()) skip = "player or NPC chat";
         else for (String w : NOT_A_CATCH) if (low.contains(w)) { skip = "contains '" + w + "'"; break; }
         if (skip != null) {
             if (debug) SkyHubClient.LOGGER.info("[shard chat] skipped ({}): {}", skip, msg);

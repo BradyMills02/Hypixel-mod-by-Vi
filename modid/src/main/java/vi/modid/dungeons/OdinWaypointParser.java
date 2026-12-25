@@ -21,7 +21,8 @@ import java.util.zip.GZIPInputStream;
 public final class OdinWaypointParser {
     private OdinWaypointParser() {}
 
-    private static final int MAX_BYTES = 32 * 1024 * 1024, MAX_WAYPOINTS = 50_000, MAX_PER_ROOM = 1_000;
+    private static final int MAX_BYTES = 8 * 1024 * 1024, MAX_WAYPOINTS = 50_000, MAX_PER_ROOM = 1_000;
+    private static final int MAX_NAME = 64; // the longest real room name is far shorter
     private static final int GREEN = 0xFF55FF55;
     /** Names of a box's or position's numbers: today's, then the ones older Odin files have. */
     private static final String[][] BOX = {
@@ -45,7 +46,7 @@ public final class OdinWaypointParser {
         Map<String, List<OdinWaypoint>> rooms = new LinkedHashMap<>();
         int count = 0, skipped = 0;
         for (var room : json.getAsJsonObject().entrySet()) {
-            if (!room.getValue().isJsonArray()) continue;
+            if (!room.getValue().isJsonArray() || room.getKey().length() > MAX_NAME) continue;
             List<OdinWaypoint> list = new ArrayList<>();
             for (JsonElement e : room.getValue().getAsJsonArray()) {
                 OdinWaypoint w = null;

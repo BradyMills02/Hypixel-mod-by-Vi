@@ -223,6 +223,7 @@ public final class DianaTracker {
         roll(now);
         for (DianaStats s : new DianaStats[]{periods.session, periods.daily, term(now)}) {
             s.touch(now);
+            s.sboOnly = false; // we counted some of it ourselves now
             f.accept(s);
         }
         dirty = true;

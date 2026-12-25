@@ -134,11 +134,18 @@ public final class KuudraChestLogic {
         for (Item i : items) {
             double each = ARMOUR.matcher(i.id()).matches()
                     ? prices.each("ESSENCE_CRIMSON") * salvageEssence(i.name())
-                    : prices.each(i.id());
+                    : best(i.id(), prices);
             if (each > 0) coins += each * i.count();
             else unpriced++;
         }
         return new Value(coins, unpriced);
+    }
+
+    /** "A|B" is a book with several enchants: the most valuable of them, never the sum. */
+    private static double best(String ids, Prices prices) {
+        double best = 0;
+        for (String id : ids.split("\\|")) best = Math.max(best, prices.each(id));
+        return best;
     }
 
     static int salvageEssence(String name) {
@@ -151,7 +158,7 @@ public final class KuudraChestLogic {
     public static Value keyCost(String tier, String materialId, double discountPercent, Prices prices) {
         int t = TIERS.indexOf(tier);
         if (t < 0 || t >= KEY_COINS.length) return null;
-        double star = prices.each("NETHER_STAR"), material = prices.each(materialId);
+        double star = prices.each("CORRUPTED_NETHER_STAR"), material = prices.each(materialId);
         return new Value(KEY_COINS[t] * (1 - discountPercent / 100) + 2 * star + KEY_MATERIAL[t] * material, (star > 0 ? 0 : 1) + (material > 0 ? 0 : 1));
     }
 
@@ -188,6 +195,9 @@ public final class KuudraChestLogic {
             if (closedAt == 0) closedAt = now;
             else if (now - closedAt >= CLOSE_GRACE_MS) forget();
         }
+
+        /** A different menu is open: the next chest is a new one, even within the short gap. */
+        public void left() { forget(); }
 
         private void forget() {
             open = null;

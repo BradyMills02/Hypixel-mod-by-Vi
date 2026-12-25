@@ -69,7 +69,7 @@ public final class SvenT5Tracker {
         public Chief type() { return type; }
     }
 
-    private static final Pattern HP = Pattern.compile("([\\d.,]+)\\s*([kKmMbB])?\\s*(?:/[\\d.,]+[kKmMbB]?)?\\s*❤");
+    private static final Pattern HP = Pattern.compile("([\\d.,]+)\\s*([kKmMbB])?\\s*(?:/[\\d.,]+[kKmMbB]?)?\\s*[❤\\uE010]");
     private static final Pattern COLOUR = Pattern.compile("§.");
     private static final String BOSS_KEY = "packmaster soul";
 

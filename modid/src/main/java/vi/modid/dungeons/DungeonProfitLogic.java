@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,7 +23,14 @@ public final class DungeonProfitLogic {
     private static final List<String> NUMERALS = List.of("I", "II", "III", "IV", "V", "VI", "VII");
 
     /** A reward chest as last seen in its menu. type is "Wood" ... "Bedrock", unpriced = items without a price. */
-    public record Chest(String type, double value, int unpriced, double cost, long seen) {}
+    public record Chest(String type, double value, int unpriced, double cost, long seen, Supplier<Chest> again) {
+        public Chest(String type, double value, int unpriced, double cost, long seen) {
+            this(type, value, unpriced, cost, seen, null);
+        }
+
+        /** The same chest at today's prices: prices may not have loaded yet when its menu was read. */
+        public Chest priced() { return again == null ? this : again.get(); }
+    }
 
     /** "Wood" ... "Bedrock" for the reward line, else null. */
     public static String typeOfLine(String line) {

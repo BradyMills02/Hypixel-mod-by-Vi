@@ -21,7 +21,8 @@ import java.util.regex.Pattern;
  */
 public final class SkyBlockLocation {
     private static final Pattern AREA = Pattern.compile("^\\s*(?:Area|Dungeon): (.+?)\\s*$");
-    private static final Pattern SUB_AREA = Pattern.compile("^\\s*[⏣ф] (.+?)\\s*$");
+    // Hypixel now sends its own icon characters (U+E067 area, U+E020 rift) where it used to send ⏣ and ф
+    private static final Pattern SUB_AREA = Pattern.compile("^\\s*[⏣ф\\uE067\\uE020] (.+?)\\s*$");
 
     private static String island = "";
     private static String subArea = "";
@@ -56,7 +57,7 @@ public final class SkyBlockLocation {
             PlayerTeam team = sb.getPlayersTeam(e.owner());
             String line = team == null ? e.owner()
                     : team.getPlayerPrefix().getString() + e.owner() + team.getPlayerSuffix().getString();
-            Matcher m = SUB_AREA.matcher(Text.strip(line).replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}⏣ф]", ""));
+            Matcher m = SUB_AREA.matcher(Text.strip(line).replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}⏣ф\\uE067\\uE020]", ""));
             if (m.matches()) return m.group(1);
         }
         return "";

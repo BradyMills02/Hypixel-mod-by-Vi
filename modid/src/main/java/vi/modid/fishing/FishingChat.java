@@ -23,8 +23,8 @@ public final class FishingChat {
     public record Event(Kind kind, String name, long amount, String tier, boolean frog, SeaCreatureData.SeaCreature creature) {}
 
     private static final Pattern DOUBLE_HOOK = Pattern.compile("^It's a Double Hook!.*");
-    private static final Pattern COINS = Pattern.compile("^(GOOD|GREAT|OUTSTANDING) CATCH! You (?:caught|found) ([\\d,.]+) Coins!?.*");
-    private static final Pattern TREASURE = Pattern.compile("^(GOOD|GREAT|OUTSTANDING) CATCH! You (?:found|caught) (.+?)[.!]?$");
+    private static final Pattern COINS = Pattern.compile("^\\W*(GOOD|GREAT|OUTSTANDING) CATCH! You (?:caught|found) ([\\d,.]+) Coins!?.*");
+    private static final Pattern TREASURE = Pattern.compile("^\\W*(GOOD|GREAT|OUTSTANDING) CATCH! You (?:found|caught) (.+?)[.!]?$");
     // Real lines start with an icon and can end in " x2": "♔ TROPHY FROG! You caught Reality Hopper BRONZE x2!"
     private static final Pattern TROPHY = Pattern.compile("^\\W*TROPHY (FISH|FROG)! You caught (?:an? )?(.+?) (BRONZE|SILVER|GOLD|DIAMOND)(?: x(\\d+))?[.!]?$");
     private static final Pattern COUNT = Pattern.compile("^(?:an? )?(?:(\\d[\\d,]*)x? )?(.+)$");

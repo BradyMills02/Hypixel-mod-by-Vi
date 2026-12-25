@@ -319,7 +319,9 @@ public final class BurrowFinderClient {
     private static void forgetOld(long now) {
         boolean inHub = SkyBlockLocation.inHub();
         long limit = Math.round(feature.forgetMinutes.get() * 60_000);
-        if (lastInHub != 0 && (limit == 0 ? !inHub : now - lastInHub >= limit)) {
+        // the island is unknown for a moment while switching Hubs, which is not leaving
+        boolean left = !inHub && (!SkyBlockLocation.islandNow().isEmpty() || now - lastInHub >= 10_000);
+        if (lastInHub != 0 && (limit == 0 ? left : now - lastInHub >= limit)) {
             log("out of the Hub for {} s, {} burrows forgotten", (now - lastInHub) / 1000, book.targets().size());
             clear();
             lastInHub = 0;
