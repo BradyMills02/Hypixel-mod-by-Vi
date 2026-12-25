@@ -142,7 +142,8 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
   green, Mob red, Treasure gold.
 - **Find Next Burrow From The Arrow**: reads the arrow above a burrow you dug. It points exactly at the next one.
 - **Find Burrow From Your Spade (Echo)**: works out the end of the spade's trail from its first drips.
-- A guess goes away or moves to the next block that fits once you are close, spade in hand, and see no burrow there.
+- A guess goes away or moves to the next block that fits once you are close, spade in hand, and see no burrow there
+  for about 4 seconds in a row. Putting the spade away starts that wait over.
 - **Tell Me When To Use My Spade**: when a chain is done with no burrow within 90 blocks, or when an arrow wasn't read.
 - **Warps**: shows the Hub warp that gets you closest, if you are over 60 blocks away and it saves enough. The **Warp Key**
   has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).

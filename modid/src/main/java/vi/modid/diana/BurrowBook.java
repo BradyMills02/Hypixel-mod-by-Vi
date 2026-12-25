@@ -26,7 +26,7 @@ public final class BurrowBook {
         public List<Spot> others = List.of();
         Spot origin;                // the burrow whose arrow points here
         long since;
-        int nearTicks;              // ticks spent next to it, spade in hand, without seeing its particles
+        int nearTicks;              // ticks in a row next to it, spade in hand, without seeing its particles
 
         Target(Spot spot, Source source, long now) { this.spot = spot; this.source = source; this.since = now; }
 
@@ -38,7 +38,9 @@ public final class BurrowBook {
 
     /** Hypixel shows a burrow's particles from about 31 blocks away, and repeats them about once a second. */
     private static final double SEE_RANGE = 28;
-    private static final int GUESS_TICKS = 45, SEEN_TICKS = 120;
+    private static final int GUESS_TICKS = 66, SEEN_TICKS = 120, DUG_TICKS = 1_200;
+    /** The particles only start about half a second after you take the spade out. */
+    private static final int SPADE_OUT_TICKS = 15;
     /** A burrow's last particles can arrive just after you dug it. */
     private static final long DUG_QUIET_MS = 1_500;
     /** A chain is lost half an hour after its last burrow. */
@@ -50,6 +52,7 @@ public final class BurrowBook {
     private final Map<Spot, Target> targets = new LinkedHashMap<>();
     private final Map<Spot, Dig> digs = new HashMap<>();
     private final Map<Spot, Long> removed = new HashMap<>();
+    private int spadeTicks;        // how long you've had the spade in hand
     private boolean particlesWork; // some burrow's particles were seen, so not seeing any means something
     private Target next;
 
@@ -162,19 +165,26 @@ public final class BurrowBook {
 
     // ---- every tick ------------------------------------------------------------------------------
 
-    /** Drops guesses that turn out wrong: no particles though you're next to them, or a block no burrow can be in. */
-    public void tick(double x, double y, double z, boolean spadeInHand, Spot.GroundCheck ground, long now) {
-        List<Target> moved = new ArrayList<>();
+    /**
+     * Drops guesses that turn out wrong: no particles though you're next to them, or a block no burrow can be in.
+     * Putting the spade away or walking off starts the wait over, since the particles stop then too.
+     * Returns what was dropped.
+     */
+    public List<Target> tick(double x, double y, double z, boolean spadeInHand, Spot.GroundCheck ground, long now) {
+        List<Target> moved = new ArrayList<>(), dropped = new ArrayList<>();
+        spadeTicks = spadeInHand ? spadeTicks + 1 : 0;
         for (Iterator<Target> it = targets.values().iterator(); it.hasNext(); ) {
             Target t = it.next();
-            if (now - t.since > CHAIN_MS) { it.remove(); continue; }
-            if (particlesWork && spadeInHand && t.spot.distance(x, y, z) <= SEE_RANGE) t.nearTicks++;
-            boolean wrong = t.nearTicks > (t.seen() || t.dug > 0 ? SEEN_TICKS : GUESS_TICKS)
-                    || (t.source == Source.ARROW && ground.at(t.spot) == Spot.Ground.BAD);
-            if (!wrong) continue;
-            it.remove();
+            if (now - t.since > CHAIN_MS) { it.remove(); dropped.add(t); continue; }
+            boolean shouldShow = particlesWork && spadeTicks > SPADE_OUT_TICKS && t.spot.distance(x, y, z) <= SEE_RANGE;
+            t.nearTicks = shouldShow ? t.nearTicks + 1 : 0;
             List<Spot> rest = new ArrayList<>(t.others);
             rest.removeIf(s -> ground.at(s) == Spot.Ground.BAD || targets.containsKey(s));
+            // an arrow's only spot gets its chance even if the block looks wrong
+            boolean badGround = t.source == Source.ARROW && !rest.isEmpty() && ground.at(t.spot) == Spot.Ground.BAD;
+            if (!badGround && t.nearTicks <= (t.dug > 0 ? DUG_TICKS : t.seen() ? SEEN_TICKS : GUESS_TICKS)) continue;
+            it.remove();
+            dropped.add(t);
             if (t.source != Source.ARROW || rest.isEmpty()) continue;
             Target n = new Target(rest.remove(0), Source.ARROW, t.since);
             n.others = rest; n.step = t.step; n.total = t.total; n.origin = t.origin;
@@ -182,6 +192,7 @@ public final class BurrowBook {
         }
         for (Target n : moved) targets.putIfAbsent(n.spot, n);
         next = pick(x, y, z);
+        return dropped;
     }
 
     /** The burrow to go to now, or null. */
