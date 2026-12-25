@@ -40,6 +40,7 @@ public final class WorldRender {
     private static RenderType linesEsp;
     private static RenderPipeline linesSolidPipeline;
     private static RenderType linesSolid;
+    private static RenderType fillEsp;
 
     private WorldRender() {}
 
@@ -63,6 +64,15 @@ public final class WorldRender {
         linesSolid = RenderType.create("modbyvi_lines_solid", RenderSetup.builder(linesSolidPipeline)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
                 .createRenderSetup());
+
+        // Filled boxes that show through walls.
+        fillEsp = RenderType.create("modbyvi_fill_esp", RenderSetup.builder(RenderPipelines.register(
+                RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                        .withColorTargetState(ColorTargetState.DEFAULT)
+                        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+                        .withCull(false)
+                        .withLocation("modbyvi/fill_esp")
+                        .build())).createRenderSetup());
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
             if (LISTENERS.isEmpty()) return;
@@ -132,6 +142,28 @@ public final class WorldRender {
             line(List.of(a, b, c, d, a), argb, width);
             line(List.of(e, f, g, h, e), argb, width);
             line(a, e, argb, width); line(b, f, argb, width); line(c, g, argb, width); line(d, h, argb, width);
+        }
+
+        /** Box filled with one solid colour. Always shows through walls. */
+        public void solidBox(AABB bb, int argb) {
+            float x0 = (float) bb.minX, y0 = (float) bb.minY, z0 = (float) bb.minZ;
+            float x1 = (float) bb.maxX, y1 = (float) bb.maxY, z1 = (float) bb.maxZ;
+            float[][] corners = {
+                    {x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, // bottom
+                    {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, // top
+                    {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, // north
+                    {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, // south
+                    {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, // west
+                    {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, {x1, y0, z1}, // east
+            };
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, fillEsp, (pose, buf) -> {
+                for (float[] c : corners) buf.addVertex(pose, c[0], c[1], c[2]).setColor(argb);
+            });
+            ps.popPose();
         }
 
         /** A flat see-through sheet with these corners, in order around its edge. Always hidden behind blocks. */

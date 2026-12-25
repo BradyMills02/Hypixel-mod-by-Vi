@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.25.0",
+    "title": "Solid burrows and Dungeon Profit",
+    "lines": [
+      "Diana burrows are now marked with a block of solid color instead of an outline.",
+      "New Dungeon Profit panel: runs, chests, loot, what you paid, rerolls, profit per hour and per floor. Dungeons are in Profit Summary too.",
+      "Dungeon Profit has not been tried in a real run yet.",
+      "The item search is one slot wider and one slot taller."
+    ]
+  },
+  {
     "version": "0.24.1",
     "title": "Easier to read crystal lines",
     "lines": [
