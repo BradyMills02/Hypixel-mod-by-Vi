@@ -512,3 +512,13 @@ confirmed in `logs/latest.log`).
 - **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
   Lets you hide the sack spam and still see pickups.
 - **Quiver Warning** (Combat): alert when the quiver is low or empty.
+
+## Item Search and Shopping List
+
+- Item Search: press **O** (rebindable) or type `/lodestone search`. It only knows what it has seen, so open your
+  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Clicking a place only lights
+  it up. Vanilla also puts the Friends List on O; on SkyBlock, Item Search takes the key.
+- Shopping List: add items from Item Search (**+ List** or **Add to list**). It shows left of any open inventory or
+  chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+- Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
+- Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.

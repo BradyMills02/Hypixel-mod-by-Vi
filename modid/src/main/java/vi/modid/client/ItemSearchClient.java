@@ -59,6 +59,7 @@ public final class ItemSearchClient {
     private static ItemSearchFeature feature;
     private static KeyMapping openKey;
     private static int ticks;
+    private static boolean openWanted;
     private static Object lastLevel;
     private static int levelTicks;
 
@@ -119,10 +120,24 @@ public final class ItemSearchClient {
 
     // ------------------------------------------------------------ reading
 
+    /**
+     * The game's Friends List is on O too. On SkyBlock, when both share a key, Item Search gets it.
+     * Called by the mixin; true stops the Friends List. The screen opens on the next tick, so the key's
+     * own letter is not typed into the search box.
+     */
+    public static boolean takeFriendsKey() {
+        Minecraft mc = Minecraft.getInstance();
+        if (feature == null || !feature.isEnabled() || mc.player == null || mc.gui.screen() != null || !onSkyBlock()
+                || !openKey.same(mc.options.keyFriends)) return false;
+        openWanted = true;
+        return true;
+    }
+
     private static void tick(Minecraft mc) {
-        while (openKey.consumeClick()) {
-            if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) openSearch();
-        }
+        boolean open = openWanted;
+        openWanted = false;
+        while (openKey.consumeClick()) open = true;
+        if (open && feature.isEnabled() && mc.player != null && mc.gui.screen() == null) openSearch();
         if (mc.player == null || mc.level == null) {
             INDEX.flush(System.currentTimeMillis(), true);
             return;

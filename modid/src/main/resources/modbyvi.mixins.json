@@ -7,6 +7,7 @@
     "AngryParticleMixin",
     "ChatComponentMixin",
     "EntityTeamColorMixin",
+    "FriendsKeyMixin",
     "MinecraftGlowMixin"
   ],
   "injectors": {
