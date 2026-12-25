@@ -30,6 +30,20 @@ public final class DianaStats {
 
     public long mobTotal() { return mobs.values().stream().mapToLong(Long::longValue).sum(); }
 
+    /** Adds another pile into this one (Total is every mayor term together). */
+    public void addAll(DianaStats o) {
+        activeMs += o.activeMs; burrows += o.burrows; crownCoins += o.crownCoins; burrowCoins += o.burrowCoins;
+        o.items.forEach((k, v) -> items.merge(k, v, Long::sum));
+        o.mobs.forEach((k, v) -> mobs.merge(k, v, Long::sum));
+        o.crownGains.forEach((k, v) -> crownGains.merge(k, v, Long::sum));
+        o.crownMs.forEach((k, v) -> crownMs.merge(k, v, Long::sum));
+        o.crownTotals.forEach((k, v) -> crownTotals.merge(k, v, Math::max));
+        o.crownSources.forEach((id, m) -> m.forEach((k, v) -> crownSources.computeIfAbsent(id, x -> new LinkedHashMap<>()).merge(k, v, Long::sum)));
+        o.crownSourceCounts.forEach((id, m) -> m.forEach((k, v) -> crownSourceCounts.computeIfAbsent(id, x -> new LinkedHashMap<>()).merge(k, v, Long::sum)));
+        if (o.firstMs != 0 && (firstMs == 0 || o.firstMs < firstMs)) firstMs = o.firstMs;
+        lastMs = Math.max(lastMs, o.lastMs);
+    }
+
     public void addItem(String name, long n) { items.merge(name, n, Long::sum); }
 
     public void addCrown(String uuid, long coins, String source) {

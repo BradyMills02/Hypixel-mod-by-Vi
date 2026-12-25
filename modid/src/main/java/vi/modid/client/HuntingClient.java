@@ -9,10 +9,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import vi.modid.hud.Panel;
+import vi.modid.skyblock.Text;
+import vi.modid.tracker.TrackerUi;
 import vi.modid.chocolate.ChocolateShopFeature;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
@@ -36,7 +39,6 @@ public final class HuntingClient {
     /** Bazaar prices for shards (shared by the planner, tracker, tooltips and the Chocolate Shop helper). */
     public static final BazaarPrices BAZAAR = new BazaarPrices();
 
-    private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF, GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA;
     private static final Pattern PLAYER_CHAT = Pattern.compile("^(?:(?:Guild|Party|Co-op|Officer) > |From |To )|^(?:\\[[^\\]]+\\] )*[A-Za-z0-9_]{2,16}: ");
     private static final Pattern QTY = Pattern.compile("(?i)(?:\\bx\\s?([\\d,]+)\\b|\\b([\\d,]+)\\s?x\\b|\\+([\\d,]+)\\b|\\b([\\d,]+) [A-Z][\\w' -]* Shards\\b)");
     private static final String[] NOT_A_CATCH = {"bazaar", "bought", "sold", "fus", "syphon", "trade", "auction",
@@ -49,7 +51,7 @@ public final class HuntingClient {
 
     private HuntingClient() {}
 
-    private record Row(String left, String right, int leftColor, int rightColor) {}
+    private static ItemStack icon;
 
     public static void register(ShardPlannerFeature p, HuntingTrackerFeature t, ChocolateShopFeature c) {
         planner = p;
@@ -77,7 +79,7 @@ public final class HuntingClient {
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
 
         HudManager.register(new HudWidget("Hunting Tracker", t.hudX, t.hudY, t.hudScale,
-                () -> t.isEnabled() && t.showPanel.get(), HuntingClient::content)
+                () -> t.isEnabled() && t.showPanel.get(), HuntingClient::content).interactive()
                 .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.HUNTING));
 
         registerCommands();
@@ -173,50 +175,36 @@ public final class HuntingClient {
     // ------------------------------------------------------------------ HUD
 
     private static HudWidget.Content content(boolean preview) {
-        Minecraft mc = Minecraft.getInstance();
-        List<Row> rows = new ArrayList<>();
+        if (icon == null) icon = new ItemStack(Items.LEAD);
         HuntingTrackerFeature.Snapshot s = tracker.snapshot();
         boolean sellOffer = "Sell Offer".equals(tracker.valueMode.get());
-        rows.add(new Row("Hunting Tracker", s.started() && s.paused() ? "Paused" : "", TITLE, GRAY));
+        Panel p = new Panel("Hunting Tracker", Panel.BLUE, icon);
         if (preview && !s.started()) {
-            rows.add(new Row("Shards", "84  (168/h)", WHITE, GOLD));
-            rows.add(new Row("Value", "1.20M  (2.40M/h)", WHITE, GOLD));
-            rows.add(new Row("Time", "0:30:00", WHITE, GRAY));
-            rows.add(new Row("40x Grove", "320K", WHITE, GOLD));
+            p.line("Grove", Panel.WHITE, "x40", Panel.AQUA, "320K", Panel.GOLD);
+            p.divider();
+            p.line("Shards", Panel.LABEL, "84", Panel.WHITE, "168/h", Panel.AQUA);
+            p.line("Value", Panel.LABEL, "1.20M", Panel.GREEN, "2.40M/h", Panel.AQUA);
+            p.line("Time", Panel.LABEL, "30m 0s", Panel.WHITE, "", Panel.GRAY);
         } else if (!s.started()) {
-            rows.add(new Row("Waiting for shards...", "", GRAY, GRAY));
+            p.note("Waiting for shards...", Panel.GRAY);
         } else {
             double value = 0;
             for (HuntingTrackerFeature.Line l : s.lines()) value += l.count() * BAZAAR.price(l.shard().bazaarId, sellOffer);
-            rows.add(new Row("Shards", String.format(Locale.ROOT, "%,d  (%.0f/h)", s.total(), s.perHour(s.total())), WHITE, GOLD));
-            rows.add(new Row("Value", coins(value) + "  (" + coins(s.perHour(value)) + "/h)", WHITE, GOLD));
-            rows.add(new Row("Time", duration(s.activeMs()), WHITE, GRAY));
             int max = (int) Math.round(tracker.maxLines.get());
             for (int i = 0; i < s.lines().size() && i < max; i++) {
                 HuntingTrackerFeature.Line l = s.lines().get(i);
-                double p = BAZAAR.price(l.shard().bazaarId, sellOffer);
-                rows.add(new Row(l.count() + "x " + l.shard().name, p > 0 ? coins(p * l.count()) : "n/a", l.shard().rarity.color, GOLD));
+                double each = BAZAAR.price(l.shard().bazaarId, sellOffer);
+                p.line(l.shard().name, l.shard().rarity.color, "x" + Text.count(l.count()), Panel.AQUA,
+                        each > 0 ? coins(each * l.count()) : "n/a", Panel.GOLD);
             }
-            if (s.lines().size() > max) rows.add(new Row("+" + (s.lines().size() - max) + " more", "", GRAY, GRAY));
+            if (s.lines().size() > max) p.note("+" + (s.lines().size() - max) + " more", Panel.GRAY);
+            p.divider();
+            p.line("Shards", Panel.LABEL, Text.count(s.total()), Panel.WHITE, Text.rate(s.total(), s.activeMs(), false), Panel.AQUA);
+            p.line("Value", Panel.LABEL, coins(value), Panel.GREEN, Text.rate(value, s.activeMs(), true), Panel.AQUA);
+            p.line("Time", Panel.LABEL, Text.duration(s.activeMs()), Panel.WHITE, s.paused() ? "Paused" : "", Panel.GRAY);
+            if (!BAZAAR.isLoaded()) p.note(BAZAAR.status(), Panel.GRAY);
         }
-
-        int pad = 4, gap = 12, lineH = mc.font.lineHeight + 2;
-        int w = 0;
-        for (Row r : rows) w = Math.max(w, mc.font.width(r.left()) + (r.right().isEmpty() ? 0 : gap + mc.font.width(r.right())));
-        final int width = w + pad * 2, height = rows.size() * lineH + pad * 2 - 2;
-        return new HudWidget.Content() {
-            public int width() { return width; }
-            public int height() { return height; }
-            public void draw(GuiGraphicsExtractor g) {
-                g.fill(0, 0, width, height, BG);
-                int ty = pad;
-                for (Row r : rows) {
-                    g.text(mc.font, r.left(), pad, ty, r.leftColor());
-                    if (!r.right().isEmpty()) g.text(mc.font, r.right(), width - pad - mc.font.width(r.right()), ty, r.rightColor());
-                    ty += lineH;
-                }
-            }
-        };
+        return TrackerUi.footer(p, tracker.view, tracker.resetArm, tracker::resetSession).build();
     }
 
     // ------------------------------------------------------------------ commands
@@ -271,10 +259,5 @@ public final class HuntingClient {
         if (a >= 1e6) return String.format(Locale.ROOT, "%.2fM", v / 1e6);
         if (a >= 1e3) return String.format(Locale.ROOT, "%.1fK", v / 1e3);
         return String.valueOf(Math.round(v));
-    }
-
-    private static String duration(long ms) {
-        long s = ms / 1000, h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
-        return h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, sec) : String.format(Locale.ROOT, "%d:%02d", m, sec);
     }
 }

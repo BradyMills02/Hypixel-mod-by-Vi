@@ -213,8 +213,5 @@ public final class Features {
         INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
         DUNGEONS_RNG_METER = FeatureRegistry.register(new DungeonsRngMeterFeature());
         ATTRIBUTE_SHARD_PROGRESS = FeatureRegistry.register(new AttributeShardProgressFeature());
-
-        FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
-                "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));
     }
 }

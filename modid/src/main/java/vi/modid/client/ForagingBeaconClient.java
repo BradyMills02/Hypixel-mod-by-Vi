@@ -30,6 +30,7 @@ import static vi.modid.hud.Panel.*;
  *
  * A popup shows when the stack count drops. Guards against false alarms: the count is only compared while you stay in
  * the same world with the widget showing, so changing servers, leaving Galatea or hiding the widget never fires it.
+ * The widget can be missing from the tab list for a moment, which changes nothing.
  */
 public final class ForagingBeaconClient {
     private static final Pattern HEADER = Pattern.compile("(?i)^(\\w+(?: \\w+)?) Beacon:\\s*(.*)$");
@@ -37,19 +38,21 @@ public final class ForagingBeaconClient {
     private static final Pattern LABELLED = Pattern.compile("^([^:]+):\\s*(.+)$");
     private static final long UNKNOWN = Long.MIN_VALUE;
     private static final long NOT_KNOWN_EXPIRY = -1; // a stack that was already there when we started watching
+    private static final long TAB_GAP_MS = 10_000;   // missing for longer than this = really gone
 
     private static ForagingBeaconFeature feature;
     private static int ticks;
     private static Object world;
     private static String beaconName = "Beacon";
     private static int stacks = -1;                // -1 = widget not seen in this world
+    private static long seenAt;                    // when the widget was last there
     private static final Deque<Long> expiries = new ArrayDeque<>(); // oldest stack first; ms epoch or NOT_KNOWN_EXPIRY
     private static long warnedFor;                 // expiry we already gave the early warning for
     private static long tabTimeLeft = UNKNOWN, tabTimeReadAt;
     private static String lastTabTime = "";
     private static long cooldownLeft = UNKNOWN, cooldownReadAt; // 0 = available
     private static String lastCooldown = "";
-    private static boolean readyAlerted;
+    private static boolean cooldownSeen;           // it was on cooldown since the last "can be tuned again"
     private static String lastLog = "";
     private static ItemStack icon;
 
@@ -68,21 +71,26 @@ public final class ForagingBeaconClient {
         if (++ticks % 10 != 0) return;
         if (mc.level != world) { world = mc.level; reset(); }
 
-        List<String> lines = TabListLines.beacon(vi.modid.skyblock.TabList.lines(mc));
+        look(vi.modid.skyblock.TabList.lines(mc), System.currentTimeMillis());
+    }
+
+    private static void look(List<String> tab, long t) {
+        List<String> lines = TabListLines.beacon(tab);
         if (feature.debug.get()) {
             String s = lines.toString();
             if (!s.equals(lastLog)) { lastLog = s; SkyHubClient.LOGGER.info("[beacon] tab {}", s); }
         }
-        if (lines.isEmpty()) { reset(); return; }
-
-        Matcher h = HEADER.matcher(lines.get(0));
-        if (!h.matches()) { reset(); return; }
+        Matcher h = lines.isEmpty() ? null : HEADER.matcher(lines.get(0));
+        if (h == null || !h.matches()) {
+            if (t - seenAt > TAB_GAP_MS) reset();
+            return;
+        }
+        seenAt = t;
         beaconName = h.group(1) + " Beacon";
         Matcher sm = STACKS.matcher(h.group(2));
         int now = sm.find() ? Integer.parseInt(sm.group(1)) : 0;
-        readDetails(lines.subList(1, lines.size()));
+        readDetails(lines.subList(1, lines.size()), t);
 
-        long t = System.currentTimeMillis();
         if (stacks < 0) {
             // First look in this world: don't know when these stacks started, so no alert for them.
             for (int i = 0; i < now; i++) expiries.addLast(NOT_KNOWN_EXPIRY);
@@ -94,7 +102,7 @@ public final class ForagingBeaconClient {
         }
         stacks = now;
         earlyWarning(t);
-        readyCheck(t);
+        readyCheck();
     }
 
     private static void reset() {
@@ -102,11 +110,10 @@ public final class ForagingBeaconClient {
         expiries.clear();
         tabTimeLeft = UNKNOWN; lastTabTime = "";
         cooldownLeft = UNKNOWN; lastCooldown = "";
-        readyAlerted = false;
     }
 
     /** Cooldown line and any time-left line under the header. */
-    private static void readDetails(List<String> details) {
+    private static void readDetails(List<String> details, long now) {
         String cd = "", left = "";
         for (String line : details) {
             Matcher m = LABELLED.matcher(line);
@@ -116,7 +123,6 @@ public final class ForagingBeaconClient {
             else if (label.contains("time") || label.contains("left") || label.contains("remain")
                     || label.contains("duration") || label.contains("expire")) left = value;
         }
-        long now = System.currentTimeMillis();
         if (!cd.equals(lastCooldown)) {
             lastCooldown = cd;
             String u = cd.toUpperCase(Locale.ROOT);
@@ -168,10 +174,12 @@ public final class ForagingBeaconClient {
         if (feature.sound.get()) Alerts.ding(1.2f);
     }
 
-    private static void readyCheck(long now) {
-        if (cooldownLeft != 0) { readyAlerted = false; return; }
-        if (readyAlerted || !feature.ready.get()) return;
-        readyAlerted = true;
+    /** Once per cooldown: arriving on Galatea with the beacon ready is no news. */
+    private static void readyCheck() {
+        if (cooldownLeft > 0) cooldownSeen = true;
+        if (cooldownLeft != 0 || !cooldownSeen) return;
+        cooldownSeen = false;
+        if (!feature.ready.get()) return;
         if (feature.screen.get()) Alerts.show(beaconName + " can be tuned again", GREEN, false);
         if (feature.sound.get()) Alerts.ding(1.5f);
     }

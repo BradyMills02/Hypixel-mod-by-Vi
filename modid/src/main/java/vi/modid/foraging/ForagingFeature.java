@@ -10,6 +10,10 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.skyblock.ItemPricer;
+import vi.modid.tracker.Periods;
+import vi.modid.tracker.ResetArm;
+import vi.modid.tracker.TrackerUi;
+import vi.modid.tracker.Views;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -35,29 +39,30 @@ public class ForagingFeature extends Feature {
 
     /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
     public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
-    public final Setting.Choice view = add(new Setting.Choice("view", "Panel Shows (click the tag in your inventory)", List.of("Session", "Total"), "Session"));
+    public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
+    public final ResetArm resetArm = new ResetArm();
     public final Setting.Bool galatea = add(new Setting.Bool("galatea", "Track on Galatea", true));
     public final Setting.Bool torrhus = add(new Setting.Bool("torrhus", "Track in Torrhus Canyon", true));
     public final Setting.Bool park = add(new Setting.Bool("park", "Track in The Park", true));
-    public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min idle)", 2, 1, 15, 1));
+    public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
     public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
-    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 0, 0, 100, 1));
-    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 35, 0, 100, 1));
+    public final Setting.Slider hudX = inLayout(new Setting.Slider("hud_x", "Panel X (%)", 100, 0, 100, 1)); // Fishing Profit is on the left
+    public final Setting.Slider hudY = inLayout(new Setting.Slider("hud_y", "Panel Y (%)", 100, 0, 100, 1));
     public final Setting.Slider hudScale = inLayout(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action refresh = add(new Setting.Action("refresh", "Prices", "Refresh Now", this::refreshPrices));
     public final Setting.Action history = add(new Setting.Action("history", "All-Time Per Island", "Print to Chat", this::printTotals));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Tree Gift Chat (debug)", false));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session (every island)", "Reset", this::resetSession));
-    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: This Island", "Reset", this::resetCurrentTotal));
-    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Island", "Reset", this::resetAllTotals));
+    public final Setting.Action resetHere = add(new Setting.Action("reset_here", "All-Time: This Island", "Reset", this::resetCurrentTotal).askFirst());
+    public final Setting.Action resetAll = add(new Setting.Action("reset_all", "All-Time: Every Island", "Reset", this::resetAllTotals).askFirst());
 
     private final ItemPricer pricer = new ItemPricer();
     private ForagingTracker tracker = new ForagingTracker(null);
-    private Path file;
+    private Path file, periodsFile;
     private long lastSave;
     private String lastIsland = GALATEA;
 
@@ -77,24 +82,36 @@ public class ForagingFeature extends Feature {
         if (loaded != null) saved.putAll(loaded);
         saved.values().removeIf(java.util.Objects::isNull);
         tracker = new ForagingTracker(saved);
+        periodsFile = configDir.resolve("skyhub_foraging_periods.json");
+        tracker.load(SafeFiles.readJson(periodsFile, GSON, new TypeToken<Periods<Map<String, ForagingStats>>>() {}.getType(), LOGGER));
     }
 
     public void save() {
         if (file == null) return;
-        try { SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll()))); }
-        catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
+        synchronized (tracker) {
+            try {
+                SafeFiles.write(file, GSON.toJson(new TreeMap<>(tracker.totalAll())));
+                SafeFiles.write(periodsFile, GSON.toJson(tracker.periods()));
+            } catch (Exception e) { LOGGER.warn("Could not save {}", file, e); }
+        }
+    }
+
+    public void saveOnExit() {
+        tracker.flush();
+        save();
     }
 
     public void tick() {
         if (!isEnabled()) return;
         long now = System.currentTimeMillis();
         ItemPricer.tickShared();
-        tracker.tick(now, pauseMs());
+        tracker.tick(now, TrackerUi.ms(idle));
         if (now - lastSave > SAVE_EVERY_MS && tracker.takeDirty()) { lastSave = now; save(); }
     }
 
     public ForagingTracker tracker() { return tracker; }
-    public long pauseMs() { return (long) (pauseAfter.get() * 60_000); }
+    /** How long after chopping loot still counts as foraging. */
+    public long lootWindowMs() { return 120_000; }
 
     /** The island name to track under, or "" if this island isn't one we track. */
     public String trackedIsland(boolean isGalatea, boolean isTorrhus, boolean isPark) {
@@ -105,21 +122,30 @@ public class ForagingFeature extends Feature {
 
     /** True while you're foraging. Other trackers (Mining Profit) use it to leave your logs alone. */
     public boolean active() {
-        return isEnabled() && !tracker.island().isEmpty() && tracker.recently(System.currentTimeMillis(), pauseMs());
+        return isEnabled() && !tracker.island().isEmpty() && tracker.recently(System.currentTimeMillis(), lootWindowMs());
     }
 
-    public boolean showingTotal() { return "Total".equals(view.get()); }
-    public void toggleView() { view.cycle(); vi.modid.core.ConfigManager.save(); }
-
+    
     public record ItemLine(String name, long count, double value, boolean priced, boolean npc) {}
 
     public record Summary(String island, ForagingStats stats, double profit, List<ItemLine> items) {}
 
-    /** What the panel shows: the island you're on (or were last on), session or all-time. */
+    /** What the panel shows: the island you're on (or were last on), Session, Daily or Total. */
     public Summary current() {
         String island = tracker.island().isEmpty() ? lastIsland : tracker.island();
-        return summarize(island, showingTotal() ? tracker.total(island) : tracker.session(island));
+        ForagingStats s = Views.TOTAL.equals(view.get()) ? tracker.total(island)
+                : Views.DAILY.equals(view.get()) ? tracker.daily(island) : tracker.session(island);
+        long now = System.currentTimeMillis();
+        // the HUD asks every frame; pricing once a second is enough. A reset, another view or island is another stats object.
+        if (cached == null || cached.stats() != s || now - cachedAt >= 1000) {
+            cached = summarize(island, s);
+            cachedAt = now;
+        }
+        return cached;
     }
+
+    private Summary cached;
+    private long cachedAt;
 
     public Summary summarize(String island, ForagingStats s) {
         boolean offer = "Sell Offer".equals(priceMode.get());

@@ -98,7 +98,10 @@ public final class HudWidget {
     int bx, by, bw, bh;
     float drawScale = 1;
     Content lastContent;
-    boolean interactive;
+    boolean interactive, alert;
+
+    /** Makes this widget a pop-up: it always fits on the screen, and is drawn on top of an open inventory or chest. */
+    public HudWidget alert() { this.alert = true; return this; }
 
     /** Draw this widget on top of inventories/chests too, and let clicks reach it (e.g. a Session / Total switch). */
     public HudWidget interactive() { this.interactive = true; return this; }

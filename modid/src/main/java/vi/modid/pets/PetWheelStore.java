@@ -29,6 +29,7 @@ public final class PetWheelStore {
         public int level;
         public String skill = "";
         public boolean favourite;
+        public int page; // of the Pets menu it was last seen on
     }
 
     public static final class Wheel {
@@ -127,10 +128,16 @@ public final class PetWheelStore {
         return true;
     }
 
+    public static boolean seenOnPage(String key, int page) {
+        Pet p = data.pets.get(key);
+        if (p == null || p.page == page) return false;
+        p.page = page;
+        return true;
+    }
+
     /** Forgets the learned pets; the wheels keep their islands. */
     public static void forgetPets() {
-        data.pets.clear();
-        for (Wheel w : data.wheels) w.pets.clear();
+        data.pets.clear(); // the wheels keep their lists: relearned pets have the same keys
         save();
     }
 

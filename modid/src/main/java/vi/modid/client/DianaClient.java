@@ -6,8 +6,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,11 +13,14 @@ import net.minecraft.world.item.component.CustomData;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
-import vi.modid.mining.SackParser;
+import vi.modid.lodestone.sacks.SackLedger;
+import vi.modid.lodestone.sacks.SackMessages;
+import vi.modid.skyblock.Text;
 
 /** Minecraft-facing glue for the Diana tracker: chat hook, helmet reader, HUD overlay. */
 public final class DianaClient {
     private static final String CROWN_ID = "CROWN_OF_AVARICE";
+    private static final SackLedger LEDGER = new SackLedger(false);
 
     private static DianaTrackerFeature feature;
     private static int ticks;
@@ -35,28 +36,31 @@ public final class DianaClient {
             String plain = message.getString();
             feature.onChat(plain); // runs even when disabled, to track "digging in the Hub" for other features
             if (!feature.isEnabled()) return;
+            SackMessages.ifSupercraftMessage(plain, LEDGER::crafted);
             if (plain.trim().startsWith("[Sacks]")) {
-                String hover = findHoverText(message);
-                if (hover != null) for (SackParser.Entry e : SackParser.parse(hover)) feature.onSackItem(e.name(), e.amount());
+                String hover = Text.allHoverText(message); // added and removed items are two separate hovers
+                if (hover != null) for (SackLedger.Change e : LEDGER.read(hover)) feature.onSackItem(e.name(), e.amount());
             }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             feature.tick();
-            if (feature.isEnabled() && mc.player != null && ++ticks % 5 == 0) readHelmet(mc);
+            if (mc.player == null || ++ticks % 5 != 0) return;
+            feature.onIsland(FishingClient.island()); // also with the tracker off: Mining Profit asks if you're digging
+            if (feature.isEnabled()) readHelmet(mc);
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.saveOnExit());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Diana Loot", f.lootX, f.lootY, f.lootScale,
-                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview))
+                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Stats", f.statsX, f.statsY, f.statsScale,
                 () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Crown of Avarice", f.crownX, f.crownY, f.crownScale,
-                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview))
+                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 
@@ -81,14 +85,5 @@ public final class DianaClient {
     /** The last Crown of Avarice you wore, for the crown panel's icon (a plain gold helmet before that). */
     private static ItemStack crownIcon() {
         return lastCrown != null ? lastCrown : new ItemStack(Items.GOLDEN_HELMET);
-    }
-
-    private static String findHoverText(Component c) {
-        if (c.getStyle().getHoverEvent() instanceof HoverEvent.ShowText st) return st.value().getString();
-        for (Component sibling : c.getSiblings()) {
-            String r = findHoverText(sibling);
-            if (r != null) return r;
-        }
-        return null;
     }
 }

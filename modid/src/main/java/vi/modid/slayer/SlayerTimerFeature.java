@@ -28,7 +28,7 @@ public class SlayerTimerFeature extends Feature {
     public final Setting.Bool spawnAlert = add(new Setting.Bool("spawn_alert", "Alert When Your Boss Spawns", true));
     public final Setting.Bool killChat = add(new Setting.Bool("kill_chat", "Chat Line With Kill Time", true));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session Numbers", "Reset", this::resetSession));
-    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Times (every boss)", "Reset", this::resetBest));
+    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Times (every boss)", "Reset", this::resetBest).askFirst());
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 60, 0, 100, 1));
@@ -42,6 +42,20 @@ public class SlayerTimerFeature extends Feature {
     // session
     public int kills, fails;
     public long killTimeSum, sessionStart, lastKillMs;
+    private static final long IDLE_MS = 5 * 60_000;
+    private long activeMs, lastEvent, lastTick;
+
+    /** Session time for kills per hour: it stops after five minutes with no quest, kill or fail. */
+    public void tickClock(long now) {
+        long dt = Math.min(now - lastTick, 5_000);
+        lastTick = now;
+        if (sessionStart > 0 && now - lastEvent <= IDLE_MS) activeMs += dt;
+    }
+
+    public long activeMs() { return activeMs; }
+
+    /** The quest moved on (or the boss is alive), so you are not idle. */
+    public void noteActivity(long now) { lastEvent = now; }
 
     public SlayerTimerFeature() {
         super("slayer_timer", "Slayer Boss Timer",
@@ -66,6 +80,7 @@ public class SlayerTimerFeature extends Feature {
     /** Records a kill. Returns true if it is a new best for that boss. */
     public boolean recordKill(String boss, long ms, long now) {
         if (sessionStart == 0) sessionStart = now;
+        lastEvent = now;
         kills++;
         killTimeSum += ms;
         lastKillMs = ms;
@@ -78,13 +93,13 @@ public class SlayerTimerFeature extends Feature {
         return false;
     }
 
-    public void recordFail(long now) { if (sessionStart == 0) sessionStart = now; fails++; }
+    public void recordFail(long now) { if (sessionStart == 0) sessionStart = now; lastEvent = now; fails++; }
 
     public long best(String boss) { return best.getOrDefault(boss, 0L); }
 
-    public void noteQuestStart(long now) { if (sessionStart == 0) sessionStart = now; }
+    public void noteQuestStart(long now) { if (sessionStart == 0) sessionStart = now; lastEvent = now; }
 
-    public void resetSession() { kills = 0; fails = 0; killTimeSum = 0; sessionStart = 0; lastKillMs = 0; }
+    public void resetSession() { kills = 0; fails = 0; killTimeSum = 0; sessionStart = 0; lastKillMs = 0; activeMs = 0; lastEvent = 0; }
 
     public void resetBest() { best.clear(); save(); }
 }

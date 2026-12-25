@@ -51,7 +51,7 @@ public final class BaitWarningClient {
 
     private static void tick(Minecraft mc) {
         if (feature == null || !feature.isEnabled() || mc.player == null) { total = -1; return; }
-        if (mc.player.fishing != null) lastHook = System.currentTimeMillis();
+        if (mc.player.fishing != null && FishingClient.isRod(mc.player.getMainHandItem())) lastHook = System.currentTimeMillis();
         if (++ticks % 20 != 0 || !fishing() || mc.gui.screen() != null) return;
 
         byName.clear();
@@ -71,8 +71,7 @@ public final class BaitWarningClient {
         total = sum;
 
         int level = sum == 0 ? 2 : sum <= feature.lowAt.get() ? 1 : 0;
-        if (level == 2 && !feature.warnNone.get()) level = 1; // no separate "none" alert wanted
-        if (level > warnedLevel) {
+        if (level > warnedLevel && (level < 2 || feature.warnNone.get())) {
             String msg = level == 2 ? "No bait left!" : "Low bait: " + sum + " left";
             if (feature.screen.get()) Alerts.show(msg, level == 2 ? RED : ORANGE, false);
             if (feature.sound.get()) Alerts.ding(0.6f);

@@ -24,6 +24,9 @@ public final class MinionStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static final class Minion {
+        /** Fewer items than before are only believed after this long, see {@link #look}. */
+        private static final long SETTLE_MS = 1000;
+
         public String name = "";       // "Inferno Minion"
         public String tier = "";       // "XI"
         public int x, y, z;
@@ -47,16 +50,59 @@ public final class MinionStore {
         public Map<String, Long> produced = new TreeMap<>();
         public long profitSince;
         public long storageReadAt;
+        /** What is left while we don't believe a drop yet, and when it last dropped. */
+        private transient Map<String, Integer> dropped;
+        private transient long droppedAt;
 
         void copyProfitFrom(Minion o) {
             lastStorage = o.lastStorage;
             produced = o.produced == null ? new TreeMap<>() : o.produced;
             profitSince = o.profitSince;
             storageReadAt = o.storageReadAt;
+            dropped = o.dropped;
+            droppedAt = o.droppedAt;
+        }
+
+        /**
+         * Compares its storage with the last look and counts what it made since. Returns true if there is something
+         * new to save. Fewer items can mean you collected them, but also that the menu is still filling in, or that
+         * Hypixel is about to put back an item you clicked. Those come back, and must not count as made.
+         */
+        public boolean look(Map<String, Integer> storage, long now) {
+            if (lastStorage == null) {
+                profitSince = now; // first look: just remember what's there
+            } else {
+                if (MinionOutput.lost(lastStorage, storage)) {
+                    if (dropped == null || MinionOutput.lost(dropped, storage)) droppedAt = now;
+                    dropped = storage;
+                    if (now - droppedAt < SETTLE_MS) return false;
+                }
+                if (now - profitSince >= SETTLE_MS)
+                    MinionOutput.between(lastStorage, storage).forEach((item, n) -> produced.merge(item, n, Long::sum));
+            }
+            boolean changed = !storage.equals(lastStorage);
+            dropped = null;
+            lastStorage = storage;
+            storageReadAt = now;
+            return changed;
+        }
+
+        /** Its menu, open since then, was closed. Items that went after we had seen them were collected. */
+        public boolean closed(long opened) {
+            boolean collected = dropped != null && storageReadAt >= opened;
+            if (collected) lastStorage = dropped;
+            dropped = null;
+            return collected;
         }
 
         /** How long we've been watching this minion's storage. */
         public long watchedMs() { return lastStorage == null ? 0 : Math.max(0, storageReadAt - profitSince); }
+
+        /** When its menu was last read, 0 if that was forgotten. */
+        long lastOpened() { return Math.max(readAt, storageReadAt); }
+
+        /** False if its menu was only opened while the fuel tracker was off, so we can't tell what is in it. */
+        public boolean fuelRead() { return readAt > 0; }
 
         public boolean hasFuel() { return !fuel.isEmpty(); }
         public boolean infinite() { return hasFuel() && remainingAtRead == MinionFuel.INFINITE; }
@@ -119,15 +165,21 @@ public final class MinionStore {
 
     public static boolean isEmpty() { return DATA.isEmpty(); }
 
-    /** All minions, the one running out soonest first; empty ones first of all, permanent fuel last. */
+    /** All minions, the one running out soonest first; empty ones first of all, permanent fuel and unread ones last. */
     public static List<Minion> sorted(long now) {
         List<Minion> out = new ArrayList<>(DATA.values());
         out.removeIf(m -> m.fuelForgotten);
-        out.sort(Comparator.comparingLong((Minion m) -> m.remaining(now)).thenComparing(Minion::shortName));
+        out.sort(Comparator.comparing((Minion m) -> !m.fuelRead()).thenComparingLong(m -> m.remaining(now)).thenComparing(Minion::shortName));
         return out;
     }
 
     public static List<Minion> all() { return new ArrayList<>(DATA.values()); }
+
+    /** Forgets one minion completely, fuel and profit. If it is still there, opening it starts again from nothing. */
+    static void forget(String key) {
+        DATA.remove(key);
+        save();
+    }
 
     /** Forgets every minion's fuel (profit history is kept). Each one is listed again once you open it. */
     public static void clearFuel() {

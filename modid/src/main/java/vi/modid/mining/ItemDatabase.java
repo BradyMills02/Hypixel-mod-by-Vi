@@ -3,6 +3,7 @@ package vi.modid.mining;
 import com.google.gson.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import vi.modid.core.SafeFiles;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -14,12 +15,12 @@ import java.util.*;
  * Knows how items compact into each other. Each "chain" is an ordered list of tiers from raw
  * to most compacted (sack-safe) form. amount = how many RAW units one of that tier is worth.
  * Gemstones are generated in code (Rough > Flawed > Fine > Flawless, 80x each step).
- * Everything else comes from mining_items.json, which is copied to config/skyhub_mining_items.json
- * on first run so you can fix a ratio or add an item without recompiling.
+ * Everything else comes from the built-in mining_items.json, then from config/skyhub_mining_items.json, where you
+ * can put your own version of an item or add one without recompiling.
  */
 public final class ItemDatabase {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    private static final String RESOURCE = "/assets/modbyvi/mining_items.json";
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String[] GEMS = {"Ruby", "Amber", "Sapphire", "Jade", "Amethyst", "Topaz",
             "Jasper", "Opal", "Onyx", "Aquamarine", "Citrine", "Peridot"};
 
@@ -49,38 +50,48 @@ public final class ItemDatabase {
         }
     }
 
+    /** The built-in list first, then the player's own entries on top, so fixes to the list reach everyone. */
     public void loadDefaults(Path configDir) {
-        Path target = configDir.resolve("skyhub_mining_items.json");
-        try {
-            if (!Files.exists(target)) {
-                try (InputStream in = ItemDatabase.class.getResourceAsStream(RESOURCE)) {
-                    if (in != null) Files.copy(in, target);
-                }
-            }
-            try (Reader r = Files.newBufferedReader(target)) { load(r); return; }
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("Could not read {} , using built-in item list", target, e);
+        load(builtIn("mining_items.json"));
+        Path file = configDir.resolve("skyhub_mining_items.json");
+        JsonArray own = new JsonArray();
+        if (Files.exists(file)) {
+            own = SafeFiles.readJson(file, GSON, JsonArray.class, LOGGER);
+            if (own == null) return;
+            // The file used to be a copy of the whole first list. Those entries are not the player's changes.
+            JsonArray copied = builtIn("mining_items_v1.json");
+            if (!own.asList().removeIf(copied::contains)) { load(own); return; }
         }
-        try (InputStream in = ItemDatabase.class.getResourceAsStream(RESOURCE);
+        try { SafeFiles.write(file, GSON.toJson(own)); }
+        catch (IOException e) { LOGGER.warn("Could not write {}", file, e); }
+        load(own);
+    }
+
+    private static JsonArray builtIn(String name) {
+        try (InputStream in = ItemDatabase.class.getResourceAsStream("/assets/modbyvi/" + name);
              Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-            load(r);
+            return JsonParser.parseReader(r).getAsJsonArray();
         } catch (IOException | RuntimeException e) {
-            LOGGER.error("Could not load built-in mining item list", e);
+            LOGGER.error("Could not load the built-in {}", name, e);
+            return new JsonArray();
         }
     }
 
-    public void load(Reader reader) {
-        JsonArray arr = JsonParser.parseReader(reader).getAsJsonArray();
-        for (JsonElement el : arr) {
-            JsonObject o = el.getAsJsonObject();
-            String name = o.get("name").getAsString();
-            Chain c = new Chain(name);
-            c.tiers.add(new Tier(name, o.get("id").getAsString(), 1));
-            if (o.has("enchanted")) {
-                JsonObject e = o.getAsJsonObject("enchanted");
-                c.tiers.add(new Tier(e.get("name").getAsString(), e.get("id").getAsString(), e.get("ratio").getAsLong()));
+    private void load(JsonArray items) {
+        for (JsonElement el : items) {
+            try {
+                JsonObject o = el.getAsJsonObject();
+                String name = o.get("name").getAsString();
+                Chain c = new Chain(name);
+                c.tiers.add(new Tier(name, o.get("id").getAsString(), 1));
+                if (o.has("enchanted")) {
+                    JsonObject e = o.getAsJsonObject("enchanted");
+                    c.tiers.add(new Tier(e.get("name").getAsString(), e.get("id").getAsString(), e.get("ratio").getAsLong()));
+                }
+                register(c);
+            } catch (RuntimeException e) {
+                LOGGER.warn("Skipping a mining item that can't be read: {}", el, e);
             }
-            register(c);
         }
     }
 

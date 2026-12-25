@@ -4,6 +4,8 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 
+import java.util.List;
+
 /**
  * Minion Fuel Tracker: remembers each minion's fuel when you open its menu on your island and counts it down in
  * real time (fuel burns while you're offline too), so you can see from anywhere when each minion runs dry.
@@ -25,7 +27,8 @@ public class MinionFuelFeature extends Feature {
     public final Setting.Bool sound = add(new Setting.Bool("sound", "Sound When Fuel Runs Out", true));
     public final Setting.Bool tooltip = add(new Setting.Bool("tooltip", "Run-Out Time On The Fuel Tooltip", true));
     public final Setting.Action forget = add(new Setting.Action("forget", "Forget All Fuel Data", "Clear",
-            MinionStore::clearFuel));
+            MinionStore::clearFuel).askFirst());
+    private final ForgetMinion forgetOne = new ForgetMinion(add(new Setting.Group("forget_one", "Forget One Minion (moved or removed)")));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 30, 0, 100, 1));
@@ -37,6 +40,8 @@ public class MinionFuelFeature extends Feature {
                 "Open a minion once and see when its fuel runs out from anywhere. Handles stacked fuel, like several Inferno fuels at once.",
                 Category.PRIVATE_ISLAND, "Minions");
     }
+
+    @Override public List<Setting<?>> settings() { return forgetOne.update(super.settings()); }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
 }

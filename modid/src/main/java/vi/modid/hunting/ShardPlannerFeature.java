@@ -23,7 +23,7 @@ public class ShardPlannerFeature extends Feature {
             () -> { ShardData.reload(); Chat.say(ShardData.status()); }));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Hunting Box / Attribute Menu Reads + Syphons (debug)", false));
     public final Setting.Action forget = add(new Setting.Action("forget", "Saved Shard Counts", "Forget All",
-            () -> { ShardOwnership.reset(); Chat.say("Shard counts cleared. Open /huntingbox to read them again."); }));
+            () -> { ShardOwnership.reset(); Chat.say("Shard counts cleared. Open /huntingbox to read them again."); }).askFirst());
 
     public ShardPlannerFeature() {
         super("shard_planner", "Shard Planner",

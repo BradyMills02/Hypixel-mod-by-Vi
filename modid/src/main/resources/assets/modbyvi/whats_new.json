@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.12.1",
+    "title": "New tracker design",
+    "lines": [
+      "Trackers share one look, with no dark boxes.",
+      "Click the grey word under a tracker, with your inventory open, to see Session, Daily or Total (Diana also Event).",
+      "Reset Session appears under it in your inventory and needs two clicks.",
+      "Trackers pause after 1 minute of no activity. Change it per tracker with Pause When Idle."
+    ]
+  },
+  {
+    "version": "0.12.0",
+    "title": "A big round of bug fixes",
+    "lines": [
+      "Mining Profit prices items again. Selling, compacting and supercrafting no longer change your totals, and idle minutes are not counted.",
+      "Minion Profit no longer counts items twice with a Super Compactor. Reset its profit history once to clear the old extra.",
+      "Inferno profit per day is right with several slots. You can forget a single moved minion in the settings.",
+      "Fishing, foraging and Diana: loot goes to the right tracker after you warp, and only real rods and axes count.",
+      "Waypoints and routes work when the tab list shows no island, and routes move on when you cut a corner.",
+      "Alerts stack, fit the screen and show over open menus. Ragnarok is detected.",
+      "Active Pet Display, enchanted book prices, Vanguard corpses and Crystal Hollows hints are fixed or improved.",
+      "Slayer kills per hour counts long fights. Reset buttons ask Sure? first, and /lodestone help lists commands.",
+      "The menu key can be changed in Lodestone Settings, and Delete clears a key.",
+      "Profit per hour now starts at your first item, and the slayer kills per hour clock pauses when you stop.",
+      "Fewer double counts in Mining, Glacite and Diana when items are compacted or supercrafted.",
+      "Holding the pet wheel key no longer closes or reopens the wheel, and Forget All keeps your wheel lists.",
+      "Temporary waypoints clear when you change world. The RNG Meter reads its menu properly."
+    ]
+  },
+  {
+    "version": "0.11.3",
+    "title": "Diana Loot shows your rarest drops",
+    "lines": [
+      "Manti-core, Chimera and other rare drops had no price, so they were hidden at the bottom of the Diana Loot list. They now have a price and show near the top.",
+      "Items that only sell on the Auction House now use the cheapest Buy It Now price, and count toward your profit. You can turn this off in the Diana Tracker settings.",
+      "Auction prices work again. The site they came from was down, so the mod now uses a different one."
+    ]
+  },
+  {
     "version": "0.11.2",
     "title": "Siamese Lynxes: only the one to hit glows",
     "lines": [
