@@ -7,7 +7,7 @@
    - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
    - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)
 3. Open this folder in IntelliJ (File > Open), let Gradle sync.
-4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modbyvi-0.1.0.jar`
+4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modbyvi-<version>.jar`
    (ignore the -sources jar).
 5. Put the jar in your Modrinth instance's mods folder (instance > Folders > Mods).
 6. In game press Right Shift to open the menu (rebindable in Controls).
@@ -34,17 +34,18 @@ How it works
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
   minus a Bazaar tax % (default 1.25, change it to match your perks).
 - Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
-- Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
+- Profit/hr only counts time while you're gaining items (see "Tracker panels" below).
 
 Fixing data without recompiling
-- config/skyhub_mining_items.json is copied out on first run. Edit a ratio / bazaar id / add an
-  item and restart the game. A few ratios and ids are unverified: Nether Quartz, Glacite, Tungsten,
-  Umber, Sulphur, Gravel, Netherrack. If a tier isn't on the Bazaar it is skipped
-  automatically and the next tier down is used.
+- config/skyhub_mining_items.json holds only your own changes; the built-in list is loaded first, so fixes to it
+  reach you with each update. Add an item, or your own version of one, and restart the game:
+  `[{"name": "Hard Stone", "id": "HARD_STONE", "enchanted": {"name": "Enchanted Hard Stone", "id": "ENCHANTED_HARD_STONE", "ratio": 576}}]`
+  If a tier isn't on the Bazaar it is skipped automatically and the next tier down is used.
 
 If nothing shows up when you mine
+- Check that Sack Notifications is on in SkyBlock's settings, under Chat Feedback. The tracker reads those messages.
 - Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
-  from logs/latest.log. The hover-text format is the one thing I couldn't confirm offline.
+  from logs/latest.log.
 
 ---
 
@@ -56,7 +57,7 @@ If nothing shows up when you mine
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
 - **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls, so it is off by default. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls and is on by default; turn it off there if you do not want the risk. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
 
 ## What's new in this version
@@ -89,9 +90,9 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
 What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
-- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
+- **Time** actually spent doing Diana. It pauses after "Pause When Idle" minutes with no burrows or drops, and when you leave the Hub.
 - **Burrows** dug, and burrows/hour.
-- **Crown coins**: coins eaten by your Crown of Avarice, read from the crown's own counter
+- **Crown coins**: coins eaten by your Crown of Avarice while you're digging, read from the crown's own counter
   (`collected_coins` on the item). Each crown is tracked by its item UUID, so swapping crowns mid-session
   never counts as a fake jump; "[2 crowns]" shows when you used more than one. The "Crown" line shows the
   crown you're wearing, its total out of 1B, and how long until it maxes at your session rate.
@@ -188,10 +189,13 @@ use the real instant-sell price, so those numbers will read a bit lower (and cor
 Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Items & Pets > Rare Drop
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
-**Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
-top of it. Their header tags are buttons: click **Session / Total** to switch. On the Fishing Profit panel, click the
-**type** tag (e.g. "Auto: Water") to switch fishing type: Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
-The same choices are in the feature settings.
+**Tracker panels** (Mining, Glacite, Hunting, Slayer, Diana, Fishing, Foraging, Inferno Minions). The grey word under a
+panel says what it shows: **Session**, **Daily** (starts again at midnight) or **Total** (Diana also **Event**, the mayor
+term). Open your inventory (or any chest/menu) and click the word to switch. On Session there is also a red **Reset
+Session** line: click it, then click **Confirm Reset** within 4 seconds. Daily and Total are kept. **Pause When Idle
+(min)** in each tracker's settings stops the timer when nothing new has arrived for that long (0 = never, and Inferno
+Minions starts at 0). On the Fishing Profit panel, click the **type** tag (e.g. "Auto: Water") to switch fishing type:
+Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
 
 **Fishing Tracker** keeps a separate pile for every *area + fishing type* (e.g. "Crimson Isle | Trophy Fish",
 "Galatea | Water"), each for the session and for all time (`config/skyhub_fishing.json`).
@@ -359,6 +363,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
 - **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
   `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Ones saved while the mod could not tell the island ("Unknown" in the file) show on every island.
   Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
@@ -389,7 +394,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   fishing panels are up.
 - **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
-- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+- **Peek mode** (Mod Settings): the tracker panels only show while an inventory is open.
 - **Show Panel** (in each tracker's settings): off hides that panel but the tracker keeps counting. Fishing and Diana have
   one switch per panel. Edit HUD still shows hidden panels so you can move them.
 
@@ -499,7 +504,7 @@ confirmed in `logs/latest.log`).
 - **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
   sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
   `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
-  The timer behind the hourly numbers pauses after 5 minutes without a boss kill ("Pause After No Boss Kill", 0 = never).
+  The timer behind the hourly numbers pauses when there is no kill, drop or boss fight for "Pause When Idle" minutes.
 - **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
   and a full queue.
 - **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.

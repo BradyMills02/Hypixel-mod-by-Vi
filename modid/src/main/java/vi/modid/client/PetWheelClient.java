@@ -1,5 +1,8 @@
 package vi.modid.client;
 
+import net.fabricmc.loader.api.FabricLoader;
+import vi.modid.skyblock.SkyBlockLocation;
+import vi.modid.lodestone.HypixelLocation;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -47,6 +50,7 @@ public final class PetWheelClient {
 
     private static PetWheelFeature feature;
     private static KeyMapping openKey;
+    private static boolean waitRelease; // the wheel key has not been let go since it was last used
     private static String wanted; // key of the pet to point out
     private static long wantedUntil;
 
@@ -60,8 +64,15 @@ public final class PetWheelClient {
         feature.key.attach(openKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            boolean down = isDown(openKey);
+            if (!down) waitRelease = false;
+            else if (mc.gui.screen() != null) waitRelease = true;
             while (openKey.consumeClick()) {
-                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) PetWheelScreen.open(openKey);
+                if (waitRelease) continue;
+                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null && onHypixel(mc)) {
+                    PetWheelScreen.open(openKey);
+                    waitRelease = isDown(openKey);
+                }
             }
         });
 
@@ -81,6 +92,17 @@ public final class PetWheelClient {
             PetWheelStore.Pet w = wanted == null ? null : PetWheelStore.pet(wanted);
             if (w != null && w.name.equals(now)) wanted = null;
         });
+    }
+
+    private static boolean isDown(KeyMapping key) {
+        var bound = KeyMappingHelper.getBoundKeyOf(key);
+        return bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
+    }
+
+    /** By address, or because SkyBlock's tab list is there (some players join through another address). */
+    private static boolean onHypixel(Minecraft mc) {
+        return HypixelLocation.onHypixel(mc) || !SkyBlockLocation.island().isEmpty()
+                || FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
     /** One command for your one click, then the pet is lit up in the menu for you to click. */
@@ -126,6 +148,7 @@ public final class PetWheelClient {
 
     private static void read(AbstractContainerScreen<?> menu) {
         boolean changed = false;
+        int page = PetText.page(menu.getTitle().getString());
         for (Slot slot : menu.getMenu().slots) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
@@ -135,6 +158,7 @@ public final class PetWheelClient {
             if (!PetText.isOwnedPet(lore)) continue;
             changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack),
                     PetText.skill(lore), name.favourite());
+            changed |= PetWheelStore.seenOnPage(keyOf(stack, name), page);
             if (PetText.isEquipped(lore)) PetWheelStore.setEquipped(name.name());
         }
         if (changed) PetWheelStore.save();
@@ -175,7 +199,11 @@ public final class PetWheelClient {
             else if (title.equals("Next Page")) next = slot;
             else if (title.equals("Previous Page")) previous = slot;
         }
-        Slot light = found != null ? found : next != null ? next : previous;
+        int page = PetText.page(menu.getTitle().getString());
+        boolean loaded = menu.getMenu().slots.stream().anyMatch(s -> PetText.item(Text.name(s.getItem())) != null);
+        if (found == null && loaded && pet.page == page) pet.page = 0;
+        Slot arrow = pet.page > 0 && pet.page < page && previous != null ? previous : next != null ? next : previous;
+        Slot light = found != null ? found : arrow;
         String note = found != null ? "Click the lit " + pet.name + " to equip it"
                 : light != null ? pet.name + " is on another page" : pet.name + " is not in this menu";
         g.nextStratum();

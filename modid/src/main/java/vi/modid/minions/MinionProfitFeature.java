@@ -34,7 +34,8 @@ public class MinionProfitFeature extends Feature {
         if (onRefresh != null) onRefresh.run();
     }));
     public final Setting.Action reset = add(new Setting.Action("reset", "Profit History (every minion)", "Reset",
-            MinionStore::resetProfit));
+            MinionStore::resetProfit).askFirst());
+    private final ForgetMinion forgetOne = new ForgetMinion(add(new Setting.Group("forget_one", "Forget One Minion (moved or removed)")));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 65, 0, 100, 1));
@@ -50,6 +51,8 @@ public class MinionProfitFeature extends Feature {
                 "Counts what each minion makes between your visits and shows coins per day, per minion and in total.",
                 Category.PRIVATE_ISLAND, "Minions");
     }
+
+    @Override public List<Setting<?>> settings() { return forgetOne.update(super.settings()); }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
 }

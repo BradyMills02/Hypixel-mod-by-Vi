@@ -41,4 +41,9 @@ final class CrystalText {
         String l = line.trim().toLowerCase(Locale.ROOT);
         return l.startsWith(KING_LINE) && (l.contains("stench goes away") || l.contains("sneak past"));
     }
+
+    /** King's Scent is gone: its 20 minutes are over, you touched water in the Hollows, or you took the Amber crystal. */
+    static boolean scentGone(String line) {
+        return line.trim().startsWith("The Goblin King's foul stench has dissipated");
+    }
 }

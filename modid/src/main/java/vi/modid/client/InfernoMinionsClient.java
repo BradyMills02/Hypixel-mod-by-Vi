@@ -1,7 +1,5 @@
 package vi.modid.client;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -12,13 +10,14 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
+import vi.modid.hud.Panel;
 import vi.modid.lodestone.HypixelLocation;
 import vi.modid.lodestone.inferno.InfernoMath;
 import vi.modid.lodestone.inferno.InfernoMinionGroup;
@@ -26,23 +25,19 @@ import vi.modid.lodestone.inferno.InfernoMinionsFeature;
 import vi.modid.lodestone.sacks.PendingCraftOffsets;
 import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
+import vi.modid.tracker.TrackerUi;
 
 /**
- * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook,
- * HUD overlay showing the always-recomputed projected build math side by side with the
- * confirmed (real drops) total. Only Legendary fuel produces Chili Pepper, same as the
- * other 5 rare drops the projected math accounts for -- see the Feature's class doc for
- * which of those 5 this port's confirmed side doesn't track yet.
+ * Minecraft-facing glue for Inferno Minions: Chili Pepper sack chat hook, tick hook, commands
+ * and the HUD overlay with the profit from real drops. Only Legendary fuel produces Chili
+ * Pepper, same as 5 other rare drops -- see the Feature's class doc for why those aren't
+ * tracked yet.
  */
 public final class InfernoMinionsClient {
-	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
-			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, GREEN = 0xFF7CFC9C, RED = 0xFFFF6B6B;
-
 	private static InfernoMinionsFeature feature;
 	private static final PendingCraftOffsets CRAFT_OFFSETS = new PendingCraftOffsets();
 
-	private record Row(String left, String right, int leftColor, int rightColor) {
-	}
+	private static ItemStack icon;
 
 	private InfernoMinionsClient() {
 	}
@@ -91,7 +86,7 @@ public final class InfernoMinionsClient {
 		// onlyPrivateIsland toggle rather than hardcoding it.
 		HudManager.register(new HudWidget("Inferno Minion Profit", f.hudX, f.hudY, f.hudScale,
 				() -> f.isEnabled() && f.showPanel.get() && (!f.onlyPrivateIsland.get() || HypixelLocation.isOnPrivateIsland()),
-				InfernoMinionsClient::content)
+				InfernoMinionsClient::content).interactive()
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.ALWAYS));
 
 		registerCommands();
@@ -162,51 +157,45 @@ public final class InfernoMinionsClient {
 	}
 
 	private static HudWidget.Content content(boolean preview) {
-		Minecraft mc = Minecraft.getInstance();
-		List<Row> rows = new ArrayList<>();
-		rows.add(new Row("Inferno Minions", "", TITLE, GRAY));
+		if (icon == null) icon = new ItemStack(Items.BLAZE_POWDER);
+		Panel p = new Panel("Inferno Minions", Panel.BLUE, icon);
 
 		if (preview) {
-			rows.add(new Row(feature.mode.get(), "812K/day", WHITE, GREEN));
-			rows.add(new Row("Revenue", "1.20M", WHITE, GREEN));
-			rows.add(new Row("Cost", "400K", WHITE, RED));
-			rows.add(new Row("Slot 1 (Legendary)", "23h 10m", WHITE, GREEN));
-			return fixedContent(mc, rows);
+			p.line("Chili Pepper", Panel.WHITE, "x12", Panel.AQUA, "1.20M", Panel.GOLD);
+			p.divider();
+			p.line("Fuel used", Panel.LABEL, "400K", Panel.RED, "", Panel.GRAY);
+			p.line("Profit", Panel.LABEL, "800K", Panel.GREEN, "812K/day", Panel.AQUA);
+			p.line("Time", Panel.LABEL, "23h 10m", Panel.WHITE, "", Panel.GRAY);
+			return footer(p);
 		}
 
-		List<InfernoMinionGroup> active = feature.activeGroups();
-		if (active.isEmpty()) {
-			rows.add(new Row("No minion slots configured", "", GRAY, GRAY));
-			return fixedContent(mc, rows);
+		if (feature.activeGroups().isEmpty()) {
+			p.note("No minion slots configured", Panel.GRAY);
+			return footer(p);
 		}
 
-		if (!feature.prices.isLoaded()) {
-			rows.add(new Row(feature.prices.status(), "", vi.modid.skyblock.Text.rarityColor("SPECIAL"), GRAY));
+		var mode = feature.mode();
+		double revenue = 0;
+		for (var e : feature.confirmed.items(mode).entrySet()) {
+			double value = e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey()));
+			revenue += value;
+			p.line(e.getKey(), Panel.WHITE, "x" + Text.count((long) e.getValue().count), Panel.AQUA, Text.coins(value), Panel.GOLD);
 		}
-
-		var confirmedMode = feature.mode();
-		double confirmedTotal = 0;
-		for (var e : feature.confirmed.items(confirmedMode).entrySet()) {
-			double unit = feature.prices.instantBuy(bazaarIdFor(e.getKey()));
-			confirmedTotal += e.getValue().count * unit;
-		}
-		double fuelCost = 0, daysFueled = 0;
-		var spentEntry = feature.fuelSpent.items(confirmedMode).get("fuel");
-		if (spentEntry != null) {
-			fuelCost = spentEntry.count;
-		}
-		var daysEntry = feature.fuelSpent.items(confirmedMode).get("days");
-		if (daysEntry != null) {
-			daysFueled = daysEntry.count;
-		}
-		double netProfit = confirmedTotal - fuelCost;
-		double perDay = daysFueled > 0 ? netProfit / daysFueled : 0;
-
-		rows.add(new Row(feature.mode.get(), Text.coins(perDay) + "/day", WHITE, perDay >= 0 ? GREEN : RED));
-		rows.add(new Row("Revenue", Text.coins(confirmedTotal), WHITE, GREEN));
-		rows.add(new Row("Cost", Text.coins(fuelCost), WHITE, RED));
-
+		p.divider();
 		long now = System.currentTimeMillis();
+		double fuel = feature.fuelLog.fuelUsed(mode, now);
+		double perDay = feature.fuelLog.perDay(mode, revenue, now);
+		p.line("Revenue", Panel.LABEL, Text.coins(revenue), Panel.GREEN, "", Panel.GRAY);
+		p.line("Fuel used", Panel.LABEL, Text.coins(fuel), Panel.RED, "", Panel.GRAY);
+		p.line("Profit", Panel.LABEL, Text.coins(revenue - fuel), revenue >= fuel ? Panel.GREEN : Panel.RED,
+				Text.coins(perDay) + "/day", Panel.AQUA);
+		p.line("Time", Panel.LABEL, Text.duration(feature.confirmed.activeMs(mode, feature.pauseMs())), Panel.WHITE,
+				feature.confirmed.isPaused(mode, feature.pauseMs()) ? "Paused" : "", Panel.GRAY);
+		if (!feature.prices.isLoaded()) {
+			p.note(feature.prices.status(), Panel.RED);
+		}
+
+		p.divider();
 		for (int i = 0; i < feature.groups.length; i++) {
 			InfernoMinionGroup g = feature.groups[i];
 			if (g.count <= 0) {
@@ -215,43 +204,17 @@ public final class InfernoMinionsClient {
 			String fuelName = feature.slotFuel[i].get();
 			long remaining = InfernoMath.fuelRemainingMillis(g, now);
 			String status = g.fuel.name().equals("NONE") ? "no fuel" : remaining > 0 ? InfernoMath.formatDuration(remaining) + " left" : "needs fuel";
-			rows.add(new Row(String.format(Locale.ROOT, "Slot %d (%dx %s, %s)", i + 1, g.count, feature.slotTier[i].get(), fuelName), status, WHITE, GRAY));
+			p.line(String.format(Locale.ROOT, "Slot %d (%dx %s, %s)", i + 1, g.count, feature.slotTier[i].get(), fuelName),
+					Panel.WHITE, "", Panel.GRAY, status, Panel.GRAY);
 		}
+		return footer(p);
+	}
 
-		return fixedContent(mc, rows);
+	private static HudWidget.Content footer(Panel p) {
+		return TrackerUi.footer(p, feature.view, feature.resetArm, feature::resetSession).build();
 	}
 
 	private static String bazaarIdFor(String displayName) {
 		return InfernoMinionsFeature.EDITABLE_ITEMS.getOrDefault(displayName, displayName);
-	}
-
-	private static HudWidget.Content fixedContent(Minecraft mc, List<Row> rows) {
-		int pad = 4, gap = 12, lineH = mc.font.lineHeight + 2;
-		int w = 0;
-		for (Row r : rows) {
-			w = Math.max(w, mc.font.width(r.left()) + (r.right().isEmpty() ? 0 : gap + mc.font.width(r.right())));
-		}
-		final int width = w + pad * 2, height = rows.size() * lineH + pad * 2 - 2;
-		return new HudWidget.Content() {
-			public int width() {
-				return width;
-			}
-
-			public int height() {
-				return height;
-			}
-
-			public void draw(GuiGraphicsExtractor g) {
-				g.fill(0, 0, width, height, BG);
-				int ty = pad;
-				for (Row r : rows) {
-					g.text(mc.font, r.left(), pad, ty, r.leftColor());
-					if (!r.right().isEmpty()) {
-						g.text(mc.font, r.right(), width - pad - mc.font.width(r.right()), ty, r.rightColor());
-					}
-					ty += lineH;
-				}
-			}
-		};
 	}
 }

@@ -58,6 +58,7 @@ public final class GlaciteItems {
 			Map.entry("Refined Umber", "REFINED_UMBER"),
 			Map.entry("Tungsten Key", "TUNGSTEN_KEY"),
 			Map.entry("Umber Key", "UMBER_KEY"),
+			Map.entry("Skeleton Key", "SKELETON_KEY"),
 			Map.entry("Glacite Jewel", "GLACITE_JEWEL"),
 			Map.entry("Tungsten Plate", "TUNGSTEN_PLATE"),
 			Map.entry("Umber Plate", "UMBER_PLATE"),

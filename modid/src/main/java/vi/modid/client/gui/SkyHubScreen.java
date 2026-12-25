@@ -228,7 +228,7 @@ public class SkyHubScreen extends Screen {
             int sy = y + cardH + ROW_GAP;
             for (Setting<?> s : f.settings()) {
                 boolean hit = settingHit && FeatureRegistry.settingMatches(s, query);
-                if (!s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
+                if (s.hidden() || !s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
                 drawSetting(g, s, x0 + 8, x1, sy, mx, my);
                 sy += ROW_H + ROW_GAP;
                 if (s instanceof Setting.Slider sl) {
@@ -285,10 +285,20 @@ public class SkyHubScreen extends Screen {
         } else if (s instanceof Setting.Choice c) {
             controlX = button(g, mx, my, x0, x1, y, c.get(), false, c::cycle);
         } else if (s instanceof Setting.Keybind k) {
-            controlX = button(g, mx, my, x0, x1, y, listening == k ? "Press a key" : k.keyName(), listening == k,
+            controlX = button(g, mx, my, x0, x1, y, listening == k ? "Press a key (Del = none)" : k.keyName(), listening == k,
                     () -> listening = k);
         } else if (s instanceof Setting.Action a) {
-            controlX = button(g, mx, my, x0, x1, y, a.get(), false, a::run);
+            boolean sure = confirming == a && System.currentTimeMillis() < confirmUntil;
+            controlX = button(g, mx, my, x0, x1, y, sure ? "Sure?" : a.get(), sure, () -> {
+                if (a.asksFirst() && !sure) {
+                    confirming = a;
+                    confirmUntil = System.currentTimeMillis() + 4_000;
+                    return;
+                }
+                if (sure && System.currentTimeMillis() < confirmUntil - 3_500) return; // a double click
+                confirming = null;
+                a.run();
+            });
         }
         ui.whole(g, s.name(), nameX, textY(y), controlX - nameX - 6, Ui.LIGHT);
     }
@@ -337,6 +347,9 @@ public class SkyHubScreen extends Screen {
         minecraft.textInputManager().startTextInput(this);
     }
 
+    private Setting.Action confirming; // clicked once, waiting for the second click
+    private long confirmUntil;
+
     private boolean inContent(double my) { return my >= areaTop && my < areaBottom; }
 
     @Override
@@ -382,8 +395,9 @@ public class SkyHubScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         if (listening != null) {
-            if (key != InputConstants.KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
-            swallowChar = key != InputConstants.KEY_ESCAPE;
+            if (key == InputConstants.KEY_DELETE) listening.bind(InputConstants.UNKNOWN);
+            else if (key != InputConstants.KEY_ESCAPE) listening.bind(InputConstants.getKey(event));
+            swallowChar = key != InputConstants.KEY_ESCAPE && key != InputConstants.KEY_DELETE;
             listening = null;
             return true;
         }
@@ -393,7 +407,7 @@ public class SkyHubScreen extends Screen {
             scroll = 0;
             return true;
         }
-        if (key == InputConstants.KEY_BACKSPACE && searchFocused) {
+        if (key == InputConstants.KEY_BACKSPACE && (searchFocused || searching())) {
             if (!query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; }
             return true;
         }

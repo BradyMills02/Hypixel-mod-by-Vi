@@ -65,6 +65,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     /** How many route updates in a row (two a second) must say you left an area before the route moves on. */
     private static final int LEAVE_AREA_UPDATES = 3;
     private static final double ARRIVED = 8;
+    /** How long King's Scent lets you into the Goblin Queen's Den, unless the tab list still shows it after that. */
+    private static final long SCENT_MS = 20 * 60_000;
 
     private final CrystalHollowsState state;
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups
@@ -88,7 +90,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private final Map<String, Detected> detected = new LinkedHashMap<>(); // Waypointer's finds
     private static final Pattern WAYPOINTER = Pattern.compile("^\\[WP\\] Detected (.+?) at (-?\\d+),? (-?\\d+),? (-?\\d+)");
     private RoutePlanner.Plan plan = new RoutePlanner.Plan(List.of(), 0, false);
-    private boolean kingDone;
+    private boolean kingDone; // you have King's Scent
+    private long scentEnds, scentGoneAt; // scentGoneAt: 0 once the player has been told
+    private boolean kingHidden; // in Goblin Holdout, but it isn't known where King Yolkar is
 
     private PathFinder search;
     private PathFinder.Result path;
@@ -167,6 +171,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         stops = new LinkedHashMap<>();
         plan = new RoutePlanner.Plan(List.of(), 0, false);
         kingDone = false;
+        kingHidden = false;
+        scentGoneAt = 0;
         // a find made in the lobby we have just entered is still good
         detected.values().removeIf(d -> d.level() != Minecraft.getInstance().level);
         dropPath();
@@ -224,11 +230,16 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public void onChatLine(String line) {
         if (CrystalText.kingSendsYouOn(line)) {
             kingDone = true;
+            scentEnds = System.currentTimeMillis() + SCENT_MS;
             queenNext = true;
             queenUnknownSaid = false;
             replanNow = true;
             dropPath();
             log("King Yolkar's message seen, Goblin Queen's Den is next");
+            return;
+        }
+        if (CrystalText.scentGone(line)) {
+            loseScent();
             return;
         }
         if (line.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) {
@@ -240,6 +251,26 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             replanNow = true;
             dropPath();
             log("nucleus run finished, stops reset");
+        }
+    }
+
+    /** The Queen's Den is closed to you again until you have been back to the King. */
+    private void loseScent() {
+        if (!kingDone) return;
+        kingDone = false;
+        queenNext = false;
+        replanNow = true;
+        dropPath();
+        scentGoneAt = System.currentTimeMillis();
+        log("King's Scent is gone");
+    }
+
+    /** Taking the Amber crystal ends the scent too, so give that a moment to show up before sending anyone back. */
+    private void tellScentGone() {
+        if (scentGoneAt == 0 || System.currentTimeMillis() - scentGoneAt < 3_000) return;
+        scentGoneAt = 0;
+        if (!kingDone && !held.contains("Amber")) {
+            Chat.say("King's Scent has run out. See King Yolkar again before you go to the Goblin Queen's Den.");
         }
     }
 
@@ -377,6 +408,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
 
     private void replan(Minecraft mc) {
         readCrystals(mc);
+        if (kingDone && System.currentTimeMillis() > scentEnds
+                && TabList.lines(mc).stream().noneMatch(l -> l.contains("King's Scent"))) loseScent();
+        tellScentGone();
         if (held.contains("Amber")) queenNext = false;
         List<String> sidebar = Sidebar.lines(mc);
         boolean inTemple = sidebar.stream().anyMatch(l -> l.contains(TEMPLE));
@@ -401,6 +435,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             stayArea = area;
             log(here == null ? "no longer staying in an area" : "staying in the area of " + here);
         }
+        kingHidden = KING.equals(here) && !todo.containsKey(KING);
         if (here != null) {
             // stay put: only ever lead to something in this area (its NPC, else where it was last reported)
             Vec3 spot = todo.get(here);
@@ -470,10 +505,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if (nextName != null) nextPos = rest.getOrDefault(nextName, NUCLEUS);
     }
 
-    /** The line about the stop after this one, or null. */
+    /** The line about the stop after this one, or why there is no line to King Yolkar, or null. */
     public String nextText() {
         var player = Minecraft.getInstance().player;
-        if (!isEnabled() || !nextHint.get() || nextName == null || player == null || !state.inCrystalHollows()) return null;
+        if (!isEnabled() || player == null || !state.inCrystalHollows()) return null;
+        if (kingHidden) return "Look for King Yolkar. The line comes back when he is near.";
+        if (!nextHint.get() || nextName == null) return null;
         return "Next: " + nextName + " (" + Math.round(player.position().distanceTo(nextPos)) + "m)";
     }
 

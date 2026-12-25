@@ -11,11 +11,14 @@ import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.lodestone.PeriodTracker;
 import vi.modid.mining.BazaarPrices;
+import vi.modid.tracker.ResetArm;
+import vi.modid.tracker.TrackerUi;
+import vi.modid.tracker.Views;
 
 /**
  * Glacite Tunnels profit tracker, ported from Lodestone Profit Tracker: Hard Stone,
  * Mithril, Titanium, all twelve rough gemstones, Glacite, Umber, Tungsten (the full sack
- * item set), plus Frozen Corpse loot and the Umber/Tungsten Key cost of opening them.
+ * item set), plus Frozen Corpse loot and the Umber/Tungsten/Skeleton Key cost of opening them.
  * Deliberately does NOT include Lodestone's Crystal Hollows/Sludge Tracker or Crimson
  * Isle trackers (both share most of this same item set, since the same ores drop on
  * every mining island) -- excluded per explicit request, not an oversight.
@@ -35,16 +38,16 @@ public class GlaciteTunnelsFeature extends Feature {
 
 	/** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
 	public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
-	public final Setting.Choice mode = add(new Setting.Choice("mode", "Profit Mode",
-			List.of("Session", "Daily", "Total"), "Daily"));
+	public final Setting.Choice view = add(TrackerUi.view("mode", Views.DAILY));
+	public final ResetArm resetArm = new ResetArm();
 	public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
 			List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
 	public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
-	public final Setting.Slider pauseAfter = add(new Setting.Slider("pause_after", "Pause After (min, 0=never)", 3, 0, 30, 1));
+	public final Setting.Slider idle = add(TrackerUi.idleSlider());
 	public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));
-	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "HUD X (%)", 1, 0, 100, 1));
-	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "HUD Y (%)", 45, 0, 100, 1));
-	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "HUD Size", 1.0, 0.5, 3.0, 0.1));
+	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));
+	public final Setting.Slider hudY = add(new Setting.Slider("hud_y", "Panel Y (%)", 45, 0, 100, 1));
+	public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Action refreshPrices = add(new Setting.Action("refresh_prices", "Bazaar Prices", "Refresh Now", prices::refreshNow));
 	public final Setting.Bool mineshaftAdvisor = add(new Setting.Bool("mineshaft_advisor", "Mineshaft Advisor (Check/X worth-mining title)", true));
 	public final Setting.Choice mineshaftAdvisorCorpseMode = add(new Setting.Choice("mineshaft_advisor_mode", "Mineshaft Advisor Corpse Counting",
@@ -53,7 +56,7 @@ public class GlaciteTunnelsFeature extends Feature {
 	public final Setting.Slider advisorY = add(new Setting.Slider("advisor_y", "Advisor Title Y (%)", 25, 0, 100, 1));
 	public final Setting.Slider advisorScale = add(new Setting.Slider("advisor_scale", "Advisor Title Size", 1.0, 0.5, 3.0, 0.1));
 	public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Sack/Corpse Messages (debug)", false));
-	public final Setting.Action reset = add(new Setting.Action("reset", "Profit", "Reset", this::resetCurrent));
+	public final Setting.Action reset = add(new Setting.Action("reset", "Profit", "Reset", this::resetCurrent).askFirst());
 
 	public GlaciteTunnelsFeature() {
 		super("glacite_tunnels", "Glacite Tunnels Profit Tracker",
@@ -76,7 +79,7 @@ public class GlaciteTunnelsFeature extends Feature {
 	}
 
 	public PeriodTracker.Mode mode() {
-		return switch (mode.get()) {
+		return switch (view.get()) {
 			case "Session" -> PeriodTracker.Mode.SESSION;
 			case "Total" -> PeriodTracker.Mode.TOTAL;
 			default -> PeriodTracker.Mode.DAILY;
@@ -88,7 +91,24 @@ public class GlaciteTunnelsFeature extends Feature {
 	}
 
 	public long pauseMs() {
-		return (long) (pauseAfter.get() * 60_000);
+		return TrackerUi.ms(idle);
+	}
+
+	/** A sack item. Both files share one idea of when you last got something. */
+	public void addOre(String name, double amount) {
+		ore.addDelta(name, amount, pauseMs());
+		corpse.touch(pauseMs());
+	}
+
+	/** Corpse loot or a key. */
+	public void addCorpse(String name, double amount) {
+		corpse.addDelta(name, amount, pauseMs());
+		ore.touch(pauseMs());
+	}
+
+	public void resetSession() {
+		ore.reset(PeriodTracker.Mode.SESSION);
+		corpse.reset(PeriodTracker.Mode.SESSION);
 	}
 
 	public void resetCurrent() {

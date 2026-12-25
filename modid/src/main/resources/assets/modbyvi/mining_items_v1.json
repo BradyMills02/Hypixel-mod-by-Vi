@@ -1,0 +1,255 @@
+[
+ {
+  "name": "Cobblestone",
+  "id": "COBBLESTONE",
+  "enchanted": {
+   "name": "Enchanted Cobblestone",
+   "id": "ENCHANTED_COBBLESTONE",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Coal",
+  "id": "COAL",
+  "enchanted": {
+   "name": "Enchanted Coal",
+   "id": "ENCHANTED_COAL",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Iron Ingot",
+  "id": "IRON_INGOT",
+  "enchanted": {
+   "name": "Enchanted Iron",
+   "id": "ENCHANTED_IRON",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Gold Ingot",
+  "id": "GOLD_INGOT",
+  "enchanted": {
+   "name": "Enchanted Gold",
+   "id": "ENCHANTED_GOLD",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Diamond",
+  "id": "DIAMOND",
+  "enchanted": {
+   "name": "Enchanted Diamond",
+   "id": "ENCHANTED_DIAMOND",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Emerald",
+  "id": "EMERALD",
+  "enchanted": {
+   "name": "Enchanted Emerald",
+   "id": "ENCHANTED_EMERALD",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Redstone",
+  "id": "REDSTONE",
+  "enchanted": {
+   "name": "Enchanted Redstone",
+   "id": "ENCHANTED_REDSTONE",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Lapis Lazuli",
+  "id": "INK_SACK:4",
+  "enchanted": {
+   "name": "Enchanted Lapis Lazuli",
+   "id": "ENCHANTED_LAPIS_LAZULI",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Nether Quartz",
+  "id": "QUARTZ",
+  "enchanted": {
+   "name": "Enchanted Nether Quartz",
+   "id": "ENCHANTED_QUARTZ",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Obsidian",
+  "id": "OBSIDIAN",
+  "enchanted": {
+   "name": "Enchanted Obsidian",
+   "id": "ENCHANTED_OBSIDIAN",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Glowstone Dust",
+  "id": "GLOWSTONE_DUST",
+  "enchanted": {
+   "name": "Enchanted Glowstone Dust",
+   "id": "ENCHANTED_GLOWSTONE_DUST",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "End Stone",
+  "id": "ENDER_STONE",
+  "enchanted": {
+   "name": "Enchanted End Stone",
+   "id": "ENCHANTED_ENDSTONE",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Gravel",
+  "id": "GRAVEL",
+  "enchanted": {
+   "name": "Enchanted Gravel",
+   "id": "ENCHANTED_GRAVEL",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Flint",
+  "id": "FLINT",
+  "enchanted": {
+   "name": "Enchanted Flint",
+   "id": "ENCHANTED_FLINT",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Netherrack",
+  "id": "NETHERRACK",
+  "enchanted": {
+   "name": "Enchanted Netherrack",
+   "id": "ENCHANTED_NETHERRACK",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Sand",
+  "id": "SAND",
+  "enchanted": {
+   "name": "Enchanted Sand",
+   "id": "ENCHANTED_SAND",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Red Sand",
+  "id": "RED_SAND",
+  "enchanted": {
+   "name": "Enchanted Red Sand",
+   "id": "ENCHANTED_RED_SAND",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Mycelium",
+  "id": "MYCEL",
+  "enchanted": {
+   "name": "Enchanted Mycelium",
+   "id": "ENCHANTED_MYCELIUM",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Mithril",
+  "id": "MITHRIL_ORE",
+  "enchanted": {
+   "name": "Enchanted Mithril",
+   "id": "ENCHANTED_MITHRIL",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Titanium",
+  "id": "TITANIUM_ORE",
+  "enchanted": {
+   "name": "Enchanted Titanium",
+   "id": "ENCHANTED_TITANIUM",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Hard Stone",
+  "id": "HARD_STONE",
+  "enchanted": {
+   "name": "Enchanted Hard Stone",
+   "id": "ENCHANTED_HARD_STONE",
+   "ratio": 576
+  }
+ },
+ {
+  "name": "Glacite",
+  "id": "GLACITE",
+  "enchanted": {
+   "name": "Enchanted Glacite",
+   "id": "ENCHANTED_GLACITE",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Tungsten",
+  "id": "TUNGSTEN",
+  "enchanted": {
+   "name": "Enchanted Tungsten",
+   "id": "ENCHANTED_TUNGSTEN",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Umber",
+  "id": "UMBER",
+  "enchanted": {
+   "name": "Enchanted Umber",
+   "id": "ENCHANTED_UMBER",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Sulphur",
+  "id": "SULPHUR",
+  "enchanted": {
+   "name": "Enchanted Sulphur",
+   "id": "ENCHANTED_SULPHUR",
+   "ratio": 160
+  }
+ },
+ {
+  "name": "Volta",
+  "id": "VOLTA"
+ },
+ {
+  "name": "Oil Barrel",
+  "id": "OIL_BARREL"
+ },
+ {
+  "name": "Treasurite",
+  "id": "TREASURITE"
+ },
+ {
+  "name": "Starfall",
+  "id": "STARFALL"
+ },
+ {
+  "name": "Plasma",
+  "id": "PLASMA"
+ },
+ {
+  "name": "Refined Mineral",
+  "id": "REFINED_MINERAL"
+ },
+ {
+  "name": "Glossy Gemstone",
+  "id": "GLOSSY_GEMSTONE"
+ }
+]

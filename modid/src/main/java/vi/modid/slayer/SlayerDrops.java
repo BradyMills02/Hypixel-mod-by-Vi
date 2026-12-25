@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 final class SlayerDrops {
     static final Pattern DROP = Pattern.compile(
             "^(?:RARE|VERY RARE|CRAZY RARE|INSANE|PRAY TO RNGESUS|RNGESUS INCARNATE|EXTRAORDINARILY RARE)?\\s*DROP!\\s+"
-            + "(?:\\((.+?)\\)|(?:(\\d+)x\\s+)?(.+?))\\s*(?:\\(\\+?[\\d,.]+%\\s*✯?\\s*Magic Find\\))?$");
+            // "(24x Foul Flesh) (+233% ✯ Magic Find)" or "24x Foul Flesh (+208 ✯ Magic Find)"
+            + "(?:\\((?:(\\d+)x\\s+)?(.+?)\\)|(?:(\\d+)x\\s+)?(.+?))\\s*(?:\\([^()]*Magic Find\\))?$");
     private static final Pattern DIED = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$|^SLAYER QUEST COMPLETE!?$");
     /** Fishing, mining and digging wording: an item name never has these words. */
     private static final Pattern OTHER_SOURCE = Pattern.compile("(?i)\\b(?:you|your|caught|found|dug)\\b");
@@ -49,9 +50,10 @@ final class SlayerDrops {
     static Drop parse(String line) {
         Matcher m = DROP.matcher(line);
         if (!m.matches()) return null;
-        String name = (m.group(1) != null ? m.group(1) : m.group(3)).trim();
+        boolean inParens = m.group(2) != null;
+        String name = m.group(inParens ? 2 : 4).trim(), count = m.group(inParens ? 1 : 3);
         if (name.isEmpty() || OTHER_SOURCE.matcher(name).find()) return null;
-        if (m.group(2) != null && m.group(2).length() > 9) return null; // not a real amount
-        return new Drop(name, m.group(2) != null ? Long.parseLong(m.group(2)) : 1);
+        if (count != null && count.length() > 9) return null; // not a real amount
+        return new Drop(name, count != null ? Long.parseLong(count) : 1);
     }
 }

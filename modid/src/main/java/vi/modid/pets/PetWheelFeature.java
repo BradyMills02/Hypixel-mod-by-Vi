@@ -9,12 +9,13 @@ public class PetWheelFeature extends Feature {
     public final Setting.Keybind key = add(new Setting.Keybind("open_key", "Open Wheel Key"));
     public Setting.Action edit;
     public final Setting.Action forget = add(new Setting.Action("forget", "Learned Pets", "Forget All",
-            PetWheelStore::forgetPets));
+            PetWheelStore::forgetPets).askFirst());
 
     public PetWheelFeature(Runnable openEditor) {
         super("pet_wheel", "Pet Wheel",
-                "Press R for a wheel of pets for the island you are on. Pick one and it is lit up in your Pets menu "
-                        + "for you to click. Press R again for the normal Pets menu. Open /pets once (every page) so it learns your pets.",
+                "Your wheel key (R unless changed) shows the pets for this island. Picking one lights it up in the "
+                        + "Pets menu for you to click. Press the key again for the normal Pets menu. "
+                        + "Open /pets and look through every page first.",
                 Category.ITEMS_PETS);
         edit = add(new Setting.Action("edit", "Edit Wheels", "Open", openEditor));
         setEnabled(true);

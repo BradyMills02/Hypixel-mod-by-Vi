@@ -25,10 +25,14 @@ public final class PestAlertClient {
             if (s.contains(":")) return; // player chat
             Matcher m = SPAWN.matcher(s);
             if (!m.matches()) return;
-            String n = m.group(1) == null ? "Pest" : m.group(1) + " pests";
-            String plot = m.group(2).trim();
-            if (f.screen.get()) Alerts.show(n + " in Plot " + plot + "!", 0xFF8BC34A, false);
+            if (f.screen.get() && !PestSwapClient.willPopUp()) Alerts.show(what(m) + "!", 0xFF8BC34A, false);
             if (f.sound.get()) Alerts.ding(0.8f);
         });
+    }
+
+    /** "Pest in Plot 5" or "3 pests in The Barn", from a spawn line. */
+    static String what(Matcher m) {
+        String plot = m.group(2).trim();
+        return (m.group(1) == null ? "Pest" : m.group(1) + " pests") + " in " + (plot.equals("Barn") ? "The Barn" : "Plot " + plot);
     }
 }
