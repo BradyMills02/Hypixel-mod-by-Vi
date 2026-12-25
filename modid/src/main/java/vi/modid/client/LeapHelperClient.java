@@ -49,11 +49,18 @@ public final class LeapHelperClient {
         Screen s = Minecraft.getInstance().gui.screen();
         if (!(s instanceof AbstractContainerScreen<?> cs)) return null;
         String t = Text.strip(cs.getTitle().getString()).toLowerCase(Locale.ROOT);
-        return t.contains("spirit leap") || t.contains("infinileap") ? cs : null;
+        return t.contains("spirit leap") || t.contains("infinileap") || t.contains("teleport to player") ? cs : null;
+    }
+
+    /** Dead if the tab list says so or the head's own lore does. */
+    private static boolean dead(ItemStack head, DungeonRun.Member m) {
+        if (m != null && m.dead) return true;
+        for (String l : Text.lore(head)) if (l.toLowerCase(Locale.ROOT).matches(".*\\bdead\\b.*")) return true;
+        return false;
     }
 
     private static DungeonRun.Member member(String headName) {
-        String n = Text.strip(headName);
+        String n = DungeonRun.clean(Text.strip(headName));
         int sp = n.lastIndexOf(' ');
         String last = sp >= 0 ? n.substring(sp + 1) : n; // heads may carry a rank prefix
         for (DungeonRun.Member m : DungeonRun.party.values())
@@ -72,7 +79,7 @@ public final class LeapHelperClient {
         if (m == null || m.cls.isEmpty()) return;
         lines.add(Component.literal("Class: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(m.cls + (m.level.isEmpty() ? "" : " " + m.level)).withStyle(classStyle(m.cls))));
-        if (m.dead) lines.add(Component.literal("DEAD").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        if (dead(stack, m)) lines.add(Component.literal("DEAD").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
     }
 
     private static ChatFormatting classStyle(String cls) {
@@ -105,7 +112,7 @@ public final class LeapHelperClient {
             if (!st.is(Items.PLAYER_HEAD)) continue;
             pos++;
             DungeonRun.Member m = member(Text.name(st));
-            rows.add(new Row(m == null || m.cls.isEmpty() ? "?" : m.cls, Text.name(st), pos, m != null && m.dead));
+            rows.add(new Row(m == null || m.cls.isEmpty() ? "?" : m.cls, Text.name(st), pos, dead(st, m)));
         }
         rows.sort(Comparator.comparing(Row::cls));
         for (Row r : rows)

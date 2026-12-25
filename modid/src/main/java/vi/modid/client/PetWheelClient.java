@@ -64,13 +64,15 @@ public final class PetWheelClient {
         feature.key.attach(openKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            PetWheelPassThrough.tick(mc);
             boolean down = isDown(openKey);
             if (!down) waitRelease = false;
             else if (mc.gui.screen() != null) waitRelease = true;
             while (openKey.consumeClick()) {
                 if (waitRelease) continue;
                 if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null && onHypixel(mc)) {
-                    PetWheelScreen.open(openKey);
+                    if (feature.equipFromWheel.get()) PetWheelPassThrough.open(openKey);
+                    else PetWheelScreen.open(openKey);
                     waitRelease = isDown(openKey);
                 }
             }
@@ -82,6 +84,7 @@ public final class PetWheelClient {
             int[] ticks = {0};
             ScreenEvents.afterTick(screen).register(t -> { if (ticks[0]++ % 5 == 0) read(menu); });
             ScreenEvents.afterExtract(screen).register(PetWheelClient::highlight);
+            PetWheelPassThrough.attach(menu);
         });
 
         ChatFeed.register((message, overlay) -> {
@@ -122,13 +125,13 @@ public final class PetWheelClient {
         player.connection.sendCommand("pets");
     }
 
-    private static List<String> lore(ItemStack stack) {
+    static List<String> lore(ItemStack stack) {
         return stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream()
                 .map(l -> Text.strip(l.getString())).toList();
     }
 
     /** Which pet this stack is, as the key it is saved under, or null if it is not one of your pets. */
-    private static String keyOf(ItemStack stack, PetText.Name name) {
+    static String keyOf(ItemStack stack, PetText.Name name) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null) {
             String info = data.copyTag().getStringOr("petInfo", "");

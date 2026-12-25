@@ -15,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
+import vi.modid.lodestone.PeriodTracker;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.Panel;
@@ -212,6 +213,19 @@ public final class InfernoMinionsClient {
 
 	private static HudWidget.Content footer(Panel p) {
 		return TrackerUi.footer(p, feature.view, feature.resetArm, feature::resetSession).build();
+	}
+
+	/** For the Profit Summary: {confirmed profit, profit per hour, fuel used}, worked out the same way as the panel. */
+	public static double[] summary(PeriodTracker.Mode mode) {
+		feature.prices.tick();
+		feature.confirmed.tick(); // starts a new day even while the tracker is off
+		long now = System.currentTimeMillis();
+		double revenue = 0, keep = 1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction();
+		for (var e : feature.confirmed.items(mode).entrySet()) {
+			revenue += e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey())) * keep;
+		}
+		double fuel = feature.fuelLog.fuelUsed(mode, now);
+		return new double[]{revenue - fuel, feature.fuelLog.perDay(mode, revenue, now) / 24, fuel};
 	}
 
 	private static String bazaarIdFor(String displayName) {

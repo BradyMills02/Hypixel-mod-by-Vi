@@ -146,6 +146,7 @@ public final class FishingTracker {
     public synchronized FishingStats daily(String key) { roll(); return periods.daily.computeIfAbsent(key, k -> new FishingStats()); }
     public synchronized FishingStats total(String key) { return total.computeIfAbsent(key, k -> new FishingStats()); }
     public synchronized Map<String, FishingStats> sessionAll() { return periods.session; }
+    public synchronized Map<String, FishingStats> dailyAll() { roll(); return periods.daily; }
     public synchronized Map<String, FishingStats> totalAll() { return total; }
 
     public synchronized void resetSession() {

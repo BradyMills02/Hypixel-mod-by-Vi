@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.alerts.Alerts;
 import vi.modid.core.Features;
+import vi.modid.dungeons.DungeonRun;
 import vi.modid.dungeons.PartyFinderFeature;
 import vi.modid.skyblock.Text;
 
@@ -35,7 +36,8 @@ public final class PartyFinderClient {
     private static final Pattern MEMBER = Pattern.compile("^(\\w{1,16}): (Archer|Berserk|Healer|Mage|Tank) \\((\\d+)\\)$");
     private static final Pattern JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
     private static final Pattern LEFT = Pattern.compile("^(?:\\[[^]]+] )?(\\w{1,16}) (?:has left the party|has been removed from the party|was removed from your party).*$");
-    private static final Pattern DISBAND = Pattern.compile("^(?:You left the party\\.?|The party was disbanded.*|.*has disbanded the party!?|You have been kicked from the party.*)$");
+    private static final Pattern KICKED_OFFLINE = Pattern.compile("^Kicked (?:\\[[^]]+] )?(\\w{1,16}) because they were offline\\.?$");
+    private static final Pattern DISBAND = Pattern.compile("^(?:You left the party\\.?|The party was disbanded.*|.*has disbanded the party!?|You have been kicked from the party.*|You have joined .*'s? party!)$");
 
     private static PartyFinderFeature feature;
     /** Joiners seen since the party formed: name -> "Mage 32". */
@@ -47,7 +49,7 @@ public final class PartyFinderClient {
         feature = f;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
-            if (!overlay && feature.isEnabled()) onChat(Text.strip(message.getString()));
+            if (!overlay && feature.isEnabled()) onChat(DungeonRun.clean(Text.strip(message.getString())));
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommands.literal("viavoid")
@@ -101,7 +103,7 @@ public final class PartyFinderClient {
         List<String> avoided = new ArrayList<>();
         int members = 0;
         for (String l : lore) {
-            Matcher m = MEMBER.matcher(l.trim());
+            Matcher m = MEMBER.matcher(DungeonRun.clean(l));
             if (!m.matches()) continue;
             members++;
             classes.add(m.group(2));
@@ -158,7 +160,7 @@ public final class PartyFinderClient {
                 if (note != null) b.append(" §c(").append(name).append(" is on your avoid list").append(note.isEmpty() ? "" : ": " + note).append(")");
                 Chat.say(b.toString());
             }
-        } else if ((m = LEFT.matcher(s)).matches()) {
+        } else if ((m = LEFT.matcher(s)).matches() || (m = KICKED_OFFLINE.matcher(s)).matches()) {
             joined.remove(m.group(1));
         } else if (DISBAND.matcher(s).matches()) {
             joined.clear();

@@ -108,6 +108,8 @@ public final class ForagingTracker {
     public synchronized ForagingStats session(String key) { return periods.session.computeIfAbsent(key, k -> new ForagingStats()); }
     public synchronized ForagingStats daily(String key) { roll(); return periods.daily.computeIfAbsent(key, k -> new ForagingStats()); }
     public synchronized ForagingStats total(String key) { return total.computeIfAbsent(key, k -> new ForagingStats()); }
+    public synchronized Map<String, ForagingStats> sessionAll() { return periods.session; }
+    public synchronized Map<String, ForagingStats> dailyAll() { roll(); return periods.daily; }
     public synchronized Map<String, ForagingStats> totalAll() { return total; }
 
     public synchronized void resetSession() {
