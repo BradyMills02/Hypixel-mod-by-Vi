@@ -1,158 +1,353 @@
 package vi.modid.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import vi.modid.client.ItemSearchClient;
+import vi.modid.core.ConfigManager;
+import vi.modid.core.Setting;
 import vi.modid.itemsearch.ItemIndex;
 import vi.modid.itemsearch.ItemStacks;
+import vi.modid.itemsearch.SearchSorting;
 import vi.modid.skyblock.ItemPricer;
 import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
-/** Every item the mod has seen: how many in total, and under it the places it is in. */
+/**
+ * Every item the mod has seen, as a grid of slots with tabs, sorting and search.
+ *
+ * <p>Layout and behaviour adapted from SkyOcean's ItemSearchScreen.kt, SortModes.kt and SearchCategory.kt (MIT licence,
+ * see assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt), drawn with vanilla sprites. Unlike SkyOcean it never runs a
+ * command: clicking only lights the item up, the player opens the place.
+ */
 public class ItemSearchScreen extends Screen {
-    private static final int ITEM_H = 20;
+    private static final int HEADER = 26, CELL = 20, TAB = 20, MENU_ROW = 12, MAX_PLACES = 8;
     private static final long OLD_MS = 30 * 60_000;
+    private static final Identifier PANEL = Identifier.withDefaultNamespace("recipe_book/overlay_recipe"),
+            DARK = Identifier.withDefaultNamespace("popup/background"),
+            BUTTON = Identifier.withDefaultNamespace("widget/button"),
+            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted"),
+            SCROLLER = Identifier.withDefaultNamespace("widget/scroller"),
+            SCROLL_BACK = Identifier.withDefaultNamespace("widget/scroller_background");
+    private static final int SELECTED = 0xFF6FE06F, GOLD = 0xFFFFD050;
 
-    /** One line of the list: an item, or (hit set) one of its places. */
-    private record Row(ItemIndex.Found found, ItemIndex.Hit hit) {}
+    private enum Category {
+        ALL("All", new ItemStack(Items.COMPASS)),
+        STORAGE("Storage", new ItemStack(Items.ENDER_CHEST), ItemIndex.Kind.ENDER_CHEST, ItemIndex.Kind.BACKPACK),
+        SACKS("Sacks", new ItemStack(Items.BUNDLE), ItemIndex.Kind.SACK),
+        ISLAND("Island Chests", new ItemStack(Items.CHEST), ItemIndex.Kind.CHEST);
 
-    private final Ui ui = new Ui();
+        final String label;
+        final ItemStack icon;
+        final List<ItemIndex.Kind> kinds; // none: everything
+
+        Category(String label, ItemStack icon, ItemIndex.Kind... kinds) {
+            this.label = label;
+            this.icon = icon;
+            this.kinds = List.of(kinds);
+        }
+
+        boolean has(ItemIndex.Kind kind) { return kinds.isEmpty() || kinds.contains(kind); }
+    }
+
+    /** One slot of the grid. */
+    private record Cell(ItemIndex.Item item, ItemStack icon, List<ItemIndex.Hit> hits, SearchSorting.Sortable sort) {}
+
+    /** One line of the right click menu; run is null for the heading. */
+    private record Option(String label, int color, Runnable run) {}
+
+    // like SkyOcean, the sort order is kept between openings, the search and tab are not
+    private static SearchSorting.Mode sort = SearchSorting.Mode.AMOUNT;
+    private static boolean ascending = true;
+
+    private Category category = Category.ALL;
     private String query = "";
-    private List<Row> rows = List.of();
-    private long builtFor = -1;
-    private boolean builtWithNames;
-    private int scroll, listTop, listH, total;
+    private List<Cell> cells = List.of();
+    private double totalValue;
+    private long builtAt, builtFor = -1;
+
+    private EditBox search;
+    private boolean sortOpen, dragging;
+    private List<Option> menu;
+    private int menuX, menuY, menuW;
+    private int scroll;
+
+    // the window, the grid inside it
+    private int wx, wy, w, h, cols, rows, gridX, gridY, viewY, viewH;
 
     public ItemSearchScreen() {
         super(Component.literal("Item Search"));
     }
 
-    private void refresh() {
-        ItemPricer.tickShared();
-        ItemIndex index = ItemSearchClient.INDEX;
-        boolean names = ItemPricer.items().loaded();
-        if (index.version() == builtFor && names == builtWithNames) return;
-        builtFor = index.version();
-        builtWithNames = names;
-        List<Row> out = new ArrayList<>();
-        for (ItemIndex.Found f : index.search(query, ItemStacks::idByName)) {
-            out.add(new Row(f, null));
-            for (ItemIndex.Hit h : f.hits()) out.add(new Row(f, h));
-        }
-        rows = out;
+    @Override
+    protected void init() {
+        w = Math.max(width / 3, 100) + 50;
+        h = Math.max(height / 3, 100) + 50;
+        wx = (width - w) / 2;
+        wy = (height - h) / 2;
+        cols = (w - 18) / CELL;
+        viewY = wy + HEADER;
+        viewH = h - HEADER - 3;
+        rows = (viewH - 8) / CELL;
+        gridX = wx + 4 + (w - 10 - (cols * CELL + 8)) / 2 + 4;
+        gridY = viewY + (viewH - rows * CELL) / 2;
+        int boxW = Math.min(100, w - 134);
+        search = new EditBox(font, wx + w - 3 - boxW, wy + 3, boxW, 20, Component.literal("Search"));
+        search.setHint(Component.literal("Search..."));
+        search.setMaxLength(40);
+        search.setValue(query);
+        search.setResponder(q -> {
+            query = q;
+            scroll = 0;
+            builtFor = -1;
+        });
+        addRenderableWidget(search);
+        setInitialFocus(search);
+        menu = null;
+        sortOpen = false;
+        builtFor = -1;
     }
 
-    private void changed(String q) {
-        query = q;
+    // ------------------------------------------------------------ items
+
+    private static Setting.Choice priceSource() { return ItemSearchClient.feature().priceSource; }
+
+    /** Coins for one with the chosen price source, 0 if not known. Auction items have no price here. */
+    private static double price(String key) {
+        String source = priceSource().get();
+        if (!source.startsWith("NPC")) {
+            boolean sellOffer = source.endsWith("Offer");
+            if (ItemPricer.bazaar().hasPrice(key, sellOffer)) return ItemPricer.bazaar().price(key, sellOffer);
+        }
+        var info = ItemPricer.items().byId(key);
+        return info == null ? 0 : info.npcPrice();
+    }
+
+    private void refresh() {
+        ItemPricer.tickShared();
+        long version = ItemSearchClient.INDEX.version();
+        long now = System.currentTimeMillis();
+        // names and prices arrive later, so look again now and then
+        if (version == builtFor && now - builtAt < 2_000) return;
+        builtFor = version;
+        builtAt = now;
+        List<Cell> out = new ArrayList<>();
+        totalValue = 0;
+        for (ItemIndex.Found f : ItemSearchClient.INDEX.search("", ItemStacks::idByName)) {
+            List<ItemIndex.Hit> hits = f.hits().stream().filter(x -> category.has(x.place().kind)).toList();
+            ItemIndex.Item item = f.item();
+            if (hits.isEmpty() || !SearchSorting.matches(query, item.name, item.lore)) continue;
+            long count = hits.stream().mapToLong(ItemIndex.Hit::count).sum();
+            double price = price(item.key) * count;
+            totalValue += price;
+            var info = ItemPricer.items().byId(item.key);
+            String tier = item.key.startsWith("PET_") ? item.key.substring(item.key.lastIndexOf('_') + 1)
+                    : info == null ? null : info.tier();
+            if (tier != null && item.key.endsWith("_VERY_SPECIAL")) tier = "VERY_SPECIAL";
+            out.add(new Cell(item, ItemStacks.icon(item.key, item.icon, item.skin), hits,
+                    new SearchSorting.Sortable(item.name, count, SearchSorting.rarity(item.lore, tier), price)));
+        }
+        Comparator<SearchSorting.Sortable> order = sort.comparator(ascending);
+        out.sort(Comparator.comparing(Cell::sort, order));
+        cells = out;
+    }
+
+    private void rebuild() {
         scroll = 0;
         builtFor = -1;
     }
 
+    private int totalRows() { return Math.max(rows, (cells.size() + cols - 1) / cols); }
+
+    private int maxScroll() { return (totalRows() - rows) * CELL; }
+
+    // ------------------------------------------------------------ drawing
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+        super.extractBackground(g, mx, my, partialTick);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, wx, wy, w, h);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, DARK, wx, wy, w, HEADER);
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-        super.extractRenderState(g, mx, my, partialTick);
         refresh();
-        ui.begin();
-        int pw = Math.min(width - 12, 320), ph = Math.min(height - 12, 270);
-        int px = (width - pw) / 2, py = (height - ph) / 2;
-        int left = px + Ui.PAD, right = px + pw - Ui.PAD;
-        ui.panel(g, px, py, pw, ph);
-        ui.title(g, "Item Search", left + 2, py + 9);
-        int x = ui.chipRight(g, mx, my, right, py + 5, "Close", this::onClose);
-        ui.chipRight(g, mx, my, x - Ui.GAP, py + 5, "Add to list",
-                () -> Minecraft.getInstance().setScreenAndShow(new ShoppingAddScreen(this, null)));
-        TextBox.draw(g, font, left, py + 23, right, py + 39, query, "Search...", true, mx, my);
+        super.extractRenderState(g, mx, my, partialTick); // background and search box
+        scroll = Math.max(0, Math.min(scroll, maxScroll()));
+        boolean popup = menu != null || sortOpen;
+        int hx = popup ? -1 : mx, hy = popup ? -1 : my; // nothing under a popup lights up
+        List<Component> tip = null;
 
-        listTop = py + 43;
-        listH = ph - 43 - Ui.PAD - ui.lineH();
-        int placeH = ui.lineH() + 6;
-        total = 0;
-        for (Row r : rows) total += r.hit() == null ? ITEM_H + 2 : placeH;
-        scroll = Math.max(0, Math.min(scroll, total - listH));
+        // sort: which order, and which way round
+        button(g, wx + 3, wy + 3, 80, sort.label, hx, hy, -1);
+        button(g, wx + 83, wy + 3, 20, "", hx, hy, -1);
+        chevron(g, wx + 93, wy + 13, ascending);
 
-        int rowRight = right - 7;
-        g.enableScissor(left, listTop, right, listTop + listH);
-        ui.clip(listTop, listTop + listH);
-        int y = listTop - scroll;
-        long now = System.currentTimeMillis();
-        for (Row r : rows) {
-            int h = r.hit() == null ? ITEM_H + 2 : placeH;
-            if (y + h > listTop && y < listTop + listH) {
-                ItemIndex.Item item = r.found().item();
-                if (r.hit() == null) {
-                    ui.card(g, left, y, rowRight - left, ITEM_H, false);
-                    g.item(ItemStacks.icon(item.key, item.icon, item.skin), left + 3, y + 2);
-                    int chipW = ui.chipWidth("+ List");
-                    ui.chip(g, mx, my, rowRight - chipW - 3, y + 3, chipW, "+ List", false,
-                            () -> Minecraft.getInstance().setScreenAndShow(new ShoppingAddScreen(this, item)));
-                    String count = "x" + Text.count(r.found().total());
-                    int countX = rowRight - chipW - 9 - ui.width(count);
-                    ui.text(g, count, countX, ui.textY(y, ITEM_H), Ui.ACCENT);
-                    ui.whole(g, item.name, left + 23, ui.textY(y, ITEM_H), countX - left - 29, Ui.WHITE);
-                } else {
-                    ItemIndex.Hit hit = r.hit();
-                    boolean live = hit.place().live();
-                    int chipW = ui.chipWidth("Forget");
-                    boolean hover = mx >= left + 14 && mx < rowRight - chipW - 6 && my >= Math.max(y, listTop)
-                            && my < Math.min(y + h - 1, listTop + listH);
-                    Rounded.fill(g, left + 14, y, rowRight - left - 14, h - 1, 4, hover ? Ui.CARD_HOVER : Ui.CARD);
-                    ui.clickable(left + 14, y, rowRight - left - 14, h - 1, () -> show(item, hit));
-                    int end = rowRight - 4;
-                    if (!live) {
-                        ui.chipTinted(g, mx, my, end - chipW, y - 1 + (h - Ui.CHIP_H) / 2, chipW, "Forget", Ui.GRAY,
-                                () -> ItemSearchClient.INDEX.forget(hit.placeId()));
-                        end -= chipW + 6;
-                    }
-                    String seen = live ? "now" : ago(now - hit.place().seen);
-                    int ty = ui.textY(y, h - 1);
-                    ui.textRight(g, seen, end, ty, Ui.GRAY);
-                    String n = "x" + Text.count(hit.count());
-                    int nx = end - 62 - ui.width(n);
-                    ui.text(g, n, nx, ty, Ui.LIGHT);
-                    String label = hit.place().label
-                            + (hit.place().partial ? " (partial)" : hit.place().unsure ? " (may be off)" : "");
-                    ui.whole(g, label, left + 20, ty, nx - left - 26, hover ? Ui.ACCENT : Ui.LIGHT);
-                }
+        // total value
+        int px = search.getX() - 22;
+        if (px >= wx + 104) {
+            button(g, px, wy + 3, 20, "§a$", hx, hy, GOLD);
+            if (in(hx, hy, px, wy + 3, 20, 20)) {
+                tip = List.of(line("Total Value: (" + priceSource().get() + ")", ChatFormatting.GRAY),
+                        line(Text.coins(totalValue), ChatFormatting.GOLD), Component.empty(),
+                        line("Click to change the price source.", ChatFormatting.GRAY));
             }
-            y += h;
         }
-        ui.unclip();
+
+        // tabs down the left side
+        for (Category c : Category.values()) {
+            int y = viewY + c.ordinal() * TAB;
+            button(g, wx - TAB, y, TAB, "", hx, hy, c == category ? SELECTED : -1);
+            g.item(c.icon, wx - TAB + 2, y + 2);
+            if (in(hx, hy, wx - TAB, y, TAB, TAB)) tip = List.of(Component.literal(c.label));
+        }
+
+        // the grid
+        g.enableScissor(wx + 2, viewY, wx + w - 2, viewY + viewH);
+        int gw = cols * CELL, gh = totalRows() * CELL, top = gridY - scroll;
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, gridX - 4, top - 4, gw + 8, gh + 8);
+        int hovered = -1;
+        boolean overView = in(hx, hy, wx, viewY, w, viewH);
+        for (int i = 0, n = totalRows() * cols; i < n; i++) {
+            int x = gridX + i % cols * CELL, y = top + i / cols * CELL;
+            if (y + CELL <= viewY || y >= viewY + viewH) continue;
+            slot(g, x, y);
+            boolean over = overView && in(hx, hy, x, y, CELL, CELL);
+            if (i < cells.size()) {
+                Cell c = cells.get(i);
+                g.item(c.icon(), x + 2, y + 2);
+                long count = c.sort().count();
+                if (count > 1) g.itemDecorations(font, c.icon(), x + 2, y + 2, SearchSorting.shortCount(count));
+                if (over) hovered = i;
+            }
+            if (over) g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 0x80FFFFFF);
+        }
         g.disableScissor();
-        ui.scrollbar(g, right - 4, listTop, listH, total, scroll);
-
-        if (rows.isEmpty()) {
-            ui.whole(g, query.isBlank() ? "Nothing yet. Open your storage, sacks and chests once." : "Nothing matches your search.",
-                    left + 4, listTop + 6, right - left - 8, Ui.LIGHT);
+        if (cells.isEmpty()) {
+            String text = !query.isBlank() ? "Nothing matches" : "Open your storage and sacks once";
+            g.nextStratum();
+            g.centeredText(font, text, gridX + gw / 2, gridY + rows * CELL / 2 - 4, 0xFFFFFFFF);
         }
-        ui.whole(g, footer(now), left + 2, listTop + listH + 3, right - left - 4, Ui.GRAY);
+        scrollbar(g);
+        if (hovered >= 0) tip = tooltip(cells.get(hovered));
+
+        if (sortOpen) {
+            g.nextStratum();
+            for (SearchSorting.Mode m : SearchSorting.Mode.values()) {
+                button(g, wx + 3, wy + 23 + m.ordinal() * 20, 80, m.label, mx, my, m == sort ? SELECTED : -1);
+            }
+        }
+        if (menu != null) drawMenu(g, mx, my);
+        if (tip != null && !popup && !dragging) g.setComponentTooltipForNextFrame(font, tip, mx, my);
     }
 
-    /** The line under the list: what to know about the sack counts shown, else how the list works. */
-    private String footer(long now) {
-        boolean partial = false, old = false;
+    private void button(GuiGraphicsExtractor g, int x, int y, int bw, String label, int mx, int my, int tint) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, in(mx, my, x, y, bw, 20) ? BUTTON_HOVER : BUTTON, x, y, bw, 20, tint);
+        if (!label.isEmpty()) g.centeredText(font, label, x + bw / 2, y + 6, 0xFFFFFFFF);
+    }
+
+    /** A small arrow head centred on x, y: up for ascending. */
+    private static void chevron(GuiGraphicsExtractor g, int x, int y, boolean up) {
+        for (int i = 0; i < 4; i++) {
+            int row = up ? y - 3 + i : y + 2 - i;
+            g.fill(x - i - 1, row, x - i + 1, row + 2, 0xFFFFFFFF);
+            g.fill(x + i - 1, row, x + i + 1, row + 2, 0xFFFFFFFF);
+        }
+    }
+
+    /** A vanilla inventory slot, a touch bigger. */
+    private static void slot(GuiGraphicsExtractor g, int x, int y) {
+        g.fill(x, y, x + CELL, y + CELL, 0xFF8B8B8B);
+        g.fill(x, y, x + CELL - 1, y + 1, 0xFF373737);
+        g.fill(x, y, x + 1, y + CELL - 1, 0xFF373737);
+        g.fill(x + 1, y + CELL - 1, x + CELL, y + CELL, 0xFFFFFFFF);
+        g.fill(x + CELL - 1, y + 1, x + CELL, y + CELL, 0xFFFFFFFF);
+    }
+
+    private void scrollbar(GuiGraphicsExtractor g) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLL_BACK, wx + w - 8, viewY, 6, viewH);
+        int thumb = thumbHeight();
+        int y = maxScroll() == 0 ? viewY : viewY + (viewH - thumb) * scroll / maxScroll();
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, wx + w - 8, y, 6, thumb);
+    }
+
+    private int thumbHeight() { return Math.max(12, viewH * rows / totalRows()); }
+
+    private void dragTo(double my) {
+        int room = viewH - thumbHeight();
+        if (room <= 0) return;
+        scroll = (int) Math.max(0, Math.min(maxScroll(), (my - viewY - thumbHeight() / 2.0) * maxScroll() / room));
+    }
+
+    private static Component line(String text, ChatFormatting color) {
+        return Component.literal(text).withStyle(color);
+    }
+
+    /** The item as it was last seen, how many, and where. */
+    private List<Component> tooltip(Cell c) {
+        ItemIndex.Item item = c.item();
+        List<Component> out = new ArrayList<>();
+        // the styled name is the stack's own; the plain one is kept when the game's name was swapped for the item list's
+        out.add(Component.literal(item.styled != null && Text.strip(item.styled).contains(item.name) ? item.styled : item.name));
+        if (item.lore != null) for (String l : item.lore) out.add(Component.literal(l));
+        out.add(Component.empty());
+        long count = c.sort().count();
+        if (sort == SearchSorting.Mode.AMOUNT) {
+            out.add(line("Amount: " + Text.count(count), ChatFormatting.GRAY));
+            out.add(Component.empty());
+        } else if (sort == SearchSorting.Mode.PRICE) {
+            if (c.sort().price() > 0) {
+                if (count > 1) out.add(line("Avg. Price Per: " + Text.coins(c.sort().price() / count), ChatFormatting.GRAY));
+                out.add(line("Total Price: " + Text.coins(c.sort().price()), ChatFormatting.GRAY));
+            } else {
+                out.add(line("No price known", ChatFormatting.GRAY));
+            }
+            out.add(Component.empty());
+        }
+
+        long now = System.currentTimeMillis();
         long silent = now - ItemSearchClient.INDEX.lastSackMessage();
-        for (Row r : rows) {
-            if (r.hit() == null || r.hit().place().kind != ItemIndex.Kind.SACK) continue;
-            partial |= r.hit().place().partial || r.hit().place().unsure;
-            old |= silent > OLD_MS && now - r.hit().place().seen > OLD_MS;
+        boolean partial = false, old = false;
+        int shown = 0;
+        for (ItemIndex.Hit hit : c.hits()) {
+            ItemIndex.Place p = hit.place();
+            if (p.kind == ItemIndex.Kind.SACK) {
+                partial |= p.partial || p.unsure;
+                old |= silent > OLD_MS && now - p.seen > OLD_MS;
+            }
+            if (shown++ >= MAX_PLACES) continue;
+            String note = p.partial ? " (partial)" : p.unsure ? " (may be off)" : "";
+            out.add(line(p.label + note + ": " + Text.count(hit.count()), ChatFormatting.GRAY).copy()
+                    .append(line("  " + (p.live() ? "now" : ago(now - p.seen)), ChatFormatting.DARK_GRAY)));
         }
-        if (old) return "Old sack counts? Turn on Sack Notifications in SkyBlock settings.";
-        if (partial) return "Partial: open the sack once for the full count.";
-        return "Click a place to light it up. Counts are from when last seen.";
-    }
-
-    private void show(ItemIndex.Item item, ItemIndex.Hit hit) {
-        onClose();
-        ItemSearchClient.show(item, hit);
+        if (shown > MAX_PLACES) out.add(line("and " + (shown - MAX_PLACES) + " more places", ChatFormatting.DARK_GRAY));
+        if (old) out.add(line("Old sack counts? Turn on Sack Notifications.", ChatFormatting.RED));
+        else if (partial) out.add(line("Partial: open the sack once for the full count.", ChatFormatting.RED));
+        out.add(line("Click to highlight!", ChatFormatting.YELLOW));
+        out.add(line("Shift-click to add to shopping list", ChatFormatting.YELLOW));
+        out.add(line("Right-click for one place or to forget", ChatFormatting.DARK_GRAY));
+        return out;
     }
 
     static String ago(long ms) {
@@ -163,45 +358,167 @@ public class ItemSearchScreen extends Screen {
         return s / 86_400 + "d ago";
     }
 
-    @Override
-    public void added() {
-        super.added();
-        minecraft.textInputManager().startTextInput(this);
+    // ------------------------------------------------------------ actions
+
+    private void highlight(ItemIndex.Item item, List<ItemIndex.Hit> hits) {
+        onClose();
+        ItemSearchClient.show(item, hits);
     }
 
-    @Override
-    public void removed() {
-        minecraft.textInputManager().stopTextInput(this);
-        ItemSearchClient.INDEX.flush(System.currentTimeMillis(), true);
-        super.removed();
+    private void addToList(ItemIndex.Item item) {
+        Minecraft.getInstance().setScreenAndShow(new ShoppingAddScreen(this, item));
     }
+
+    private void openMenu(Cell c, int mx, int my) {
+        ItemIndex.Item item = c.item();
+        List<Option> out = new ArrayList<>();
+        out.add(new Option(item.name, 0xFFFFFFFF, null));
+        out.add(new Option("Add to shopping list", 0xFFFFFF55, () -> addToList(item)));
+        List<ItemIndex.Hit> hits = c.hits().subList(0, Math.min(MAX_PLACES, c.hits().size()));
+        for (ItemIndex.Hit hit : hits) {
+            String name = hit.place().label.toLowerCase(Locale.ROOT).startsWith("chest at") ? "chest" : hit.place().label;
+            out.add(new Option("Highlight " + name + " (" + Text.count(hit.count()) + ")", 0xFFDDDDDD,
+                    () -> highlight(item, List.of(hit))));
+        }
+        for (ItemIndex.Hit hit : hits) {
+            if (hit.place().live()) continue; // read fresh every second, so forgetting does nothing
+            out.add(new Option("Forget " + hit.place().label, 0xFFFF7777,
+                    () -> ItemSearchClient.INDEX.forget(hit.placeId())));
+        }
+        menu = out;
+        menuW = out.stream().mapToInt(o -> font.width(o.label())).max().orElse(0) + 10;
+        menuX = Math.max(2, Math.min(mx, width - menuW - 2));
+        menuY = Math.max(2, Math.min(my, height - out.size() * MENU_ROW - 6));
+    }
+
+    private void drawMenu(GuiGraphicsExtractor g, int mx, int my) {
+        g.nextStratum();
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, DARK, menuX, menuY, menuW, menu.size() * MENU_ROW + 6);
+        for (int i = 0; i < menu.size(); i++) {
+            Option o = menu.get(i);
+            int y = menuY + 3 + i * MENU_ROW;
+            if (o.run() != null && in(mx, my, menuX + 2, y, menuW - 4, MENU_ROW)) {
+                g.fill(menuX + 2, y, menuX + menuW - 2, y + MENU_ROW, 0x50FFFFFF);
+            }
+            g.text(font, o.label(), menuX + 5, y + 2, o.color());
+        }
+    }
+
+    // ------------------------------------------------------------ input
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ui.click(event.x(), event.y())) return true;
+        double mx = event.x(), my = event.y();
+        boolean left = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
+        boolean right = event.button() == InputConstants.MOUSE_BUTTON_RIGHT;
+        if (menu != null) {
+            List<Option> open = menu;
+            menu = null;
+            int i = (int) Math.floor((my - menuY - 3) / MENU_ROW);
+            if (left && mx >= menuX && mx < menuX + menuW && i >= 0 && i < open.size() && open.get(i).run() != null) {
+                click();
+                open.get(i).run().run();
+            }
+            return true;
+        }
+        if (sortOpen) {
+            sortOpen = false;
+            for (SearchSorting.Mode m : SearchSorting.Mode.values()) {
+                if (left && in(mx, my, wx + 3, wy + 23 + m.ordinal() * 20, 80, 20)) {
+                    click();
+                    sort = m;
+                    rebuild();
+                }
+            }
+            return true;
+        }
+        if (right && search.isMouseOver(mx, my)) {
+            search.setValue("");
+            setFocused(search);
+            return true;
+        }
+        if (left && in(mx, my, wx + 3, wy + 3, 80, 20)) {
+            click();
+            sortOpen = true;
+            return true;
+        }
+        if (left && in(mx, my, wx + 83, wy + 3, 20, 20)) {
+            click();
+            ascending = !ascending;
+            rebuild();
+            return true;
+        }
+        if (left && search.getX() - 22 >= wx + 104 && in(mx, my, search.getX() - 22, wy + 3, 20, 20)) {
+            click();
+            priceSource().cycle();
+            ConfigManager.save();
+            builtFor = -1;
+            return true;
+        }
+        for (Category c : Category.values()) {
+            if (left && in(mx, my, wx - TAB, viewY + c.ordinal() * TAB, TAB, TAB)) {
+                click();
+                category = c;
+                rebuild();
+                return true;
+            }
+        }
+        if (left && in(mx, my, wx + w - 8, viewY, 6, viewH)) {
+            dragging = true;
+            dragTo(my);
+            return true;
+        }
+        if ((left || right) && in(mx, my, gridX, viewY, cols * CELL, viewH) && my >= gridY - scroll) {
+            int i = (int) ((my - gridY + scroll) / CELL) * cols + (int) ((mx - gridX) / CELL);
+            if (i < cells.size()) {
+                click();
+                Cell c = cells.get(i);
+                if (right) openMenu(c, (int) mx, (int) my);
+                else if (event.hasShiftDown()) addToList(c.item());
+                else highlight(c.item(), c.hits());
+                return true;
+            }
+        }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private static void click() {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.mouseDragged(event, dx, dy);
+        dragTo(event.y());
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        scroll = Math.max(0, Math.min(total - listH, scroll - (int) (scrollY * ITEM_H)));
+        menu = null;
+        scroll = (int) Math.max(0, Math.min(maxScroll(), scroll - scrollY * CELL));
         return true;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_BACKSPACE) {
-            if (!query.isEmpty()) changed(query.substring(0, query.length() - 1));
+        if (event.key() == InputConstants.KEY_ESCAPE && (menu != null || sortOpen)) {
+            menu = null;
+            sortOpen = false;
             return true;
         }
         return super.keyPressed(event);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
-        int cp = event.codepoint();
-        if (cp < 32 || cp == 127) return super.charTyped(event);
-        if (query.length() < 40) changed(query + new String(Character.toChars(cp)));
-        return true;
+    public void removed() {
+        ItemSearchClient.INDEX.flush(System.currentTimeMillis(), true);
+        super.removed();
     }
 }
