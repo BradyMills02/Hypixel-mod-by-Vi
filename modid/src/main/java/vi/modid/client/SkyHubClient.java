@@ -98,6 +98,7 @@ public class SkyHubClient implements ClientModInitializer {
         Features.QUIVER_WARNING.install();
         registerDungeons();
         vi.modid.whatsnew.WhatsNew.register(configDir);
+        ProfitSummaryClient.register(configDir);
         vi.modid.core.SettingsTidy.apply(); // after every feature has added its settings
 
         KeyMapping.Category category =
@@ -129,6 +130,11 @@ public class SkyHubClient implements ClientModInitializer {
                                     for (String line : HELP) Chat.say(line);
                                     return 1;
                                 }))
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("profit")
+                                        .executes(ctx -> {
+                                            Minecraft.getInstance().schedule(vi.modid.client.gui.ProfitSummaryScreen::open);
+                                            return 1;
+                                        }))
                                 .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
                                         .executes(ctx -> {
                                             Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
@@ -141,6 +147,7 @@ public class SkyHubClient implements ClientModInitializer {
     private static final String[] HELP = {
             "/lodestone - open the menu",
             "/lodestone whatsnew - what changed in each version",
+            "/lodestone profit - profit from all trackers",
                         "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
             "/lodestone scan <name> - save the blocks around you as a place",

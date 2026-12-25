@@ -53,7 +53,7 @@ public final class ProfitSummaryClient {
         if (history == null) history = new ProfitDays();
         history.fixNulls();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (++ticks % RECORD_EVERY_TICKS == 0) record();
+            if (mc.level != null && ++ticks % RECORD_EVERY_TICKS == 0) record();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> record());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> record());
