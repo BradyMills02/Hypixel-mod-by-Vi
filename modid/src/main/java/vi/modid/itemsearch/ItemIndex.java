@@ -35,6 +35,9 @@ public final class ItemIndex {
     public static final class Item {
         public String key, name, icon, skin; // icon: vanilla item id, skin: head texture or null
         public long count;
+        /** The coloured name and lore lines with colour codes, for the search tooltip. Null if not seen. */
+        public String styled;
+        public List<String> lore;
 
         public Item(String key, String name, String icon, String skin, long count) {
             this.key = key;
@@ -397,10 +400,17 @@ public final class ItemIndex {
         for (Item i : stacks) {
             if (i.count <= 0) continue;
             Item have = m.get(i.key);
-            if (have == null) m.put(i.key, new Item(i.key, i.name, i.icon, i.skin, i.count));
+            if (have == null) m.put(i.key, copy(i.key, i, i.count));
             else have.count += i.count;
         }
         return new ArrayList<>(m.values());
+    }
+
+    private static Item copy(String key, Item from, long count) {
+        Item i = new Item(key, from.name, from.icon, from.skin, count);
+        i.styled = from.styled;
+        i.lore = from.lore;
+        return i;
     }
 
     /** An item's key, with name keys turned into SkyBlock ids where the item list knows the name. */
@@ -422,7 +432,8 @@ public final class ItemIndex {
                 for (String w : words) ok &= name.contains(w);
                 if (!ok) continue;
                 String key = resolve(i, idByName);
-                first.putIfAbsent(key, i);
+                Item have = first.get(key);
+                if (have == null || have.lore == null && i.lore != null) first.put(key, i);
                 hits.computeIfAbsent(key, k -> new ArrayList<>()).add(new Hit(id, p, i.count));
             }
         });
@@ -432,7 +443,7 @@ public final class ItemIndex {
             h.sort(Comparator.comparingLong(Hit::count).reversed());
             long total = 0;
             for (Hit hit : h) total += hit.count();
-            out.add(new Found(new Item(key, i.name, i.icon, i.skin, total), total, h));
+            out.add(new Found(copy(key, i, total), total, h));
         });
         out.sort(Comparator.comparing((Found f) -> f.item().name, String.CASE_INSENSITIVE_ORDER));
         return out;
