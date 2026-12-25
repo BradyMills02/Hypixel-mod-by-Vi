@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The dust arrow that appears over a burrow you dug, pointing at the next one of the chain.
@@ -81,9 +82,9 @@ public final class BurrowArrow {
     private double sy() { return origin.y() + 2; }
     private double sz() { return origin.z() + 0.5; }
 
-    /** The blocks this arrow can point at, most likely first. Empty if none fits. */
-    public List<Spot> targets(Reach reach, Spot.GroundCheck ground) {
-        record Hit(Spot spot, long off, boolean sure, double distance) {}
+    /** The blocks this arrow can point at, most likely first. Blocks that had a burrow before win. Empty if none fits. */
+    public List<Spot> targets(Reach reach, Spot.GroundCheck ground, Predicate<Spot> known) {
+        record Hit(Spot spot, boolean known, long off, boolean sure, double distance) {}
         List<Hit> hits = new ArrayList<>();
         if (direction == null) return List.of();
         int main = 0;
@@ -102,9 +103,9 @@ public final class BurrowArrow {
             Spot s = new Spot(origin.x() + (int) rx, origin.y() + (int) ry, origin.z() + (int) rz);
             if (!inHub(s)) continue;
             Spot.Ground g = ground.at(s);
-            if (g != Spot.Ground.BAD) hits.add(new Hit(s, Math.round(off * 1e6), g == Spot.Ground.GOOD, distance));
+            if (g != Spot.Ground.BAD) hits.add(new Hit(s, known.test(s), Math.round(off * 1e6), g == Spot.Ground.GOOD, distance));
         }
-        hits.sort(Comparator.comparingLong(Hit::off).thenComparing(h -> !h.sure()).thenComparingDouble(Hit::distance));
+        hits.sort(Comparator.comparing((Hit h) -> !h.known()).thenComparingLong(Hit::off).thenComparing(h -> !h.sure()).thenComparingDouble(Hit::distance));
         return hits.stream().map(Hit::spot).toList();
     }
 

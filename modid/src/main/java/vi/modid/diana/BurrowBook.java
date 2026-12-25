@@ -26,9 +26,12 @@ public final class BurrowBook {
         public List<Spot> others = List.of();
         Spot origin;                // the burrow whose arrow points here
         long since;
+        long born;                  // since when you could see where to go
         int nearTicks;              // ticks in a row next to it, spade in hand, without seeing its particles
 
-        Target(Spot spot, Source source, long now) { this.spot = spot; this.source = source; this.since = now; }
+        Target(Spot spot, Source source, long now) { this.spot = spot; this.source = source; this.since = now; this.born = now; }
+
+        public long born() { return born; }
 
         public boolean seen() { return source == Source.SEEN; }
         public boolean last() { return total > 0 && step == total; }
@@ -75,7 +78,7 @@ public final class BurrowBook {
             Target guess = t != null ? t : guessFor(s);
             if (guess != null) targets.remove(guess.spot);
             t = new Target(s, Source.SEEN, now);
-            if (guess != null) { t.step = guess.step; t.total = guess.total; t.origin = guess.origin; }
+            if (guess != null) { if (guess.spot.distance(s) <= SAME) t.born = guess.born; t.step = guess.step; t.total = guess.total; t.origin = guess.origin; }
             targets.put(s, t);
         }
         t.nearTicks = 0;
@@ -187,7 +190,7 @@ public final class BurrowBook {
             dropped.add(t);
             if (t.source != Source.ARROW || rest.isEmpty()) continue;
             Target n = new Target(rest.remove(0), Source.ARROW, t.since);
-            n.others = rest; n.step = t.step; n.total = t.total; n.origin = t.origin;
+            n.others = rest; n.step = t.step; n.total = t.total; n.origin = t.origin; n.born = now;
             moved.add(n);
         }
         for (Target n : moved) targets.putIfAbsent(n.spot, n);

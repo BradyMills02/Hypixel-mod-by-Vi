@@ -55,6 +55,7 @@ public class SkyHubClient implements ClientModInitializer {
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
         DianaClient.register(Features.DIANA);
+        BurrowSpeedClient.register(Features.BURROW_SPEED, configDir);
         BurrowFinderClient.register(Features.BURROW_FINDER);
         CocoonMarkerClient.register(Features.COCOON_MARKER);
         DianaHighlightClient.register(Features.DIANA_HIGHLIGHT);

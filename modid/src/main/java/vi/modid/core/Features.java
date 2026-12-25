@@ -79,6 +79,7 @@ public final class Features {
     public static vi.modid.diana.CocoonMarkerFeature COCOON_MARKER;
     public static vi.modid.diana.DianaHighlightFeature DIANA_HIGHLIGHT;
     public static vi.modid.diana.BurrowFinderFeature BURROW_FINDER;
+    public static vi.modid.diana.BurrowSpeedFeature BURROW_SPEED;
     public static ShardPlannerFeature SHARD_PLANNER;
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
@@ -232,6 +233,7 @@ public final class Features {
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
         BURROW_FINDER = FeatureRegistry.register(new vi.modid.diana.BurrowFinderFeature());
+        BURROW_SPEED = FeatureRegistry.register(new vi.modid.diana.BurrowSpeedFeature(vi.modid.client.BurrowSpeedClient::resetBest));
         COCOON_MARKER = FeatureRegistry.register(new vi.modid.diana.CocoonMarkerFeature());
         DIANA_HIGHLIGHT = FeatureRegistry.register(new vi.modid.diana.DianaHighlightFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());

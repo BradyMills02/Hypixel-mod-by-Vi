@@ -33,6 +33,7 @@ import vi.modid.diana.DianaChat;
 import vi.modid.diana.HubWarp;
 import vi.modid.diana.SpadeTrail;
 import vi.modid.diana.Spot;
+import vi.modid.diana.TravelBook;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.render.WorldRender;
@@ -55,8 +56,8 @@ public final class BurrowFinderClient {
     private static final Set<String> SPADES = Set.of("ANCESTRAL_SPADE", "ARCHAIC_SPADE", "DEIFIC_SPADE");
     // "You dug out a Griffin Burrow! (3/10)", "You finished the Griffin burrow chain! (10/10)"
     private static final Pattern DUG = Pattern.compile("^You (?:dug out a Griffin Burrow|finished the Griffin burrow chain)!(?: \\((\\d+)/(\\d+)\\))?.*");
-    private static final long CLICK_MS = 5_000, ECHO_MS = 3_000, DRIP_GAP_MS = 300, ARROW_WAIT_MS = 2_500, WARP_MS = 1_000;
-    private static final double DRAW_RANGE = 32, LONELY = 90, WARP_AWAY = 60;
+    private static final long CLICK_MS = 5_000, ECHO_MS = 3_000, DRIP_GAP_MS = 300, ARROW_WAIT_MS = 2_500, WARP_MS = 1_000, LAND_MS = 6_000;
+    private static final double DRAW_RANGE = 32, LONELY = 90, JUMP = 8, AT_BURROW = 5;
     private static final int OTHER_SPOT = 0xFF8C8C8C;
 
     private record Click(Spot spot, long at) {}
@@ -78,8 +79,12 @@ public final class BurrowFinderClient {
     private static boolean trailDone;
     private static Spot estimate;      // where the current trail seems to go, until it is exact
 
-    private static HubWarp warp, warpedTo;
+    private static TravelBook.Pick warp;
+    private static HubWarp warpedTo;
     private static long warpedAt;
+    private static long warpAsked;     // when a warp you're waiting for began, 0 = none
+    private static boolean warpByKey;  // our key, so the time it took is known exactly
+    private static Vec3 lastPos;
     private static KeyMapping warpKey;
 
     private BurrowFinderClient() {}
@@ -140,9 +145,11 @@ public final class BurrowFinderClient {
         long now = System.currentTimeMillis();
         if (!active() || warp == null || mc.player == null || now - warpedAt < WARP_MS) return;
         warpedAt = now;
-        warpedTo = warp;
-        log("warp key: /warp {}", warp.command);
-        mc.player.connection.sendCommand("warp " + warp.command);
+        warpedTo = warp.warp();
+        warpAsked = now;
+        warpByKey = true;
+        log("warp key: /warp {}, should save {} s", warpedTo.command, warp.savedSeconds());
+        mc.player.connection.sendCommand("warp " + warpedTo.command);
     }
 
     // ---- what the game says ----------------------------------------------------------------------
@@ -151,6 +158,7 @@ public final class BurrowFinderClient {
         if (feature == null || !feature.isEnabled()) return;
         long now = System.currentTimeMillis();
         if (line.startsWith("Poof! You have cleared your griffin burrows!")) { clear(); return; }
+        if (line.startsWith("Warping...") && (warpAsked == 0 || now - warpAsked > LAND_MS)) { warpAsked = now; warpByKey = false; }
         if (warpedTo != null && now - warpedAt < 3_000 && line.toLowerCase(Locale.ROOT).contains("unlocked this fast travel")) {
             feature.disallow(warpedTo);
             ConfigManager.save();
@@ -164,6 +172,7 @@ public final class BurrowFinderClient {
             int step = m.group(1) == null ? 0 : Integer.parseInt(m.group(1)), total = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
             boolean finished = line.startsWith("You finished") || (total > 0 && step == total);
             log("dug {} step {}/{}", spot, step, total);
+            BurrowSpeedClient.TRAVEL.left(now);
             if (spot != null) {
                 if (finished || total == 0) book.remove(spot, now); else book.dug(spot, step, total, now);
             }
@@ -205,6 +214,7 @@ public final class BurrowFinderClient {
                     : type == ParticleTypes.DRIPPING_LAVA && is(p, 2, 0.01f, 0.35f, 0.1f) ? Type.TREASURE : null;
             if (!every && kind == null) return;
             Spot s = Spot.under(p.x(), p.y(), p.z());
+            if (kind != null && ground(s) == Spot.Ground.GOOD) BurrowSpeedClient.SPOTS.add(s);
             if (book.seen(s, kind, now)) log("burrow at {} ({}), particle y {}", s, kind, p.y());
         }
     }
@@ -224,8 +234,9 @@ public final class BurrowFinderClient {
     }
 
     private static boolean solve(BurrowArrow a, BurrowArrow.Reach reach, long now) {
-        List<Spot> spots = a.targets(reach, BurrowFinderClient::ground);
-        log("arrow over {} ({}) points at {}", a.origin(), reach, spots);
+        List<Spot> spots = a.targets(reach, BurrowFinderClient::ground, s -> feature.learnSpots.get() && BurrowSpeedClient.SPOTS.has(s));
+        log("arrow over {} ({}) points at {}, first one found before: {}", a.origin(), reach, spots,
+                !spots.isEmpty() && BurrowSpeedClient.SPOTS.has(spots.get(0)));
         if (spots.isEmpty()) return false;
         book.arrow(a.origin(), spots, now);
         arrowWanted = 0;
@@ -289,19 +300,46 @@ public final class BurrowFinderClient {
         }
 
         Vec3 me = mc.player.position();
+        travel(me, now);
         for (Target t : book.tick(me.x, me.y, me.z, isSpade(mc.player.getMainHandItem()), BurrowFinderClient::ground, now))
             log("dropped {} from {}, type {}, {} blocks away, block fits: {}", t.spot, t.source, t.type,
                     Math.round(t.spot.distance(me.x, me.y, me.z)), ground(t.spot));
         Target next = book.next();
-        if (next != null) warp = HubWarp.best(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get(), WARP_AWAY);
+        if (next != null) warp = BurrowSpeedClient.TRAVEL.pick(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get());
     }
+
+    /** Times your warps and your trips to burrows. */
+    private static void travel(Vec3 me, long now) {
+        TravelBook travel = BurrowSpeedClient.TRAVEL;
+        if (warpAsked != 0) {
+            HubWarp at = lastPos != null && lastPos.distanceTo(me) > JUMP ? HubWarp.at(me.x, me.y, me.z) : null;
+            if (at != null) {
+                log("landed at {} after {} ms", at, now - warpAsked);
+                travel.landed(at, warpByKey ? now - warpAsked : 0, now);
+                warpAsked = 0;
+            } else if (now - warpAsked > LAND_MS) warpAsked = 0;
+        }
+        lastPos = me;
+        travel.at(me.x, me.y, me.z, now);
+        for (Target t : book.targets()) travel.near(t.spot, t.born(), me.x, me.y, me.z, now);
+    }
+
+    /** True while you stand at a burrow that is still to dig. */
+    static boolean atBurrow() {
+        Player p = Minecraft.getInstance().player;
+        return p != null && book.anyWithin(p.getX(), p.getY(), p.getZ(), AT_BURROW);
+    }
+
+    /** True while the finder is on but doesn't know any burrow. */
+    static boolean lost() { return feature != null && feature.isEnabled() && book.targets().isEmpty(); }
 
     // ---- drawing ------------------------------------------------------------------------------------
 
     private static HudWidget.Content warpHint(boolean preview) {
-        HubWarp w = preview ? HubWarp.CASTLE : warp;
+        TravelBook.Pick w = preview ? new TravelBook.Pick(HubWarp.CASTLE, 3.2) : warp;
         if (w == null) return null;
-        String text = "Warp: " + w.label + (warpKey == null || warpKey.isUnbound() ? "" : " [" + warpKey.getTranslatedKeyMessage().getString() + "]");
+        String text = "Warp: " + w.warp().label + (warpKey == null || warpKey.isUnbound() ? "" : " [" + warpKey.getTranslatedKeyMessage().getString() + "]")
+                + String.format(Locale.ROOT, " saves %.1fs", w.savedSeconds());
         Font font = Minecraft.getInstance().font;
         int width = font.width(text) + 6;
         return new HudWidget.Content() {
