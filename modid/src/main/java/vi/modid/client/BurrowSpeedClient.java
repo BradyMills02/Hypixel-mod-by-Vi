@@ -63,7 +63,7 @@ public final class BurrowSpeedClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> save());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> save());
         HudManager.register(new HudWidget("Burrow Speed", f.x, f.y, f.scale,
-                () -> f.isEnabled() && SkyBlockLocation.inHub() && lastEvent != 0 && System.currentTimeMillis() - lastEvent < SHOW_MS,
+                () -> f.isEnabled() && GriffinClient.shows() && SkyBlockLocation.inHub() && lastEvent != 0 && System.currentTimeMillis() - lastEvent < SHOW_MS,
                 BurrowSpeedClient::panel).interactive().where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 

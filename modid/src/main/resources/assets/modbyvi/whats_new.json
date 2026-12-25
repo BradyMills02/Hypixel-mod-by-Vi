@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.29.0",
+    "title": "Diana hides without a Griffin",
+    "lines": [
+      "Diana panels, burrow markers, hints and mob glow now hide while you don't have a Griffin out.",
+      "They stay for a minute after you swap pets, and while you fight a mob you dug up. Everything keeps counting.",
+      "Change it under Events, Diana, 'Only With A Griffin'."
+    ]
+  },
+  {
     "version": "0.28.2",
     "title": "Old burrows clear themselves",
     "lines": [

@@ -192,7 +192,7 @@ public final class BurrowFinderClient {
         else if (e.kind() == DianaChat.Kind.COINS || e.dugOut()) book.halfDug(spot, Type.TREASURE, now);
     }
 
-    private static void tellUseSpade() { Alerts.show("Use Spade!", 0xFFFFFF55, true); }
+    private static void tellUseSpade() { if (GriffinClient.shows()) Alerts.show("Use Spade!", 0xFFFFFF55, true); }
 
     /** Every particle packet from the server, on the game's thread. */
     public static void onParticle(ClientboundLevelParticlesPacket p) {
@@ -312,7 +312,7 @@ public final class BurrowFinderClient {
             log("dropped {} from {}, type {}, {} blocks away, block fits: {}", t.spot, t.source, t.type,
                     Math.round(t.spot.distance(me.x, me.y, me.z)), ground(t.spot));
         Target next = book.next();
-        if (next != null) warp = BurrowSpeedClient.TRAVEL.pick(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get());
+        if (next != null && GriffinClient.shows()) warp = BurrowSpeedClient.TRAVEL.pick(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get());
     }
 
     /** Clears the burrows once you've been out of the Hub for the time you set. Being logged off counts too. */
@@ -370,7 +370,7 @@ public final class BurrowFinderClient {
 
     private static void render(WorldRender.Frame f) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level != level || !active() || book.targets().isEmpty()) return;
+        if (mc.player == null || mc.level != level || !active() || !GriffinClient.shows() || book.targets().isEmpty()) return;
         Vec3 cam = f.cameraPos();
         float width = feature.lineWidth.get().floatValue();
         Target next = book.next();

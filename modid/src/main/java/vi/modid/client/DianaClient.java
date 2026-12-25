@@ -54,19 +54,19 @@ public final class DianaClient {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Diana Loot", f.lootX, f.lootY, f.lootScale,
-                () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)).interactive()
+                () -> f.isEnabled() && GriffinClient.shows() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Mobs", f.mobsX, f.mobsY, f.mobsScale,
-                () -> f.isEnabled() && f.showMobs.get(), preview -> DianaHud.mobs(f, preview)).interactive()
+                () -> f.isEnabled() && GriffinClient.shows() && f.showMobs.get(), preview -> DianaHud.mobs(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Treasures", f.treasuresX, f.treasuresY, f.treasuresScale,
-                () -> f.isEnabled() && f.showTreasures.get(), preview -> DianaHud.treasures(f, preview)).interactive()
+                () -> f.isEnabled() && GriffinClient.shows() && f.showTreasures.get(), preview -> DianaHud.treasures(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Stats", f.statsX, f.statsY, f.statsScale,
-                () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
+                () -> f.isEnabled() && GriffinClient.shows() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Crown of Avarice", f.crownX, f.crownY, f.crownScale,
-                () -> f.isEnabled() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview)).interactive()
+                () -> f.isEnabled() && GriffinClient.shows() && f.showCrown.get(), preview -> DianaHud.crown(f, crownIcon(), preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 

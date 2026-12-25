@@ -162,7 +162,10 @@ public final class PetWheelClient {
             changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack),
                     PetText.skill(lore), name.favourite());
             changed |= PetWheelStore.seenOnPage(keyOf(stack, name), page);
-            if (PetText.isEquipped(lore)) PetWheelStore.setEquipped(name.name());
+            if (PetText.isEquipped(lore)) {
+                PetWheelStore.setEquipped(name.name());
+                GriffinClient.seenInMenu(name.name());
+            }
         }
         if (changed) PetWheelStore.save();
     }
