@@ -19,9 +19,11 @@ public final class TrackerUi {
     }
 
     /** Diana also has Event, the current mayor term (saved as "Mayor Term" by older versions). */
-    public static Setting.Choice eventView(String id) {
+    public static Setting.Choice eventView(String id) { return eventView(id, Views.SESSION); }
+
+    public static Setting.Choice eventView(String id, String def) {
         Setting.Choice c = new Setting.Choice(id, "Panel Shows",
-                List.of(Views.SESSION, Views.DAILY, Views.TOTAL, Views.EVENT), Views.SESSION).alias("Mayor Term", Views.EVENT);
+                List.of(Views.SESSION, Views.DAILY, Views.TOTAL, Views.EVENT), def).alias("Mayor Term", Views.EVENT);
         c.hide();
         return c;
     }

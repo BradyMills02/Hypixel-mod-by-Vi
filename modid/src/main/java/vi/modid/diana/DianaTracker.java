@@ -74,14 +74,17 @@ public final class DianaTracker {
             case COINS -> {
                 activity(now);
                 lastCoinLine = now;
+                each(now, s -> s.coinFinds.merge(Long.toString(e.amount()), 1L, Long::sum));
                 // While a Crown of Avarice is eating coins they never reach the purse; the crown
                 // reading picks them up instead, so don't count them twice.
                 if (!crownConsuming()) each(now, s -> s.burrowCoins += e.amount());
             }
             case MOB -> { activity(now); each(now, s -> s.mobs.merge(e.item(), 1L, Long::sum)); }
             case DROP -> {
-                if (!dianaRecently(now)) return;
+                // a dug out drop can only be Diana, so the first one after you arrive counts too
+                if (!e.dugOut() && !dianaRecently(now)) return;
                 activity(now);
+                if (e.dugOut()) each(now, s -> s.treasures.merge(e.item(), 1L, Long::sum));
                 each(now, s -> s.addItem(e.item(), e.amount()));
                 Deque<Long> q = recentDrops.computeIfAbsent(DianaChat.norm(e.item()), k -> new ArrayDeque<>());
                 for (long i = 0; i < Math.min(e.amount(), 1000); i++) q.add(now);
@@ -148,6 +151,7 @@ public final class DianaTracker {
         if (ms <= 0) return;
         for (DianaStats s : new DianaStats[]{periods.session, periods.daily, term(now)}) {
             s.activeMs += ms;
+            s.treasureMs += ms;
             if (currentCrown != null) s.crownMs.merge(currentCrown, ms, Long::sum);
         }
         dirty = true;

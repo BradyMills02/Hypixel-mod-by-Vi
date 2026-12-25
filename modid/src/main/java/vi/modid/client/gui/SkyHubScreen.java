@@ -2,6 +2,7 @@ package vi.modid.client.gui;
 
 import vi.modid.core.Category;
 import vi.modid.core.ConfigManager;
+import vi.modid.core.DevCard;
 import vi.modid.core.Feature;
 import vi.modid.core.FeatureRegistry;
 import vi.modid.core.Setting;
@@ -40,6 +41,8 @@ public class SkyHubScreen extends Screen {
 
     private boolean searchFocused;
     private Setting.Keybind listening; // a key button waiting for the next press
+    private Setting.Number editing; // a number box being typed in
+    private String editText = "";
     private boolean swallowChar; // the letter typed by the key just bound must not start a search
 
     private int scroll, contentHeight, areaTop, areaBottom;
@@ -62,6 +65,7 @@ public class SkyHubScreen extends Screen {
     @Override
     public void removed() {
         minecraft.textInputManager().stopTextInput(this);
+        finishEditing();
         ConfigManager.save();
     }
 
@@ -181,13 +185,16 @@ public class SkyHubScreen extends Screen {
     }
 
     private int drawFeature(GuiGraphicsExtractor g, Feature f, int x0, int x1, int y, int mx, int my) {
-        boolean hasSettings = !f.settings().isEmpty();
-        boolean settingHit = searching() && f.settings().stream().anyMatch(st -> FeatureRegistry.settingMatches(st, query));
-        boolean open = hasSettings && (f.isSettingsOnly() || expanded.contains(f.id()) || settingHit);
-        boolean folds = hasSettings && !f.isSettingsOnly();
+        DevCard dev = f instanceof DevCard d ? d : null;
+        List<Setting<?>> settings = dev != null ? f.settings() : f.menuSettings();
+        boolean hasSettings = !settings.isEmpty();
+        boolean settingHit = searching() && settings.stream().anyMatch(st -> FeatureRegistry.settingMatches(st, query));
+        boolean open = hasSettings && (f.isSettingsOnly() && dev == null || expanded.contains(f.id()) || settingHit
+                || dev != null && searching()); // a Dev card in the results only holds matching rows
+        boolean folds = hasSettings && (!f.isSettingsOnly() || dev != null);
 
-        int tx = x1 - TOGGLE_W - 8;
-        int textRight = f.isSettingsOnly() ? x1 - 8 : folds ? tx - 16 : tx - 6;
+        int tx = dev != null ? x1 - 4 : x1 - TOGGLE_W - 8; // a Dev card has the arrow but no on/off switch
+        int textRight = f.isSettingsOnly() && !folds ? x1 - 8 : folds ? tx - 16 : tx - 6;
         int lineH = ui.lineH();
         // the description wraps, so none of it is cut off
         List<FormattedCharSequence> about = ui.wrap(f.description(), textRight - x0 - 8);
@@ -226,10 +233,17 @@ public class SkyHubScreen extends Screen {
         int h = cardH;
         if (open) {
             int sy = y + cardH + ROW_GAP;
-            for (Setting<?> s : f.settings()) {
+            if (dev != null) {
+                for (DevCard.Row r : dev.rows()) {
+                    drawSetting(g, r.setting(), r.label(), x0 + 8, x1, sy, mx, my);
+                    sy += ROW_H + ROW_GAP;
+                }
+                return sy - ROW_GAP - y;
+            }
+            for (Setting<?> s : settings) {
                 boolean hit = settingHit && FeatureRegistry.settingMatches(s, query);
                 if (s.hidden() || !s.visible() && !hit) continue; // inside a closed dropdown (search results still show)
-                drawSetting(g, s, x0 + 8, x1, sy, mx, my);
+                drawSetting(g, s, s.name(), x0 + 8, x1, sy, mx, my);
                 sy += ROW_H + ROW_GAP;
                 if (s instanceof Setting.Slider sl) {
                     HudWidget widget = HudManager.widgetForXSlider(sl);
@@ -253,7 +267,7 @@ public class SkyHubScreen extends Screen {
         ui.whole(g, "Position", x0 + 16, textY(y), bx - x0 - 22, Ui.LIGHT);
     }
 
-    private void drawSetting(GuiGraphicsExtractor g, Setting<?> s, int x0, int x1, int y, int mx, int my) {
+    private void drawSetting(GuiGraphicsExtractor g, Setting<?> s, String name, int x0, int x1, int y, int mx, int my) {
         if (s instanceof Setting.Group grp) {
             // dropdown header: whole row is clickable, arrow shows open/closed
             boolean over = mx >= x0 && mx < x1 && my >= y && my < y + ROW_H;
@@ -282,6 +296,16 @@ public class SkyHubScreen extends Screen {
             controlX = bx0 - 6 - ui.width(v);
             ui.text(g, v, controlX, textY(y), Ui.WHITE);
             sliderHits.add(new SliderHit(bx0 - 2, y, bx1 + 2, y + ROW_H, bx0, bx1, sl));
+        } else if (s instanceof Setting.Number n) {
+            controlX = x1 - 6 - 70;
+            boolean typing = editing == n;
+            int boxY = y + (ROW_H - Ui.CHIP_H) / 2;
+            TextBox.draw(g, font, controlX, boxY, x1 - 6, boxY + Ui.CHIP_H, typing ? editText : n.display(), "",
+                    typing, mx, my);
+            clickable(controlX, boxY, 70, Ui.CHIP_H, () -> {
+                editing = n;
+                editText = n.display();
+            });
         } else if (s instanceof Setting.Choice c) {
             controlX = button(g, mx, my, x0, x1, y, c.get(), false, c::cycle);
         } else if (s instanceof Setting.Keybind k) {
@@ -300,7 +324,7 @@ public class SkyHubScreen extends Screen {
                 a.run();
             });
         }
-        ui.whole(g, s.name(), nameX, textY(y), controlX - nameX - 6, Ui.LIGHT);
+        ui.whole(g, name, nameX, textY(y), controlX - nameX - 6, Ui.LIGHT);
     }
 
     /** A chip at the right end of a setting row; returns where it starts. */
@@ -350,6 +374,14 @@ public class SkyHubScreen extends Screen {
     private Setting.Action confirming; // clicked once, waiting for the second click
     private long confirmUntil;
 
+    /** Keeps what was typed in a number box. */
+    private void finishEditing() {
+        if (editing == null) return;
+        editing.parse(editText);
+        editing = null;
+        ConfigManager.save();
+    }
+
     private boolean inContent(double my) { return my >= areaTop && my < areaBottom; }
 
     @Override
@@ -360,6 +392,7 @@ public class SkyHubScreen extends Screen {
             listening = null;
             return true;
         }
+        finishEditing(); // clicking anywhere else keeps the number
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
             searchFocused = false;
@@ -401,6 +434,12 @@ public class SkyHubScreen extends Screen {
             listening = null;
             return true;
         }
+        if (editing != null) {
+            if (key == InputConstants.KEY_ESCAPE) editing = null; // leaves the old number
+            else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) finishEditing();
+            else if (key == InputConstants.KEY_BACKSPACE && !editText.isEmpty()) editText = editText.substring(0, editText.length() - 1);
+            return true;
+        }
         if (key == InputConstants.KEY_ESCAPE && (searchFocused || searching())) {
             query = "";
             searchFocused = false;
@@ -420,7 +459,11 @@ public class SkyHubScreen extends Screen {
         if (swallowChar) { swallowChar = false; return true; }
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
-        // the menu has no other text fields, so typing anywhere starts a search
+        if (editing != null) {
+            if ((cp >= '0' && cp <= '9' || cp == '.' || cp == ',') && editText.length() < 8) editText += (char) cp;
+            return true;
+        }
+        // typing anywhere else starts a search
         searchFocused = true;
         if (query.length() < 40) { query += new String(Character.toChars(cp)); scroll = 0; }
         return true;

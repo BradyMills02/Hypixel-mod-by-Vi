@@ -6,9 +6,19 @@ import vi.modid.chat.ChatCleanupFeature;
 import vi.modid.chocolate.ChocolateShopFeature;
 import vi.modid.combat.AbilityCooldownFeature;
 import vi.modid.chocolate.HoppityEggFeature;
+import vi.modid.crystalhollows.AreaWallsFeature;
+import vi.modid.crystalhollows.ChestLootFeature;
+import vi.modid.crystalhollows.CompassFeature;
 import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
+import vi.modid.crystalhollows.GoldenGoblinFeature;
+import vi.modid.crystalhollows.HollowsMapFeature;
+import vi.modid.crystalhollows.HollowsPlaces;
 import vi.modid.crystalhollows.JungleCheeseFeature;
+import vi.modid.crystalhollows.MetalDetectorFeature;
+import vi.modid.crystalhollows.NucleusProfitFeature;
+import vi.modid.crystalhollows.PowderChestFeature;
+import vi.modid.crystalhollows.WormAlertFeature;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.dungeons.*;
 import vi.modid.farming.PestAlertFeature;
@@ -55,6 +65,16 @@ public final class Features {
     public static CrystalHollowsState CH_STATE;
     public static JungleCheeseFeature JUNGLE_CHEESE;
     public static CrystalPathFeature CRYSTAL_PATH;
+    public static HollowsPlaces CH_PLACES;
+    public static HollowsMapFeature HOLLOWS_MAP;
+    public static CompassFeature WISHING_COMPASS;
+    public static MetalDetectorFeature METAL_DETECTOR;
+    public static PowderChestFeature POWDER_CHESTS;
+    public static ChestLootFeature CHEST_LOOT;
+    public static NucleusProfitFeature NUCLEUS_PROFIT;
+    public static WormAlertFeature WORM_ALERT;
+    public static GoldenGoblinFeature GOLDEN_GOBLIN;
+    public static AreaWallsFeature HOLLOWS_WALLS;
     public static DianaTrackerFeature DIANA;
     public static vi.modid.diana.CocoonMarkerFeature COCOON_MARKER;
     public static vi.modid.diana.DianaHighlightFeature DIANA_HIGHLIGHT;
@@ -101,6 +121,7 @@ public final class Features {
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
     public static ChestValueFeature CHEST_VALUE;
+    public static vi.modid.dungeons.SecretChimeFeature SECRET_CHIME;
     public static GlaciteTunnelsFeature GLACITE_TUNNELS;
     public static InfernoMinionsFeature INFERNO_MINIONS;
     public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
@@ -111,6 +132,8 @@ public final class Features {
     public static vi.modid.farming.CropFeverFeature CROP_FEVER;
     public static vi.modid.mining.GlaciteFeature GLACITE;
     public static vi.modid.items.SackLogFeature SACK_LOG;
+    public static vi.modid.itemsearch.ItemSearchFeature ITEM_SEARCH;
+    public static vi.modid.itemsearch.ShoppingListFeature SHOPPING_LIST;
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
@@ -146,7 +169,17 @@ public final class Features {
 
         CH_STATE = new CrystalHollowsState();
         JUNGLE_CHEESE = FeatureRegistry.register(new JungleCheeseFeature(CH_STATE));
-        CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE));
+        CH_PLACES = new HollowsPlaces(CH_STATE);
+        CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE, CH_PLACES));
+        HOLLOWS_MAP = FeatureRegistry.register(new HollowsMapFeature(CH_PLACES));
+        WISHING_COMPASS = FeatureRegistry.register(new CompassFeature(CH_STATE, CH_PLACES));
+        METAL_DETECTOR = FeatureRegistry.register(new MetalDetectorFeature(CH_STATE));
+        POWDER_CHESTS = FeatureRegistry.register(new PowderChestFeature(CH_STATE));
+        CHEST_LOOT = FeatureRegistry.register(new ChestLootFeature());
+        NUCLEUS_PROFIT = FeatureRegistry.register(new NucleusProfitFeature());
+        WORM_ALERT = FeatureRegistry.register(new WormAlertFeature(CH_STATE));
+        GOLDEN_GOBLIN = FeatureRegistry.register(new GoldenGoblinFeature(CH_STATE));
+        HOLLOWS_WALLS = FeatureRegistry.register(new AreaWallsFeature(CH_STATE));
         MINING_ROUTES = FeatureRegistry.register(new RoutesFeature(RoutesFeature.Kind.MINING));
 
         FORAGING = FeatureRegistry.register(new ForagingFeature());
@@ -183,6 +216,7 @@ public final class Features {
         LEAP_HELPER = FeatureRegistry.register(new LeapHelperFeature());
         TERMINALS = FeatureRegistry.register(new TerminalsFeature());
         CHEST_VALUE = FeatureRegistry.register(new ChestValueFeature());
+        SECRET_CHIME = FeatureRegistry.register(new vi.modid.dungeons.SecretChimeFeature());
         DUNGEON_DEBUG = FeatureRegistry.register(new DungeonDebugFeature());
 
         UBIK_CUBE = FeatureRegistry.register(new UbikCubeFeature(
@@ -207,6 +241,10 @@ public final class Features {
             mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
         }));
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
+        ITEM_SEARCH = FeatureRegistry.register(new vi.modid.itemsearch.ItemSearchFeature(
+                vi.modid.client.ItemSearchClient::forgetAll));
+        SHOPPING_LIST = FeatureRegistry.register(new vi.modid.itemsearch.ShoppingListFeature(
+                () -> vi.modid.client.ItemSearchClient.openPicker(net.minecraft.client.Minecraft.getInstance().gui.screen())));
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());

@@ -32,7 +32,7 @@ How it works
   the first enchanted tier (Enchanted Coal, etc.) for normal items, Flawless for gemstones
   (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
-  minus a Bazaar tax % (default 1.25, change it to match your perks).
+  minus your Bazaar tax (one setting for every tracker: Mod Settings > Bazaar Tax, default 1.25).
 - Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
 - Profit/hr only counts time while you're gaining items (see "Tracker panels" below).
 
@@ -51,14 +51,26 @@ If nothing shows up when you mine
 
 ## New on this branch
 
-- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Saved in `config/skyhub_pet_wheel.json`.
+- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Optional "Equip From The Wheel" (off by default) passes your click to the pet instead. Saved in `config/skyhub_pet_wheel.json`.
 
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
 - **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls, so it is off by default. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. It is off by default. A place is only marked after you have seen some of its blocks, never through walls. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Crystal Hollows Map** (Mining): places come from NPCs that talk to you, the sidebar, the Wishing Compass, coordinates players write in chat ("divan 690 100 280") and Skyblocker's own list if it is installed. For that, keep Skyblocker's Crystal Hollows waypoints and "Find in chat" on. The route uses the same list.
+- **Wishing Compass Solver**: use the compass, walk 8 or more blocks to the side in the same area, use it again. Needs the Crystals part of the tab list to know which ones you have.
+- **Metal Detector Helper**: walk past one Keeper, hold the detector and stand still for a second in one to three places. Chest list from SkyHanni's data (MIT, licence beside it).
+- **Powder Chest Highlight & Timer / Loot Tracker**, **Nucleus Run Profit**: loot is read from the reward list in chat only. Own prices in `config/skyhub_chest_loot_prices.json` and `config/skyhub_nucleus_prices.json`.
+- **Worm & Scatha Alert**, **Golden Goblin Highlight**, **Crystal Hollows Area Walls** (off by default).
+- Each of these has a "Log ... (debug)" switch. If one does nothing, turn it on, try again and send `logs/latest.log`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
+
+## Dev tab (debug settings)
+
+Every "Log ... (debug)" switch and test tool is on the **Dev** tab at the bottom of the sidebar, grouped by the tab its
+feature is on. Click a group to open it. Wherever these notes say to turn on a "Log ..." switch, look there.
+The lines go to `logs/latest.log`.
 
 ## What's new in this version
 
@@ -81,7 +93,7 @@ If nothing shows up when you mine
 - **Crystal Path Lines** (Mining tab): remembers where you picked up each crystal in the current lobby; once you
   have all five it draws the shortest route (or lines between every pair).
 
-Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
+Debug: turn on "Extra Debug Logs" in Dev > Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
 `[crystal chat]` lines if a trigger doesn't fire.
 
 ---
@@ -105,6 +117,16 @@ What it tracks, for the current **session** and the current **mayor term** (show
   items show `n/a` and don't count toward profit; rare ones are listed first so they can't be missed.
 - **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
   not count coins sitting in the helmet).
+
+Panels (each has its own Show switch, and Edit HUD moves them):
+- **Diana Loot**: drops, burrows, profit and profit per burrow. The percent next to a rare drop is how often its mob
+  dropped it (Chimeras per Minos Inquisitor you dug out).
+- **Diana Mobs**: mobs dug out, their share of all mobs and mobs per hour. "Mobs Order" sorts by rarity or by count.
+- **Diana Treasures**: what treasure burrows gave you, read from "RARE DROP! You dug out a ..." and "Wow! You dug out X
+  coins!". Coins are split by size ("One Line per Coin Size" off puts them on one line). They count here even when a
+  Crown of Avarice takes them. Counted since 0.19.0, so its per hour numbers only use the time since then.
+- **Diana Stats** and **Crown of Avarice**.
+- "Dark Box Behind Diana Panels" turns the box behind all of them on or off.
 
 Session totals reset with the Session > Reset button or when you restart the game. Mayor-term totals are saved in
 `config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Mayor Terms > Print to Chat"
@@ -231,7 +253,7 @@ trophy fish/frog tier, Tree Gift bonus drops. Optional totem sound. "Test With H
 
 **Not confirmed in-game yet**: the Trophy Frog chat wording (I match "TROPHY FROG! You caught ... TIER"), the
 exact Tree Gift hover text, and the inventory-click buttons. Debug toggles: "Log Fishing Chat / Bait / Items",
-"Log Tree Gift Chat", "Log Drops", and Mod Settings > Verbose Debug Logging for `[item feed]` lines.
+"Log Tree Gift Chat", "Log Drops", and Dev > Mod Settings > "Extra Debug Logs" for `[item feed]` lines.
 
 # Hook & Bobber Timer (Fishing > Hook & Bobber Timer)
 
@@ -485,7 +507,7 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner, and
   `[dungeon] map secrets` lines show the action bar text each count came from.
 
-**If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
+**If something doesn't trigger:** turn on Dev > Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
 
 ## Working alongside other SkyBlock mods
@@ -512,3 +534,13 @@ confirmed in `logs/latest.log`).
 - **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
   Lets you hide the sack spam and still see pickups.
 - **Quiver Warning** (Combat): alert when the quiver is low or empty.
+
+## Item Search and Shopping List
+
+- Item Search: press **O** (rebindable) or type `/lodestone search`. It only knows what it has seen, so open your
+  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Clicking a place only lights
+  it up. Vanilla also puts the Friends List on O; on SkyBlock, Item Search takes the key.
+- Shopping List: add items from Item Search (**+ List** or **Add to list**). It shows left of any open inventory or
+  chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+- Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
+- Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.

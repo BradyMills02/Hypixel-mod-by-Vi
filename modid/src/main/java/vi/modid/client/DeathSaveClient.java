@@ -42,7 +42,7 @@ public final class DeathSaveClient {
     public static void register(DeathSaveFeature f) {
         feature = f;
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
-            if (!overlay && feature.isEnabled()) onChat(Text.strip(message.getString()));
+            if (!overlay && feature.isEnabled()) onChat(DungeonRun.clean(Text.strip(message.getString())));
         });
         ClientTickEvents.END_CLIENT_TICK.register(DeathSaveClient::tick);
         HudManager.register(new HudWidget("Death-Save Timers", f.x, f.y, f.scale, DeathSaveClient::visible, DeathSaveClient::panel)

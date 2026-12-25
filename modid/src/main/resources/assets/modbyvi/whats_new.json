@@ -1,5 +1,63 @@
 [
   {
+    "version": "0.20.0",
+    "title": "Profit Summary, Item Search, Shopping List and dungeon update",
+    "lines": [
+      "Profit Summary: all your profit trackers in one menu, with Session, Daily, Total and a 14 day chart. Open it from Misc Settings or /lodestone profit.",
+      "Item Search: press O or type /lodestone search to find any item you own. Open each storage once so it learns it.",
+      "Shopping List: add any item and an amount. It shows beside your inventory with how many you have, and Bazaar items open in the Bazaar when clicked.",
+      "The Pet Wheel setting Equip From The Wheel is back. It is off until you turn it on. Your click on a slice is passed to that pet in the Pets menu.",
+      "Dungeon panels work when the tab list shows no location.",
+      "Reward Chest Value reads the new chest names, books, shards and essence, and ignores the Reroll button.",
+      "The score estimate counts blood and boss rooms, Prince and Bat points. The RNG Meter shows the last floor you ran.",
+      "Best splits are no longer saved after joining late. Party Finder and Spirit Leap handle more messages.",
+      "New and off by default: Secret Chime, and a reroll and Kismet Feather counter on the chest panel.",
+      "Enchanted books with one enchant, such as Chimera, show their Bazaar price.",
+      "Find Places By Their Blocks now marks a place only after you have seen some of its blocks yourself. It stays off unless you turn it on."
+    ]
+  },
+  {
+    "version": "0.19.0",
+    "title": "Diana Mobs and Diana Treasures panels",
+    "lines": [
+      "Diana Mobs: every mob you dug out, rarest first, with its share of all mobs and mobs per hour. Your older mobs are already in it.",
+      "Diana Treasures: the same for treasure burrows. Griffin Feathers, Mythos Fragments and each coin size, with their share, what they are worth and treasures per hour. It starts counting with this version.",
+      "Diana Loot shows how often a mob gave its rare drop (like Chimeras per Inquisitor) and your profit per burrow.",
+      "The Diana panels have a dark box behind them. You can turn it off, change the order of the lines and hide panels in the Diana Tracker settings.",
+      "The first Griffin Feather you dig out after arriving in the Hub now counts too."
+    ]
+  },
+  {
+    "version": "0.18.0",
+    "title": "A Dev tab for all the debug settings",
+    "lines": [
+      "Every debug log switch and test tool now lives in one Dev tab at the bottom of the menu, instead of being spread over all the features.",
+      "They are sorted by tab, and each row says which feature it is for. Each group also tells you which switches are on.",
+      "Your on and off choices are kept."
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "title": "One Bazaar tax for the whole mod",
+    "lines": [
+      "Set your Bazaar tax once, in Mod Settings. Click the number and type your exact rate, like 1.125.",
+      "It replaces the separate tax settings in six trackers. If you had changed one, that rate is carried over.",
+      "Slayer Loot, Nucleus Run Profit, powder chests, the Hunting Tracker, Inferno Minions and dungeon Reward Chest Value now take the tax off too, so they show a little less than before."
+    ]
+  },
+  {
+    "version": "0.13.0",
+    "title": "New Crystal Hollows tools",
+    "lines": [
+      "Crystal Hollows Map: the areas, you, and every place found in this lobby. If you have Skyblocker, its places show up too.",
+      "Wishing Compass Solver: use a compass in two spots at least 8 blocks apart and it finds the place.",
+      "Metal Detector Helper: stand still in a few spots in the Mines of Divan and it marks the treasure.",
+      "Powder chests: a box, the time left, where the lock is, and a loot tracker with coins per hour.",
+      "Nucleus Run Profit, Worm & Scatha Alert with cooldown, and a glow on the Golden Goblin you spawned.",
+      "Crystal Hollows Area Walls are off until you turn them on. Everything is in the Mining tab."
+    ]
+  },
+  {
     "version": "0.12.2",
     "title": "Crystal Hollows block search is off again",
     "lines": [

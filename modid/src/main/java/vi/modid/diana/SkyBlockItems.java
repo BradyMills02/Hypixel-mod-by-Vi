@@ -115,6 +115,9 @@ public final class SkyBlockItems {
     /** Info for an item by its display name, or null if unknown / not loaded yet. */
     public Info find(String name) { return byName.get(DianaChat.norm(name)); }
 
+    /** Every item on the list; empty until it has loaded. */
+    public java.util.Collection<Info> all() { return byId.values(); }
+
     /** Info for an item by its SkyBlock id, or null. */
     public Info byId(String id) { return byId.get(id); }
 }

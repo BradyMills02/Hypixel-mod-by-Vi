@@ -122,8 +122,15 @@ public class SlayerLootFeature extends Feature {
     }
 
     private double value(String name, long n) {
-        ItemPricer.Price p = pricer.price(name, true, 0, true);
+        ItemPricer.Price p = pricer.price(name, true, vi.modid.core.Features.MOD_SETTINGS.taxFraction(), true);
         return p.known() ? p.each() * n : 0;
+    }
+
+    /** Coin value and time of one view, for the Profit Summary. */
+    public double[] summary(String view) {
+        double total = 0;
+        for (Map.Entry<String, Long> e : log.get(view).drops.entrySet()) total += value(e.getKey(), e.getValue());
+        return new double[]{total, log.activeMs(view, System.currentTimeMillis())};
     }
 
     public void resetSession() { log.resetSession(); filter.clear(); lastKill = 0; }

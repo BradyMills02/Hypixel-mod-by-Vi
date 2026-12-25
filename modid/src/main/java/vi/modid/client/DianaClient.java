@@ -56,6 +56,12 @@ public final class DianaClient {
         HudManager.register(new HudWidget("Diana Loot", f.lootX, f.lootY, f.lootScale,
                 () -> f.isEnabled() && f.showLoot.get(), preview -> DianaHud.loot(f, preview)).interactive()
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
+        HudManager.register(new HudWidget("Diana Mobs", f.mobsX, f.mobsY, f.mobsScale,
+                () -> f.isEnabled() && f.showMobs.get(), preview -> DianaHud.mobs(f, preview)).interactive()
+                .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
+        HudManager.register(new HudWidget("Diana Treasures", f.treasuresX, f.treasuresY, f.treasuresScale,
+                () -> f.isEnabled() && f.showTreasures.get(), preview -> DianaHud.treasures(f, preview)).interactive()
+                .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
         HudManager.register(new HudWidget("Diana Stats", f.statsX, f.statsY, f.statsScale,
                 () -> f.isEnabled() && f.showStats.get(), preview -> DianaHud.stats(f, preview))
                 .where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));

@@ -21,7 +21,7 @@ public class PriceTooltipFeature extends Feature {
     public final Setting.Choice bottleChoice = add(new Setting.Choice("xp_bottle_type", "Bottle To Price XP With",
             List.of("Cheapest", "Grand", "Titanic", "Colossal"), "Cheapest"));
     public final Setting.Bool debug = add(new Setting.Bool("breakdown_debug",
-            "Debug: log the hidden item data of hovered items (send logs/latest.log)", false));
+            "Log Hidden Data Of Hovered Items (debug)", false));
 
     public PriceTooltipFeature() {
         super("price_tooltip", "Item Price Tooltip",

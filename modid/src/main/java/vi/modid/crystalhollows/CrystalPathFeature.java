@@ -27,7 +27,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Crystal Hollows route. Locations come from Skyblocker's waypoints and are corrected by what you see yourself
+ * Crystal Hollows route. Locations come from HollowsPlaces (Skyblocker, chat, compass, NPCs) and are corrected by what you see yourself
  * (crystal pickups, areas you walk through), by Waypointer, and finally by the NPCs you have seen. Which crystals
  * you have comes from the tab list. While you are in a stop's area without its crystal the route stays there.
  * It draws a walkable line to the next stop, optional straight lines for the rest, and tells you when to warp. The
@@ -69,6 +69,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private static final long SCENT_MS = 20 * 60_000;
 
     private final CrystalHollowsState state;
+    private final HollowsPlaces places;
+    private volatile Map<String, Vec3> known = Map.of(); // the last answer of locations()
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups
     private final Map<String, Vec3> npcs = new LinkedHashMap<>();      // NPCs seen: these beat every other source
     private final Map<String, Boolean> tab = new LinkedHashMap<>();    // crystal to held, as the tab list says
@@ -122,22 +124,24 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider miningScale = add(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
     public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
-    // Off by default, by Brady's choice: it finds places through walls, which Hypixel may not allow.
+    // Off by default, by Brady's choice: it looks through blocks you can't see yet. A match is only marked after you
+    // have seen some of its blocks (BlockScans).
     // Not the id "find_by_blocks": that one was on by default for a while, and configs saved it as on.
     public final Setting.Bool blockSearch = add(new Setting.Bool("block_search",
-            "Find Places By Their Blocks (sees through walls)", false));
+            "Find Places By Their Blocks (marks them once you see them)", false));
     // New id on purpose: configs saved with the old "on" default must pick up the new one.
-    public final Setting.Bool ignoreHeld = add(new Setting.Bool("test_show_held",
-            "Testing: Show Places I Already Have", false));
+    public final Setting.Bool ignoreHeld = addDev(new Setting.Bool("test_show_held",
+            "Show Places I Already Have", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
-    public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
+    public final Setting.Action test = addDev(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
     public final Setting.Bool debug = add(new Setting.Bool("route_log", "Log Route (debug)", true));
 
-    public CrystalPathFeature(CrystalHollowsState state) {
+    public CrystalPathFeature(CrystalHollowsState state, HollowsPlaces places) {
         super("crystal_path", "Crystal Path Lines",
                 "Walkable route between the Crystal Hollows locations, with a warp hint and key.", Category.MINING);
         this.state = state;
+        this.places = places;
         state.addListener(this);
         this.scans = new BlockScans(state, () -> isEnabled() && blockSearch.get());
         setEnabled(true);
@@ -164,6 +168,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         stayArea = "";
         walked.clear();
         walkedSpot.clear();
+        known = Map.of();
         mineDone.clear();
         outOfArea = 0;
         nextName = null;
@@ -371,15 +376,15 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         return null;
     }
 
-    /** Best first: NPC, your block scan, Waypointer, a spot you saw, Skyblocker, then the middle of where you walked. */
+    /** Best first: NPC, your block scan, Waypointer, a spot you saw, the shared list of places, then the middle of where you walked. */
     private Map<String, Vec3> locations() {
         Map<String, Vec3> out = new LinkedHashMap<>();
-        Map<String, Vec3> shared = SkyblockerBridge.read();
+        Map<String, Vec3> shared = places.positions();
         Map<String, String> source = new LinkedHashMap<>();
         Map<String, Vec3> scanned = scans.stopPositions();
         for (String name : STOPS.keySet()) {
             Vec3 pos = shared.get(name);
-            if (pos != null) source.put(name, "skyblocker");
+            if (pos != null) source.put(name, "shared");
             double[] w = walked.get(name);
             if (w != null && pos == null) {
                 // the average creeps with every step you take; following it would make the line wobble
@@ -402,9 +407,16 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
                 .append(BlockPos.containing(v).toShortString()).append("; "));
         // only log when a location appears, changes source or moves noticeably
         String key = out.keySet().stream().map(n -> n + source.get(n)).reduce("", String::concat);
-        if (!key.equals(lastLocationLog)) { lastLocationLog = key; log("locations: " + sb + "(skyblocker gave " + shared.keySet() + ")"); }
+        if (!key.equals(lastLocationLog)) { lastLocationLog = key; log("locations: " + sb + "(shared list has " + shared.keySet() + ")"); }
+        known = Map.copyOf(out);
         return out;
     }
+
+    /** Where the route thinks its stops are, for the map. Empty while the route is off. */
+    Map<String, Vec3> knownStops() { return isEnabled() ? known : Map.of(); }
+
+    /** True while King Yolkar's scent lets you into the Goblin Queen's Den. */
+    boolean hasKingsScent() { return kingDone; }
 
     private void replan(Minecraft mc) {
         readCrystals(mc);

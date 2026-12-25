@@ -13,13 +13,14 @@ import java.util.List;
  * A HUD panel in the same style as the Diana panels: coloured title, small plain text tags on the right of
  * the header, then rows of up to four columns (first left-aligned, the rest right-aligned) with thin dividers.
  * Tags and link rows can have a click action: when the panel is drawn on top of an open inventory they are
- * underlined under the mouse. Nothing has a box behind it.
+ * underlined under the mouse. There is no box behind it unless box() asks for one.
  */
 public final class Panel {
     public static final int WHITE = 0xFFFFFFFF, GRAY = 0xFF9A9A9A, LABEL = 0xFFBBBBBB, ORANGE = 0xFFFFAA00,
             GREEN = 0xFF55FF55, RED = 0xFFFF5555, AQUA = 0xFF55FFFF, BLUE = 0xFF4FC3F7, GOLD = 0xFFFFD54F,
             PURPLE = 0xFFAA55FF, LIME = 0xFF8BC34A;
-    private static final int DIVIDER = 0x50FFFFFF, BAR_BG = 0xFF3A3A3A;
+    private static final int DIVIDER = 0x50FFFFFF, BAR_BG = 0xFF3A3A3A,
+            BOX_BG = 0xC80E0E10;
     private static final int PAD = 5, GAP = 10, LINE_H = 11, HEADER_H = 18, MAX_COLS = 4;
 
     private sealed interface Row permits Cells, Divider, Note, Link, Bar {}
@@ -32,6 +33,7 @@ public final class Panel {
 
     private final String title;
     private final int titleColor;
+    private boolean box;
     private final ItemStack icon;
     private final List<Tag> tags = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
@@ -39,6 +41,9 @@ public final class Panel {
     public Panel(String title, int titleColor, ItemStack icon) {
         this.title = title; this.titleColor = titleColor; this.icon = icon;
     }
+
+    /** A dark box behind the panel, with a thin line in the title's colour on top. */
+    public Panel box(boolean on) { box = on; return this; }
 
     /** A tag box in the header. onClick may be null; with an action it can be clicked over inventories. */
     public Panel tag(String text, Runnable onClick) { tags.add(new Tag(text, GRAY, onClick)); return this; }
@@ -104,6 +109,10 @@ public final class Panel {
             public int height() { return h; }
 
             public void draw(GuiGraphicsExtractor g) {
+                if (box) {
+                    g.fill(0, 0, w, h, BOX_BG);
+                    g.fill(0, 0, w, 1, titleColor);
+                }
                 int tx = PAD;
                 if (iconW > 0) { g.item(icon, PAD - 1, 1); tx += iconW; }
                 g.text(font, title, tx, 5, titleColor);

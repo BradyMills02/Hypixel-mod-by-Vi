@@ -13,13 +13,17 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Slider hudScale = add(new Setting.Slider("hud_scale", "Global HUD Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Action resetHud = add(new Setting.Action("reset_hud", "HUD Positions & Sizes", "Reset All",
             HudManager::resetAll).askFirst());
+    public final Setting.Number bazaarTax = add(new Setting.Number("bazaar_tax", "Bazaar Tax (%), Used By Every Tracker", 1.25, 0, 10));
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
             "Tracker Panels Only Show With Inventory Open", false));
-    public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
+    public final Setting.Bool debug = addDev(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
 
     public ModSettingsFeature() {
         super("mod_settings", "Lodestone Settings",
-                "HUD layout, global size, and debug options.", Category.GENERAL);
+                "HUD layout, global size and your Bazaar tax.", Category.GENERAL);
         settingsOnly();
     }
+
+    /** The part of a Bazaar sale that goes to tax: 0.0125 for 1.25%. */
+    public double taxFraction() { return bazaarTax.get() / 100.0; }
 }

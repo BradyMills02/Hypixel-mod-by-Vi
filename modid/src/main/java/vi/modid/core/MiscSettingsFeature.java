@@ -9,6 +9,9 @@ public class MiscSettingsFeature extends Feature {
     public final Setting.Action openWhatsNew = add(new Setting.Action("open_whats_new",
             "What's New", "Open", vi.modid.whatsnew.WhatsNew::open));
 
+    public final Setting.Action openProfit = add(new Setting.Action("open_profit_summary",
+            "Profit Summary (all trackers)", "Open", vi.modid.client.gui.ProfitSummaryScreen::open));
+
     public MiscSettingsFeature() {
         super("misc_settings", "Misc Settings", "Options for this settings menu itself.", Category.MISC);
         settingsOnly();

@@ -46,7 +46,6 @@ public class ForagingFeature extends Feature {
     public final Setting.Bool park = add(new Setting.Bool("park", "Track in The Park", true));
     public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode", List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
-    public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool npcFallback = add(new Setting.Bool("npc_fallback", "Use NPC Price When Not On Bazaar", true));
     public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 8, 0, 25, 1));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
@@ -149,7 +148,7 @@ public class ForagingFeature extends Feature {
 
     public Summary summarize(String island, ForagingStats s) {
         boolean offer = "Sell Offer".equals(priceMode.get());
-        double taxF = tax.get() / 100.0, value = 0;
+        double taxF = vi.modid.core.Features.MOD_SETTINGS.taxFraction(), value = 0;
         List<ItemLine> lines = new ArrayList<>();
         for (var e : s.items.entrySet()) {
             ItemPricer.Price p = pricer.price(e.getKey(), offer, taxF, npcFallback.get());

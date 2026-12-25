@@ -98,12 +98,16 @@ public class SkyHubClient implements ClientModInitializer {
         Features.QUIVER_WARNING.install();
         registerDungeons();
         vi.modid.whatsnew.WhatsNew.register(configDir);
+        ProfitSummaryClient.register(configDir);
         vi.modid.core.SettingsTidy.apply(); // after every feature has added its settings
 
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         CrystalHollowsClient.register(category);
+        vi.modid.crystalhollows.HollowsClient.register(configDir);
         PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
+        ItemSearchClient.register(Features.ITEM_SEARCH, category, FabricLoader.getInstance().getConfigDir());
+        ShoppingListPanel.register(Features.SHOPPING_LIST);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
         Features.MOD_SETTINGS.menuKey.attach(openMenuKey);
@@ -129,6 +133,15 @@ public class SkyHubClient implements ClientModInitializer {
                                     for (String line : HELP) Chat.say(line);
                                     return 1;
                                 }))
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("profit")
+                                        .executes(ctx -> {
+                                            Minecraft.getInstance().schedule(vi.modid.client.gui.ProfitSummaryScreen::open);
+                                            return 1;
+                                        }))
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("search").executes(ctx -> {
+                                    Minecraft.getInstance().schedule(ItemSearchClient::openSearch);
+                                    return 1;
+                                }))
                                 .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
                                         .executes(ctx -> {
                                             Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
@@ -140,8 +153,10 @@ public class SkyHubClient implements ClientModInitializer {
 
     private static final String[] HELP = {
             "/lodestone - open the menu",
+            "/lodestone search - find any item you own",
             "/lodestone whatsnew - what changed in each version",
-                        "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
+            "/lodestone profit - profit from all trackers",
+            "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
             "/lodestone scan <name> - save the blocks around you as a place",
             "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
@@ -161,6 +176,7 @@ public class SkyHubClient implements ClientModInitializer {
         LeapHelperClient.register(Features.LEAP_HELPER);
         TerminalsClient.register(Features.TERMINALS);
         ChestValueClient.register(Features.CHEST_VALUE);
+        DungeonSecretChimeClient.register(Features.SECRET_CHIME);
         GlaciteTunnelsClient.register(Features.GLACITE_TUNNELS);
         InfernoMinionsClient.register(Features.INFERNO_MINIONS);
         DungeonsRngMeterClient.register(Features.DUNGEONS_RNG_METER);

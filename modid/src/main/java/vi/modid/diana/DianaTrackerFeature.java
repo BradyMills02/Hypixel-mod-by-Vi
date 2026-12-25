@@ -37,18 +37,27 @@ public class DianaTrackerFeature extends Feature {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final long SAVE_EVERY_MS = 30_000;
 
-    // three HUD panels, each with its own switch; loot and crown have a Session / Daily / Total / Event view
+    // five HUD panels, each with its own switch; all but stats have a Session / Daily / Total / Event view
     public final Setting.Bool showLoot = add(new Setting.Bool("show_loot", "Show Diana Loot Panel", true));
     public final Setting.Choice lootView = add(TrackerUi.eventView("loot_view"));
+    public final Setting.Bool showMobs = add(new Setting.Bool("show_mobs", "Show Diana Mobs Panel", true));
+    public final Setting.Choice mobsView = add(TrackerUi.eventView("mobs_view", Views.EVENT));
+    public final Setting.Bool showTreasures = add(new Setting.Bool("show_treasures", "Show Diana Treasures Panel", true));
+    public final Setting.Choice treasuresView = add(TrackerUi.eventView("treasures_view", Views.EVENT));
     public final Setting.Bool showCrown = add(new Setting.Bool("show_crown_panel", "Show Crown of Avarice Panel", true));
     public final Setting.Choice crownView = add(TrackerUi.eventView("crown_view"));
     public final ResetArm resetArm = new ResetArm();
     public final Setting.Bool showStats = add(new Setting.Bool("show_stats", "Show Diana Stats Panel", true));
+    public final Setting.Bool darkBox = add(new Setting.Bool("dark_box", "Dark Box Behind Diana Panels", true));
+    public static final String BY_VALUE = "Highest Value", BY_COUNT = "Most First", BY_RARITY = "Rarest First";
+    public final Setting.Choice lootSort = add(new Setting.Choice("loot_sort", "Loot Order", List.of(BY_VALUE, BY_COUNT), BY_VALUE));
+    public final Setting.Choice mobSort = add(new Setting.Choice("mob_sort", "Mobs Order", List.of(BY_RARITY, BY_COUNT), BY_RARITY));
+    public final Setting.Choice treasureSort = add(new Setting.Choice("treasure_sort", "Treasures Order", List.of(BY_VALUE, BY_COUNT), BY_VALUE));
+    public final Setting.Bool splitCoins = add(new Setting.Bool("split_coins", "Treasures: One Line per Coin Size", true));
     public final Setting.Bool crownAsProfit = add(new Setting.Bool("crown_profit", "Count Crown Coins as Profit", true));
     public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
-    public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool auctionPrices = add(new Setting.Bool("auction_prices", "Use Auction Prices (Lowest BIN)", true));
     /** Drops you can switch to NPC sell price. Pet items and the Hilt start on. */
     private static final String[][] NPC_DROPS = {
@@ -72,6 +81,12 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Slider lootX = inLayout(new Setting.Slider("hud_x", "Loot Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider lootY = inLayout(new Setting.Slider("hud_y", "Loot Panel Y (%)", 30, 0, 100, 1));
     public final Setting.Slider lootScale = inLayout(new Setting.Slider("hud_scale", "Loot Panel Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Slider mobsX = inLayout(new Setting.Slider("mobs_x", "Mobs Panel X (%)", 100, 0, 100, 1));
+    public final Setting.Slider mobsY = inLayout(new Setting.Slider("mobs_y", "Mobs Panel Y (%)", 30, 0, 100, 1));
+    public final Setting.Slider mobsScale = inLayout(new Setting.Slider("mobs_scale", "Mobs Panel Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Slider treasuresX = inLayout(new Setting.Slider("treasures_x", "Treasures Panel X (%)", 100, 0, 100, 1));
+    public final Setting.Slider treasuresY = inLayout(new Setting.Slider("treasures_y", "Treasures Panel Y (%)", 100, 0, 100, 1));
+    public final Setting.Slider treasuresScale = inLayout(new Setting.Slider("treasures_scale", "Treasures Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Slider statsX = inLayout(new Setting.Slider("stats_x", "Stats Panel X (%)", 40, 0, 100, 1));
     public final Setting.Slider statsY = inLayout(new Setting.Slider("stats_y", "Stats Panel Y (%)", 0, 0, 100, 1));
     public final Setting.Slider statsScale = inLayout(new Setting.Slider("stats_scale", "Stats Panel Size", 1.0, 0.5, 3.0, 0.1));
@@ -124,7 +139,7 @@ public class DianaTrackerFeature extends Feature {
 
     public DianaTrackerFeature() {
         super("diana_tracker", "Diana Tracker",
-                "Time, burrows, Crown of Avarice coins/hr and profit/hr - Session, Daily, Total and per mayor term.",
+                "Loot, mobs, treasures, Crown of Avarice coins and profit per hour - Session, Daily, Total and per mayor term.",
                 Category.EVENTS, "Diana");
     }
 
@@ -186,12 +201,12 @@ public class DianaTrackerFeature extends Feature {
         if (e == null) return;
         // Burrow lines only happen while digging in the Hub. Remembered even with the tracker off,
         // so other features (Mining Profit) can tell you're doing Diana.
-        if (e.kind() != DianaChat.Kind.DROP) { lastDigMs = System.currentTimeMillis(); leftMs = 0; }
+        if (e.kind() != DianaChat.Kind.DROP || e.dugOut()) { lastDigMs = System.currentTimeMillis(); leftMs = 0; }
         if (!isEnabled()) return;
         if (debug.get()) LOGGER.info("[diana chat] '{}' -> {}", plain, e);
         long now = System.currentTimeMillis();
         if (e.kind() == DianaChat.Kind.MOB) since.onMob(e.item());
-        if (e.kind() == DianaChat.Kind.DROP && tracker.dianaRecentlyNow(now)) since.onDrop(e.item());
+        if (e.kind() == DianaChat.Kind.DROP && (e.dugOut() || tracker.dianaRecentlyNow(now))) since.onDrop(e.item());
         tracker.onChat(e, now);
     }
 
@@ -208,7 +223,17 @@ public class DianaTrackerFeature extends Feature {
 
     // ---- numbers for the HUD --------------------------------------------------------------
 
-    public record ItemLine(String name, long count, double value, boolean priced, boolean npc) {}
+    /** chance: how often the mob that drops it dropped it (0.05 = 5%), or -1 if it isn't one mob's drop. */
+    public record ItemLine(String name, long count, double value, boolean priced, boolean npc, double chance) {}
+
+    public record MobLine(String name, long count, double share) {}
+
+    /** One kind of treasure: an item, or coins (coin size 0 = every size together, -1 = an item). */
+    public record TreasureLine(String name, long coinSize, long count, double share, double value, boolean priced) {
+        public boolean isCoins() { return coinSize >= 0; }
+    }
+
+    public record Treasures(List<TreasureLine> lines, long total, long coins, double value, long activeMs) {}
 
     /** One Crown of Avarice within a session/term: what it gained, how long it was worn, where its coins came from. */
     public record CrownLine(String uuid, String label, long total, long gained, long wornMs, boolean equipped,
@@ -218,7 +243,8 @@ public class DianaTrackerFeature extends Feature {
 
     public record Summary(String label, boolean started, long activeMs, long burrows,
                           long crownCoins, long burrowCoins, double itemValue, double profit,
-                          List<ItemLine> items, int crownsUsed, List<CrownLine> crowns, long mobsDug) {
+                          List<ItemLine> items, int crownsUsed, List<CrownLine> crowns, long mobsDug,
+                          List<MobLine> mobs, Treasures treasures) {
         public double perHour(double v) { return DianaStats.perHour(v, activeMs); }
     }
 
@@ -265,17 +291,22 @@ public class DianaTrackerFeature extends Feature {
 
     private Summary summarize(String label, DianaStats s, long pendingMs) {
         boolean offer = "Sell Offer".equals(priceMode.get());
-        double taxF = tax.get() / 100.0, itemValue = 0;
+        double taxF = vi.modid.core.Features.MOD_SETTINGS.taxFraction(), itemValue = 0;
         List<ItemLine> lines = new ArrayList<>();
-        for (var e : s.items.entrySet()) {
+        // "Chimera 1" and "Enchanted Book (Chimera 1)" are the same drop, so they share a line
+        Map<String, Long> items = new LinkedHashMap<>();
+        s.items.forEach((k, v) -> items.merge(prices.lookupName(k), v, Long::sum));
+        for (var e : items.entrySet()) {
             DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF, auctionPrices.get());
             double v = p.known() ? p.each() * e.getValue() : 0;
             itemValue += v;
-            lines.add(new ItemLine(e.getKey(), e.getValue(), v, p.known(), p.source() == DianaPrices.Source.NPC));
+            lines.add(new ItemLine(e.getKey(), e.getValue(), v, p.known(), p.source() == DianaPrices.Source.NPC,
+                    dropChance(e.getKey(), e.getValue(), s)));
         }
         // a rare drop with no price goes first: sorted by its value of 0 it would be cut off by Max Item Lines
         lines.sort(Comparator.comparing((ItemLine l) -> l.priced() || !prices.isRareDrop(l.name()))
-                .thenComparing(Comparator.comparingDouble(ItemLine::value).reversed()).thenComparing(ItemLine::name));
+                .thenComparing(BY_COUNT.equals(lootSort.get()) ? Comparator.comparingLong(ItemLine::count).reversed()
+                        : Comparator.comparingDouble(ItemLine::value).reversed()).thenComparing(ItemLine::name));
         double profit = itemValue + s.burrowCoins + (crownAsProfit.get() ? s.crownCoins : 0);
         List<CrownLine> crowns = new ArrayList<>();
         java.util.Set<String> ids = new java.util.LinkedHashSet<>(s.crownGains.keySet());
@@ -287,7 +318,60 @@ public class DianaTrackerFeature extends Feature {
                     s.crownSources.getOrDefault(id, Map.of()), s.crownSourceCounts.getOrDefault(id, Map.of())));
         }
         return new Summary(label, s.started(), s.activeMs + (s.started() ? pendingMs : 0), s.burrows, s.crownCoins, s.burrowCoins,
-                itemValue, profit, lines, s.crownGains.size(), crowns, s.mobTotal());
+                itemValue, profit, lines, s.crownGains.size(), crowns, s.mobTotal(), mobLines(s),
+                treasures(s, s.treasureMs + (s.treasureTotal() > 0 ? pendingMs : 0), offer, taxF));
+    }
+
+    /** Drops per mob dug out, for items that only one mob drops ("Chimera" from Minos Inquisitors). */
+    private static double dropChance(String item, long count, DianaStats s) {
+        String n = item.toLowerCase(Locale.ROOT);
+        for (DianaSince.Counter c : DianaSince.COUNTERS) {
+            if (c.resetDrop() == null || !n.contains(c.resetDrop())) continue;
+            long mobs = s.mobs.getOrDefault(c.counts(), 0L);
+            return mobs > 0 ? (double) count / mobs : -1;
+        }
+        return -1;
+    }
+
+    /** Diana mobs, rarest first. */
+    public static final List<String> MOB_ORDER = List.of("King Minos", "Manticore", "Minos Inquisitor", "Sphinx", "Minos Champion",
+            "Minotaur", "Gaia Construct", "Harpy", "Cretan Bull", "Stranded Nymph", "Siamese Lynx", "Minos Hunter");
+
+    private List<MobLine> mobLines(DianaStats s) {
+        double total = Math.max(1, s.mobTotal());
+        List<MobLine> out = new ArrayList<>();
+        for (String mob : MOB_ORDER) {
+            long n = s.mobs.getOrDefault(mob, 0L);
+            if (n > 0) out.add(new MobLine(mob, n, n / total));
+        }
+        if (BY_COUNT.equals(mobSort.get())) out.sort(Comparator.comparingLong(MobLine::count).reversed());
+        return out;
+    }
+
+    private Treasures treasures(DianaStats s, long ms, boolean offer, double taxF) {
+        long total = s.treasureTotal();
+        double all = Math.max(1, total), value = 0;
+        List<TreasureLine> out = new ArrayList<>();
+        for (var e : s.treasures.entrySet()) {
+            DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF, auctionPrices.get());
+            double v = p.known() ? p.each() * e.getValue() : 0;
+            value += v;
+            out.add(new TreasureLine(e.getKey(), -1, e.getValue(), e.getValue() / all, v, p.known()));
+        }
+        long coins = s.treasureCoins();
+        value += coins;
+        if (splitCoins.get()) {
+            for (var e : s.coinFinds.entrySet()) {
+                long size = Long.parseLong(e.getKey()), n = e.getValue();
+                out.add(new TreasureLine(coins(size) + " Coins", size, n, n / all, (double) size * n, true));
+            }
+        } else if (coins > 0) {
+            long n = s.coinFinds.values().stream().mapToLong(Long::longValue).sum();
+            out.add(new TreasureLine("Coins", 0, n, n / all, coins, true));
+        }
+        out.sort(BY_COUNT.equals(treasureSort.get()) ? Comparator.comparingLong(TreasureLine::count).reversed()
+                : Comparator.comparingDouble(TreasureLine::value).reversed());
+        return new Treasures(out, total, coins, value, ms);
     }
 
     /** True if this drop (normalised name) should be valued at its NPC sell price. */
