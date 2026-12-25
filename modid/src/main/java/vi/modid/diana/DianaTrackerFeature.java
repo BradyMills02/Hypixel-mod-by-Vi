@@ -40,9 +40,9 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Bool showLoot = add(new Setting.Bool("show_loot", "Show Diana Loot Panel", true));
     public final Setting.Choice lootView = add(TrackerUi.eventView("loot_view"));
     public final Setting.Bool showMobs = add(new Setting.Bool("show_mobs", "Show Diana Mobs Panel", true));
-    public final Setting.Choice mobsView = add(TrackerUi.eventView("mobs_view", Views.EVENT));
+    public final Setting.Choice mobsView = add(TrackerUi.eventView("mobs_view"));
     public final Setting.Bool showTreasures = add(new Setting.Bool("show_treasures", "Show Diana Treasures Panel", true));
-    public final Setting.Choice treasuresView = add(TrackerUi.eventView("treasures_view", Views.EVENT));
+    public final Setting.Choice treasuresView = add(TrackerUi.eventView("treasures_view"));
     public final Setting.Bool showCrown = add(new Setting.Bool("show_crown_panel", "Show Crown of Avarice Panel", true));
     public final Setting.Choice crownView = add(TrackerUi.eventView("crown_view"));
     public final ResetArm resetArm = new ResetArm();
@@ -266,7 +266,7 @@ public class DianaTrackerFeature extends Feature {
         return cached(termCache, "Year " + SkyBlockTime.electionYear(now) + " Term", tracker.term(now));
     }
 
-    /** The numbers for a panel view: Session, Daily, Total or Event (the current mayor term). */
+    /** The numbers for a view: Event (the current mayor term), Total, Session, or Daily for the Profit Summary. */
     public Summary summaryFor(String view) {
         long now = System.currentTimeMillis();
         return switch (view) {

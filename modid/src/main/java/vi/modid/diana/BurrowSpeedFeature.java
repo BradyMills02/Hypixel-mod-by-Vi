@@ -4,14 +4,13 @@ import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
 import vi.modid.tracker.TrackerUi;
-import vi.modid.tracker.Views;
 
 /** Events > Diana > Burrow Speed: burrows per hour now against your best, and where the time goes. Display only. */
 public class BurrowSpeedFeature extends Feature {
     public final Setting.Bool darkBox = add(new Setting.Bool("dark_box", "Dark Box Behind Panel", true));
     public final Setting.Bool showTravel = add(new Setting.Bool("show_travel", "Show My Travel Speed", true));
     public final Setting.Slider idle = add(TrackerUi.idleSlider());
-    public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
+    public final Setting.Choice view = add(TrackerUi.eventView("view"));
     public final Setting.Action resetBest;
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));

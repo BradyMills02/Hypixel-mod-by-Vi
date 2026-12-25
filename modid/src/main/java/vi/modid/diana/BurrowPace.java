@@ -19,6 +19,14 @@ public final class BurrowPace {
         public long burrows;
         public long[] phaseMs = new long[Phase.values().length];
 
+        public Pile copy() {
+            Pile p = new Pile();
+            p.activeMs = activeMs;
+            p.burrows = burrows;
+            p.phaseMs = phaseMs.clone();
+            return p;
+        }
+
         @Override public void fixNulls() {
             if (phaseMs == null || phaseMs.length != Phase.values().length) phaseMs = new long[Phase.values().length];
         }

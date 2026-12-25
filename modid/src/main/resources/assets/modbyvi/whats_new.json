@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.30.0",
+    "title": "Diana panels show Event, Total or Session",
+    "lines": [
+      "Every Diana panel now has three views: Event (the current mayor term), Total (all events together) and Session.",
+      "Daily is gone from the Diana panels. A panel that was on Daily now shows Event.",
+      "Burrow Speed has an Event view too.",
+      "To switch, open your inventory and click the grey word at the bottom of a panel."
+    ]
+  },
+  {
     "version": "0.29.0",
     "title": "Diana hides without a Griffin",
     "lines": [

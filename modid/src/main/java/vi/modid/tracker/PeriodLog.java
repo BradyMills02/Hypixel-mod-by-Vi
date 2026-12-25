@@ -1,6 +1,7 @@
 package vi.modid.tracker;
 
 import java.time.LocalDate;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -16,6 +17,7 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
 
     private final Supplier<T> fresh;
     private final Supplier<String> today;
+    private Supplier<String> eventNow; // null = no Event view
     private final IdleClock clock = new IdleClock();
     private Periods<T> data = new Periods<>();
     private Runnable save = () -> {};
@@ -36,6 +38,21 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
         save = saver;
     }
 
+    /**
+     * Also keeps a pile per event. eventNow names the current one; the pile starts again when the name changes.
+     * Call after bind. first makes the pile when none was ever saved, from the event's name and Total.
+     */
+    public synchronized void withEvent(Supplier<String> eventNow, BiFunction<String, T, T> first) {
+        this.eventNow = eventNow;
+        if (data.event == null) {
+            data.eventName = eventNow.get();
+            data.event = first.apply(data.eventName, data.total);
+            dirty = true;
+        }
+        data.event.fixNulls();
+        roll();
+    }
+
     private void load(Periods<T> saved) {
         data = saved == null ? new Periods<>() : saved;
         if (data.session == null) data.session = fresh.get();
@@ -52,6 +69,13 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
         String now = today.get();
         if (!now.equals(data.day) && data.daily != null) flush(); // held back time belongs to the old day
         data.roll(now, fresh);
+        if (eventNow == null) return;
+        String event = eventNow.get();
+        if (event.equals(data.eventName)) return;
+        flush();
+        data.eventName = event;
+        data.event = fresh.get();
+        dirty = true;
     }
 
     /** Something new for the task. */
@@ -66,6 +90,7 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
         change.accept(data.session);
         change.accept(data.daily);
         change.accept(data.total);
+        if (eventNow != null) change.accept(data.event);
         dirty = true;
     }
 
@@ -81,6 +106,7 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
 
     public synchronized T get(String view) {
         roll();
+        if (view.equals(Views.EVENT) && eventNow != null) return data.event;
         return view.equals(Views.DAILY) ? data.daily : view.equals(Views.TOTAL) ? data.total : data.session;
     }
 
@@ -107,6 +133,7 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
         data.session.activeMs += ms;
         if (data.daily != null) data.daily.activeMs += ms;
         data.total.activeMs += ms;
+        if (eventNow != null) data.event.activeMs += ms;
         dirty = true;
     }
 }

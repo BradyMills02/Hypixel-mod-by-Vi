@@ -102,7 +102,11 @@ Debug: turn on "Extra Debug Logs" in Dev > Mod Settings, then check `logs/latest
 
 Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
-What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
+Every Diana panel shows **Event** (the current mayor term), **Total** (all your events together, also the ones imported
+from SBO) or **Session**. Open your inventory and click the grey word at the bottom of a panel to switch. Treasures are
+only counted since 0.19.0 and Burrow Speed since 0.27.0, so their Total starts there.
+
+What it tracks:
 - **Time** actually spent doing Diana. It pauses after "Pause When Idle" minutes with no burrows or drops, and when you leave the Hub.
 - **Burrows** dug, and burrows/hour.
 - **Crown coins**: coins eaten by your Crown of Avarice while you're digging, read from the crown's own counter
@@ -138,7 +142,7 @@ saved in `config/sbo/<your account>` on this computer. SBO's files are never cha
 - Both mods count the same digs, so nothing is added up: of each number the higher one is kept. You can import again any time.
 - Also imported: Scavenger and Four-Eyed Fish coins, shards and loot shared drops, which Mod by Vi doesn't count itself, and
   the "mobs since" numbers when SBO saw at least as much of the latest event.
-- SBO doesn't save which treasures a burrow gave, so Diana Treasures stays as it was. Session and Daily also stay.
+- SBO doesn't save which treasures a burrow gave, so Diana Treasures stays as it was. Session also stays.
 - Your numbers from before the first import are kept in `config/skyhub_diana.before-sbo.json`. To go back, close the game and
   rename it to `skyhub_diana.json`.
 
@@ -172,7 +176,7 @@ missing: turn on Dev > Diana > "Log Burrow Finder (debug)" and send me the `[bur
 - **Traveling / Fighting / Searching / Digging**: share of your time and seconds per burrow. Fighting is from the mob coming
   out until that burrow is finished, Searching is while no burrow is marked, Digging is while you stand at one. The biggest
   is orange. Breaks longer than "Pause When Idle" aren't counted.
-- Shows in the Hub for 5 minutes after your last dig. Click the grey word under it for Session, Daily or Total.
+- Shows in the Hub for 5 minutes after your last dig. Click the grey word under it for Event, Total or Session.
 
 ## Diana Mob Highlight (Events > Diana, on by default)
 
@@ -251,8 +255,8 @@ Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging T
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
 **Tracker panels** (Mining, Glacite, Hunting, Slayer, Diana, Fishing, Foraging, Inferno Minions). The grey word under a
-panel says what it shows: **Session**, **Daily** (starts again at midnight) or **Total** (Diana also **Event**, the mayor
-term). Open your inventory (or any chest/menu) and click the word to switch. On Session there is also a red **Reset
+panel says what it shows: **Session**, **Daily** (starts again at midnight) or **Total**. The Diana
+panels show **Event** (the mayor term), **Total** or **Session** instead. Open your inventory (or any chest/menu) and click the word to switch. On Session there is also a red **Reset
 Session** line: click it, then click **Confirm Reset** within 4 seconds. Daily and Total are kept. **Pause When Idle
 (min)** in each tracker's settings stops the timer when nothing new has arrived for that long (0 = never, and Inferno
 Minions starts at 0). On the Fishing Profit panel, click the **type** tag (e.g. "Auto: Water") to switch fishing type:
