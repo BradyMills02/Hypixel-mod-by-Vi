@@ -396,10 +396,11 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 
 - Counts the rounds of each Split or Steal game from Hypixel's "ROUND 7 (FINAL): You chose ..." lines and keeps your
   average. The panel shows on top of the menu while you play; a chat line only you see sums up each game.
-- Chat never says who you played, so it looks for Marshall's name within 8 blocks. "Count Games With: Anyone" counts
-  every game. All games are saved in `config/skyhub_split_or_steal.json`, so changing this applies to old games too.
+- The NPC's name changes, so it's recognised by what it does: a game counts when your opponent split in every round,
+  worked out from the Motes you got. "Count Games With: Anyone" counts every game. All games are saved in
+  `config/skyhub_split_or_steal.json`, so changing this applies to old games too (games from before 0.33.0 all count).
 - A game you leave early isn't counted.
-- If games with Marshall aren't counted: turn on "Log Rounds & Names Nearby (debug)", play a game, and send the
+- If a game is counted wrong: turn on "Log Split or Steal Rounds (debug)" (Dev tab), play a game, and send the
   `[split or steal]` lines from `logs/latest.log`.
 ---
 # Century Cake Reminder (Items & Pets > Century Cake Reminder)

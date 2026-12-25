@@ -3,8 +3,6 @@ package vi.modid.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vi.modid.core.SafeFiles;
@@ -19,22 +17,17 @@ import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 import static vi.modid.hud.Panel.*;
 
 /**
  * Split or Steal rounds: a panel on top of the game's menu while you play, and a chat line (only you see it) when the
- * game ends. Every finished game is saved in config/skyhub_split_or_steal.json together with whether Marshall was
- * next to you, so changing "Count Games With" also applies to games you already played.
+ * game ends. Every finished game is saved in config/skyhub_split_or_steal.json together with whether the
+ * opponent split in every round, so changing "Count Games With" also applies to games you already played.
  */
 public final class SplitOrStealClient {
-    /** Chat never names the opponent, so we look for his name tag this close to you. */
-    private static final double NEAR = 8;
-    private static final Pattern MARSHALL = Pattern.compile("(?i)\\bMarshall\\b");
     /** A game with no new round for this long was left early. */
     private static final long LEFT_MS = 60_000;
     /** The panel stays this long after the last round. */
@@ -44,10 +37,10 @@ public final class SplitOrStealClient {
     private static final SplitOrStealRounds ROUNDS = new SplitOrStealRounds();
     private static SplitOrStealFeature feature;
     private static Path file;
-    /** The game going on: its latest round (0 = none seen yet), when that came in, and if Marshall was seen. */
+    /** The game going on: its latest round (0 = none seen yet), when that came in, and if the opponent only split so far. */
     private static int round;
     private static long roundAt;
-    private static boolean finished, marshall;
+    private static boolean finished, alwaysSplit;
     private static ItemStack icon;
 
     private SplitOrStealClient() {}
@@ -66,7 +59,7 @@ public final class SplitOrStealClient {
                 .where(HudWidget.Where.RIFT).when(HudWidget.When.ALWAYS).interactive());
     }
 
-    private static boolean onlyMarshall() { return feature.opponent.get().equals("Marshall"); }
+    private static boolean onlySplitter() { return !feature.opponent.get().equals("Anyone"); }
 
     private static boolean playing() {
         return round > 0 && System.currentTimeMillis() - roundAt < (finished ? STAY_MS : LEFT_MS);
@@ -86,42 +79,27 @@ public final class SplitOrStealClient {
         SplitOrStealRounds.Round r = SplitOrStealRounds.read(line);
         if (r == null) return;
         // a new game: round 1, or the first round seen after the last game ended or was left
-        if (r.number() == 1 || finished || !playing()) marshall = false;
-        if (!marshall) marshall = marshallNear();
+        if (r.number() == 1 || finished || !playing()) alwaysSplit = true;
+        alwaysSplit &= r.opponentSplit();
         round = r.number();
         roundAt = System.currentTimeMillis();
         finished = r.last();
         if (feature.debug.get())
-            SkyHubClient.LOGGER.info("[split or steal] '{}' -> round {}{}, marshall={}", line, round, finished ? " (last)" : "", marshall);
+            SkyHubClient.LOGGER.info("[split or steal] '{}' -> round {}{}, opponent only split so far={}", line, round, finished ? " (last)" : "", alwaysSplit);
         if (finished) finish();
     }
 
     private static void finish() {
-        ROUNDS.add(new Game(roundAt, round, marshall));
+        ROUNDS.add(new Game(roundAt, round, alwaysSplit));
         save();
         if (!feature.chat.get()) return;
-        if (onlyMarshall() && !marshall) {
-            Chat.say("Split or Steal: §e" + round + " rounds§r. §7Marshall wasn't seen next to you, so this isn't in your average.");
+        if (onlySplitter() && !alwaysSplit) {
+            Chat.say("Split or Steal: §e" + round + " rounds§r. §7This opponent didn't split every round, so it isn't in your average.");
             return;
         }
-        List<Game> counted = ROUNDS.counted(onlyMarshall());
-        Chat.say("Split or Steal" + (marshall ? " with Marshall" : "") + ": §e" + round + " rounds§r. Average §a"
+        List<Game> counted = ROUNDS.counted(onlySplitter());
+        Chat.say("Split or Steal: §e" + round + " rounds§r. Average §a"
                 + average(counted) + "§r over " + counted.size() + (counted.size() == 1 ? " game." : " games."));
-    }
-
-    private static boolean marshallNear() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return false;
-        List<String> seen = new ArrayList<>();
-        boolean found = false;
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == mc.player || e.distanceToSqr(mc.player) > NEAR * NEAR) continue;
-            String name = Text.strip((e.getCustomName() != null ? e.getCustomName() : e.getName()).getString());
-            seen.add(name);
-            found |= MARSHALL.matcher(name).find();
-        }
-        if (feature.debug.get()) SkyHubClient.LOGGER.info("[split or steal] names nearby: {}", seen);
-        return found;
     }
 
     private static String average(List<Game> list) {
@@ -138,7 +116,7 @@ public final class SplitOrStealClient {
     private static HudWidget.Content panel(boolean preview) {
         if (icon == null) icon = new ItemStack(Items.CLOCK);
         Panel p = new Panel("Split or Steal", PURPLE, icon);
-        List<Game> counted = ROUNDS.counted(onlyMarshall());
+        List<Game> counted = ROUNDS.counted(onlySplitter());
         if (preview) {
             p.line("Round", LABEL, "", WHITE, "4", GOLD);
         } else if (playing()) {
