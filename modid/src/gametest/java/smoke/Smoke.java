@@ -65,10 +65,9 @@ public class Smoke implements FabricClientGameTest {
             c.runOnClient(m -> m.setScreenAndShow(new vi.modid.client.gui.ItemSearchScreen())); c.waitTicks(10);
             c.takeScreenshot("n2-search");
             c.runOnClient(m -> m.setScreenAndShow(null));
-            for (double t : new double[]{0, 5}) c.runOnClient(m -> {
-                vi.modid.core.Features.MOD_SETTINGS.bazaarTax.set(t);
+            for (double t : new double[]{0, 5}) { c.runOnClient(m -> vi.modid.core.Features.MOD_SETTINGS.bazaarTax.set(t)); c.waitTicks(60); c.runOnClient(m -> {
                 System.out.println("SMOKE profit rows at tax " + t + ": " + vi.modid.client.ProfitSummaryClient.rows("Session"));
-            });
+            }); }
             c.runOnClient(m -> vi.modid.client.gui.ProfitSummaryScreen.open()); c.waitTicks(10);
             c.takeScreenshot("n3-profit");
             c.runOnClient(m -> m.setScreenAndShow(null)); c.waitTicks(5);
@@ -122,12 +121,25 @@ public class Smoke implements FabricClientGameTest {
             s.runCommand("tellraw @a \"Uh oh! You dug out Siamese Lynxes!\"");
             c.waitTicks(20);
             check(c, "both before particles", 2, null); c.takeScreenshot("l1-both");
-            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force");
-            c.waitTicks(5);
-            check(c, "right", 1, 1.5); c.takeScreenshot("l2-right");
-            s.runCommand("particle minecraft:angry_villager -1.4 -59.2 5.1 0.2 0.2 0.2 0 3 force");
-            c.waitTicks(5);
-            check(c, "left", 1, -1.5); c.takeScreenshot("l3-left");
+            parts(c, "before", null);
+            s.runCommand("particle minecraft:angry_villager 8 -59 8 0 0 0 0 1 force"); c.waitTicks(3);
+            parts(c, "far from the lynxes: shown", true); c.waitTicks(40);
+            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
+            check(c, "right", 1, 1.5); parts(c, "right lynx: hidden", false); c.takeScreenshot("l2-right-hidden");
+            c.waitTicks(40);
+            s.runCommand("particle minecraft:angry_villager -1.4 -59.2 5.1 0.2 0.2 0.2 0 3 force"); c.waitTicks(3);
+            check(c, "left after swap", 1, -1.5); parts(c, "left lynx: hidden", false); c.takeScreenshot("l3-left-hidden");
+            c.waitTicks(40);
+            c.runOnClient(m -> vi.modid.core.Features.DIANA_HIGHLIGHT.hideLynxParticles.set(false));
+            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
+            check(c, "right, hiding off", 1, 1.5); parts(c, "hiding off: shown", true); c.takeScreenshot("l4-shown");
+            c.waitTicks(40);
+            c.runOnClient(m -> { vi.modid.core.Features.DIANA_HIGHLIGHT.hideLynxParticles.set(true); vi.modid.core.Features.DIANA_HIGHLIGHT.setEnabled(false); });
+            c.waitTicks(3);
+            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
+            parts(c, "highlight off: shown", true);
+            c.runOnClient(m -> vi.modid.core.Features.DIANA_HIGHLIGHT.setEnabled(true)); c.waitTicks(40);
+            s.runCommand("particle minecraft:angry_villager -1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(5);
             s.runCommand("tp @e[tag=R] 9 -60 9"); s.runCommand("tp @e[tag=RT] 9 -58.8 9");
             c.waitTicks(10);
             check(c, "left, twin far away", 1, -1.5);
@@ -183,6 +195,11 @@ public class Smoke implements FabricClientGameTest {
                         }
                     }, net.minecraft.network.chat.Component.literal("Pets (" + page + "/2)")));
         });
+    }
+
+    private static void parts(ClientGameTestContext c, String what, Boolean shown) {
+        String n = c.computeOnClient(m -> m.particleEngine.countParticles());
+        System.out.println("SMOKE particles [" + what + "] " + (shown == null ? "" : shown == !n.equals("0") ? "PASS " : "WRONG ") + n);
     }
 
     private static void check(ClientGameTestContext c, String what, int count, Double x) {
