@@ -104,6 +104,8 @@ public class SkyHubClient implements ClientModInitializer {
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         CrystalHollowsClient.register(category);
         PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
+        ItemSearchClient.register(Features.ITEM_SEARCH, category, FabricLoader.getInstance().getConfigDir());
+        ShoppingListPanel.register(Features.SHOPPING_LIST);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
         Features.MOD_SETTINGS.menuKey.attach(openMenuKey);
@@ -129,6 +131,10 @@ public class SkyHubClient implements ClientModInitializer {
                                     for (String line : HELP) Chat.say(line);
                                     return 1;
                                 }))
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("search").executes(ctx -> {
+                                    Minecraft.getInstance().schedule(ItemSearchClient::openSearch);
+                                    return 1;
+                                }))
                                 .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("gui")
                                         .executes(ctx -> {
                                             Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(new SkyHubScreen()));
@@ -140,6 +146,7 @@ public class SkyHubClient implements ClientModInitializer {
 
     private static final String[] HELP = {
             "/lodestone - open the menu",
+            "/lodestone search - find any item you own",
             "/lodestone whatsnew - what changed in each version",
                         "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
