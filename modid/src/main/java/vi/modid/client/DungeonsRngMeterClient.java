@@ -47,7 +47,7 @@ public final class DungeonsRngMeterClient {
 			if (!feature.isEnabled()) {
 				return;
 			}
-			String text = message.getString().trim();
+			String text = vi.modid.dungeons.DungeonRun.clean(vi.modid.skyblock.Text.strip(message.getString()));
 
 			Matcher selectionMatcher = SELECTION_PATTERN.matcher(text);
 			if (selectionMatcher.matches()) {

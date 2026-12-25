@@ -174,6 +174,16 @@ public final class HuntingClient {
 
     // ------------------------------------------------------------------ HUD
 
+    /** Bazaar value and time of one view, for the Profit Summary. */
+    public static double[] summary(String view) {
+        BAZAAR.tick();
+        boolean sellOffer = "Sell Offer".equals(tracker.valueMode.get());
+        HuntingTrackerFeature.Snapshot s = tracker.snapshot(view);
+        double value = 0;
+        for (HuntingTrackerFeature.Line l : s.lines()) value += l.count() * BAZAAR.price(l.shard().bazaarId, sellOffer);
+        return new double[]{value, s.activeMs()};
+    }
+
     private static HudWidget.Content content(boolean preview) {
         if (icon == null) icon = new ItemStack(Items.LEAD);
         HuntingTrackerFeature.Snapshot s = tracker.snapshot();

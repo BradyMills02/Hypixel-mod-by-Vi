@@ -126,6 +126,13 @@ public class SlayerLootFeature extends Feature {
         return p.known() ? p.each() * n : 0;
     }
 
+    /** Coin value and time of one view, for the Profit Summary. */
+    public double[] summary(String view) {
+        double total = 0;
+        for (Map.Entry<String, Long> e : log.get(view).drops.entrySet()) total += value(e.getKey(), e.getValue());
+        return new double[]{total, log.activeMs(view, System.currentTimeMillis())};
+    }
+
     public void resetSession() { log.resetSession(); filter.clear(); lastKill = 0; }
 
     private HudWidget.Content panel(boolean preview) {

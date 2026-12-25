@@ -12,6 +12,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,7 +47,8 @@ import java.util.function.BooleanSupplier;
 /**
  * Debug feature: /lodestone scan &lt;name&gt; records the blocks around you, and in any Crystal Hollows lobby the mod
  * looks through loaded chunks for the same blocks and marks the spot you stood on. It only reads the world and draws.
- * The search sees through walls, so it only runs while the player has turned it on.
+ * A match stays hidden (no mark, message or route stop) until you have actually seen some of its blocks: on your
+ * screen, with nothing in the way.
  */
 public final class BlockScans implements CrystalHollowsState.Listener {
     private static final int[] MIN = {-20, -13, -20}, SIZE = {40, 32, 40}; // feet are one above the standing block
@@ -77,6 +80,25 @@ public final class BlockScans implements CrystalHollowsState.Listener {
     }
 
     private record Candidate(int x, int y, int z, int turns) {}
+
+    /** A match you have not looked at yet: which of its blocks you have seen so far. */
+    private static final class Unseen {
+        final Target target;
+        final Candidate at;
+        final List<BlockScan.Cell> cells;
+        final Set<BlockPos> seen = new HashSet<>();
+        int next;
+
+        Unseen(Target target, Candidate at) {
+            this.target = target;
+            this.at = at;
+            this.cells = target.scan.tellingCells();
+        }
+    }
+
+    private static final int BLOCKS_TO_SEE = 8, RAYS_PER_CHECK = 60;
+    private static final double SEE_RANGE = 64, VIEW_CONE = 0.64; // about 50 degrees either side of the crosshair
+    private final List<Unseen> unseen = new ArrayList<>();
 
     private final CrystalHollowsState state;
     private final BooleanSupplier searchOn;
@@ -289,6 +311,7 @@ public final class BlockScans implements CrystalHollowsState.Listener {
         targets.clear();
         all.forEach((k, scan) -> targets.put(k, new Target(scan)));
         found.clear();
+        unseen.clear();
         searched.clear();
         queue.clear();
         current = null;
@@ -305,9 +328,13 @@ public final class BlockScans implements CrystalHollowsState.Listener {
             return;
         }
         searching = true;
-        if (targets.isEmpty() || mc.player == null || mc.level == null
-                || !state.inCrystalHollows() || !state.lobbyReady()) return;
+        if (mc.player == null || mc.level == null || !state.inCrystalHollows() || !state.lobbyReady()) return;
         ClientLevel level = mc.level;
+        if (ticks % 5 == 0) look(mc, level);
+        if (targets.isEmpty()) {
+            ticks++;
+            return;
+        }
         long stop = System.nanoTime() + BUDGET_NANOS;
         if (++ticks % 10 == 0) recheck(level, stop);
         if (ticks % 20 == 1) { // start again from where you are now, so what is next to you is looked at first
@@ -389,8 +416,8 @@ public final class BlockScans implements CrystalHollowsState.Listener {
                 BlockScan.Verdict verdict = t.scan.verify(world, at.x(), at.y(), at.z(), turns);
                 if (t.scan.lastShare() > t.best + 0.1) {
                     t.best = t.scan.lastShare();
-                    SkyHubClient.LOGGER.info("[block scan] closest {} so far: {}% of its built blocks at {} {} {}",
-                            t.scan.name, Math.round(t.best * 100), at.x(), at.y(), at.z());
+                    SkyHubClient.LOGGER.info("[block scan] closest {} so far: {}% of its built blocks",
+                            t.scan.name, Math.round(t.best * 100));
                 }
                 switch (verdict) {
                     case MATCH -> { matched(t, at); return true; }
@@ -431,7 +458,39 @@ public final class BlockScans implements CrystalHollowsState.Listener {
         };
     }
 
+    /** The blocks matched. It is only shown once the player has seen it. */
     private void matched(Target t, Candidate at) {
+        unseen.add(new Unseen(t, at));
+    }
+
+    /** Counts which blocks of each hidden match are in view with nothing in the way, a few rays at a time. */
+    private void look(Minecraft mc, ClientLevel level) {
+        if (unseen.isEmpty()) return;
+        Vec3 eye = mc.player.getEyePosition(), facing = mc.player.getViewVector(1);
+        for (var it = unseen.iterator(); it.hasNext(); ) {
+            Unseen u = it.next();
+            int rays = 0;
+            for (int tried = 0; tried < u.cells.size() && rays < RAYS_PER_CHECK; tried++) {
+                BlockScan.Cell c = u.cells.get(u.next);
+                u.next = (u.next + 1) % u.cells.size();
+                BlockPos p = new BlockPos(u.at.x() + BlockScan.turnX(c.x(), c.z(), u.at.turns()), u.at.y() + c.y(),
+                        u.at.z() + BlockScan.turnZ(c.x(), c.z(), u.at.turns()));
+                Vec3 to = Vec3.atCenterOf(p), way = to.subtract(eye);
+                double away = way.length();
+                if (away > SEE_RANGE || away < 0.1 || way.scale(1 / away).dot(facing) < VIEW_CONE || u.seen.contains(p)
+                        || level.getBlockState(p).isAir()) continue;
+                rays++;
+                var hit = level.clip(new ClipContext(eye, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+                if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(p)) u.seen.add(p);
+            }
+            if (u.seen.size() >= BLOCKS_TO_SEE) {
+                it.remove();
+                show(u.target, u.at);
+            }
+        }
+    }
+
+    private void show(Target t, Candidate at) {
         BlockPos pos = new BlockPos(at.x(), at.y(), at.z());
         found.put(t.scan.name, pos);
         Chat.say("Found the scan " + t.scan.name + " at " + pos.toShortString() + ".");

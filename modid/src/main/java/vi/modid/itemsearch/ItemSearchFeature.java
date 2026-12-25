@@ -1,0 +1,21 @@
+package vi.modid.itemsearch;
+
+import vi.modid.core.Category;
+import vi.modid.core.Feature;
+import vi.modid.core.Setting;
+
+/** Remembers what is in your menus and island chests, so you can look an item up later. */
+public class ItemSearchFeature extends Feature {
+    public final Setting.Keybind key = add(new Setting.Keybind("open_key", "Open Search Key"));
+    public final Setting.Action forget;
+
+    public ItemSearchFeature(Runnable forgetAll) {
+        super("item_search", "Item Search",
+                "Press O or type /lodestone search to find any item you own. The mod learns a place when you open it: "
+                        + "ender chest, backpacks, sacks, wardrobe, accessory bag, vault and chests on your island. "
+                        + "Picking a place only lights it up, you still open it yourself.",
+                Category.ITEMS_PETS);
+        forget = add(new Setting.Action("forget", "Remembered Items", "Forget All", forgetAll).askFirst());
+        setEnabled(true);
+    }
+}

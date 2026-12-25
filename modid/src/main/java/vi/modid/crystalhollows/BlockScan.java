@@ -32,6 +32,11 @@ final class BlockScan {
         int at(int x, int y, int z);
     }
 
+    /** The blocks that tell this place apart: not air and not the kinds found everywhere underground. */
+    List<Cell> tellingCells() {
+        return cells.stream().filter(c -> c.block() != 0 && !COMMON.contains(palette.get(c.block()))).toList();
+    }
+
     /** A scanned block: offset from the standing block and what was there. */
     record Cell(int x, int y, int z, int block) {}
 

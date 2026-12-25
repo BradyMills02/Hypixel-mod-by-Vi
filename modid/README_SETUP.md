@@ -51,13 +51,13 @@ If nothing shows up when you mine
 
 ## New on this branch
 
-- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Saved in `config/skyhub_pet_wheel.json`.
+- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Optional "Equip From The Wheel" (off by default) passes your click to the pet instead. Saved in `config/skyhub_pet_wheel.json`.
 
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
 - **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
 - **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls, so it is off by default. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. It is off by default. A place is only marked after you have seen some of its blocks, never through walls. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
 - **Crystal Hollows Map** (Mining): places come from NPCs that talk to you, the sidebar, the Wishing Compass, coordinates players write in chat ("divan 690 100 280") and Skyblocker's own list if it is installed. For that, keep Skyblocker's Crystal Hollows waypoints and "Find in chat" on. The route uses the same list.
 - **Wishing Compass Solver**: use the compass, walk 8 or more blocks to the side in the same area, use it again. Needs the Crystals part of the tab list to know which ones you have.
 - **Metal Detector Helper**: walk past one Keeper, hold the detector and stand still for a second in one to three places. Chest list from SkyHanni's data (MIT, licence beside it).
@@ -534,3 +534,13 @@ confirmed in `logs/latest.log`).
 - **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
   Lets you hide the sack spam and still see pickups.
 - **Quiver Warning** (Combat): alert when the quiver is low or empty.
+
+## Item Search and Shopping List
+
+- Item Search: press **O** (rebindable) or type `/lodestone search`. It only knows what it has seen, so open your
+  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Clicking a place only lights
+  it up. Vanilla also puts the Friends List on O; on SkyBlock, Item Search takes the key.
+- Shopping List: add items from Item Search (**+ List** or **Add to list**). It shows left of any open inventory or
+  chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+- Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
+- Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.

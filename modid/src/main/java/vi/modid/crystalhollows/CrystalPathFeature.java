@@ -124,10 +124,11 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider miningScale = add(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
     public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
-    // Off by default, by Brady's choice: it finds places through walls, which Hypixel may not allow.
+    // Off by default, by Brady's choice: it looks through blocks you can't see yet. A match is only marked after you
+    // have seen some of its blocks (BlockScans).
     // Not the id "find_by_blocks": that one was on by default for a while, and configs saved it as on.
     public final Setting.Bool blockSearch = add(new Setting.Bool("block_search",
-            "Find Places By Their Blocks (sees through walls)", false));
+            "Find Places By Their Blocks (marks them once you see them)", false));
     // New id on purpose: configs saved with the old "on" default must pick up the new one.
     public final Setting.Bool ignoreHeld = addDev(new Setting.Bool("test_show_held",
             "Show Places I Already Have", false));

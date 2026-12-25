@@ -227,7 +227,6 @@ public final class GlaciteTunnelsClient {
 		}
 
 		Map<String, Double> values = new HashMap<>();
-		double tax = vi.modid.core.Features.MOD_SETTINGS.taxFraction();
 		double oreTotal = 0, corpseTotal = 0, keySpent = 0;
 		boolean oreStarted = !feature.ore.items(mode).isEmpty();
 		boolean corpseStarted = !feature.corpse.items(mode).isEmpty();
@@ -241,9 +240,7 @@ public final class GlaciteTunnelsClient {
 
 		Map<String, Long> cascaded = cascadeGemstones(feature.ore.items(mode));
 		for (Map.Entry<String, Long> e : cascaded.entrySet()) {
-			String id = GlaciteItems.bazaarId(e.getKey());
-			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue() * price * (1 - tax);
+			double value = worth(e.getKey(), e.getValue());
 			values.put(e.getKey(), value);
 			oreTotal += value;
 		}
@@ -252,9 +249,7 @@ public final class GlaciteTunnelsClient {
 				keySpent += e.getValue().count;
 				continue;
 			}
-			String id = GlaciteItems.bazaarId(e.getKey());
-			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue().count * price * (1 - tax);
+			double value = worth(e.getKey(), e.getValue().count);
 			values.merge(e.getKey(), value, Double::sum);
 			corpseTotal += value;
 		}
@@ -291,6 +286,26 @@ public final class GlaciteTunnelsClient {
 			p.note(feature.prices.status(), Panel.RED);
 		}
 		return footer(p);
+	}
+
+	/** For the Profit Summary: {ore, corpse loot, keys spent, active ms}, worked out the same way as the panel. */
+	public static double[] summary(PeriodTracker.Mode mode) {
+		feature.prices.tick();
+		feature.ore.tick(); // starts a new day even while the tracker is off
+		feature.corpse.tick();
+		double ore = 0, corpse = 0, keys = 0;
+		for (var e : cascadeGemstones(feature.ore.items(mode)).entrySet()) ore += worth(e.getKey(), e.getValue());
+		for (var e : feature.corpse.items(mode).entrySet()) {
+			if (KEY_COST_PSEUDO_ITEM.equals(e.getKey())) keys += e.getValue().count;
+			else corpse += worth(e.getKey(), e.getValue().count);
+		}
+		long activeMs = Math.max(feature.ore.activeMs(mode, feature.pauseMs()), feature.corpse.activeMs(mode, feature.pauseMs()));
+		return new double[]{ore, corpse, keys, activeMs};
+	}
+
+	private static double worth(String name, double count) {
+		String id = GlaciteItems.bazaarId(name);
+		return id == null ? 0 : count * feature.prices.price(id, feature.sellOffer()) * (1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction());
 	}
 
 	private static HudWidget.Content footer(Panel p) {

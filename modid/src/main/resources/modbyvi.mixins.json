@@ -7,8 +7,11 @@
     "AngryParticleMixin",
     "ChatComponentMixin",
     "EntityTeamColorMixin",
+    "FriendsKeyMixin",
     "HollowsPacketMixin",
-    "MinecraftGlowMixin"
+    "MinecraftGlowMixin",
+    "PetWheelHideChestMixin",
+    "PetWheelHideMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 1
