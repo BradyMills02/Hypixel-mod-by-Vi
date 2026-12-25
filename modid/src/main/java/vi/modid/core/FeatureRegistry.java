@@ -28,10 +28,9 @@ public final class FeatureRegistry {
         return out;
     }
 
-    /** True if this feature is an unfinished placeholder and the user has asked to hide those. */
+    /** True for unfinished placeholders. To show one again, take "(placeholder)" off its description in Features. */
     private static boolean hidden(Feature f) {
-        return f.description().startsWith("(placeholder)")
-                && Features.MISC_SETTINGS != null && Features.MISC_SETTINGS.hideBrokenFeatures.get();
+        return f.description().startsWith("(placeholder)");
     }
 
     /**
