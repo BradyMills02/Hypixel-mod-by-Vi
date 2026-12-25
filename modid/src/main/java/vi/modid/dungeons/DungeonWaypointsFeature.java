@@ -26,6 +26,7 @@ public class DungeonWaypointsFeature extends DungeonFeature {
     private static final Gson GSON = new Gson();
 
     public final Setting.Action importClip = add(new Setting.Action("import", "Import Odin Waypoints From Clipboard", "Import", this::importFromClipboard));
+    public final Setting.Bool hideTaken = add(new Setting.Bool("hide_taken", "Hide A Secret Once It's Taken", true));
     public final Setting.Bool titles = add(new Setting.Bool("titles", "Show Waypoint Names", true));
     public final Setting.Slider titleSize = add(new Setting.Slider("title_size", "Name Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Slider width = add(new Setting.Slider("width", "Line Width", 2, 1, 6, 1));

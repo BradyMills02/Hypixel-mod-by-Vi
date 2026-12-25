@@ -560,7 +560,9 @@ Imports the text Odin's `/dwp export` makes (Base64 or plain JSON): copy it, the
 Importing again replaces the list, and the old one is kept as `config/skyhub_dungeon_waypoints.previous.json`. Unlike
 Odin, walls hide the waypoints, and links are not loaded. Rooms are recognised with Odin's room list (BSD 3-Clause, see
 `assets/modbyvi/dungeons/ODIN_LICENSE.txt`). With the Dungeon Debug Log on, `[dungeon] room` lines say which room it
-found and `[dungeon] unknown room` lines which ones it doesn't know.
+found and `[dungeon] unknown room` lines which ones it doesn't know. A waypoint marked as a secret hides for the rest of
+the run when you click its chest, lever or skull, its chest is open, its item is picked up near you or a bat dies there;
+`[dungeon] secret` lines say which one and why. Lists imported before 0.32.0 must be imported again for this.
 
 **Dungeon Map (beta, Map)**
 - Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).
