@@ -109,7 +109,7 @@ public class DianaEventsScreen extends Screen {
             ui.whole(g, result, left + 2, bottom + 3, right - left - 4, Ui.GREEN);
             bottom += ui.lineH();
         }
-        ui.whole(g, (open == null ? "Click an event to see its drops and mobs. " : "") + "Drops are valued at today's prices.",
+        ui.whole(g, (open == null ? "Click an event to see its drops and mobs. " : "") + (feature.pricesLoaded() ? "Drops are valued at today's prices." : feature.priceStatus()),
                 left + 2, bottom + 3, right - left - 4, Ui.GRAY);
     }
 

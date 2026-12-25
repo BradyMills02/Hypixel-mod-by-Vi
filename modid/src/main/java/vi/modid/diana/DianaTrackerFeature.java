@@ -439,6 +439,10 @@ public class DianaTrackerFeature extends Feature {
         long now = System.currentTimeMillis();
         if (now - pastEventsAt < 1000) return pastEvents;
         pastEventsAt = now;
+        if (!isEnabled()) { // the tracker loads the prices itself while it's on
+            prices.tick();
+            if (auctionPrices.get()) LowestBinPrices.SHARED.tick();
+        }
         int current = SkyBlockTime.electionYear(now);
         List<PastEvent> out = new ArrayList<>();
         synchronized (tracker) {
