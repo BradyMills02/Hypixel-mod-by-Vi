@@ -82,13 +82,18 @@ public final class ShoppingListPanel {
             ItemPricer.tickShared(); // so Bazaar names are known to be clickable
         }
         AbstractContainerScreenAccessor box = (AbstractContainerScreenAccessor) menu;
+        // no room beside a menu in a tiny window: leave its slots alone
+        if (box.modbyvi$getLeftPos() < 100) {
+            shown = false;
+            return;
+        }
         ui.begin();
         int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
         x = 4;
         w = Math.max(92, Math.min(150, box.modbyvi$getLeftPos() - 8));
         int rowH = ui.lineH() + Ui.CHIP_H + 4, head = ui.lineH() + 8;
         int fit = Math.max(1, (screenH - 8 - head - 4) / rowH);
-        int rows = Math.min(fit, list.size());
+        int rows = Math.min(Math.min(fit, 8), list.size()); // the rest scroll; long lists were slow to draw
         scroll = Math.max(0, Math.min(list.size() - rows, scroll));
         h = head + rows * rowH + 4;
         y = Math.max(4, Math.min(box.modbyvi$getTopPos(), screenH - h - 4));

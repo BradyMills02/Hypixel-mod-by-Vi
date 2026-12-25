@@ -93,6 +93,11 @@ public class SkyHubClient implements ClientModInitializer {
         // gaps filled from other SkyBlock mods (display / alerts only)
         Features.OTHER_MODS.install();
         Features.SLAYER_LOOT.install(configDir);
+        Features.KUUDRA_RUN.init(configDir);
+        vi.modid.kuudra.KuudraRun.register();
+        Features.KUUDRA_RUN.register();
+        Features.KUUDRA_PROFIT.install(configDir);
+        vi.modid.kuudra.KuudraRun.onEnd(Features.KUUDRA_PROFIT::runEnded);
         Features.VISITORS.install();
         Features.CROP_FEVER.install();
         Features.GLACITE.install();
@@ -161,7 +166,6 @@ public class SkyHubClient implements ClientModInitializer {
             "/lodestone profit - profit from all trackers",
             "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
-            "/lodestone scan <name> - save the blocks around you as a place",
             "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
 
     /** Dungeon run state (shared) and every dungeon feature. */

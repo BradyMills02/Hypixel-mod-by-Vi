@@ -1,6 +1,7 @@
 package vi.modid.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -46,9 +47,12 @@ import vi.modid.skyblock.Text;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -76,10 +80,12 @@ public final class ItemSearchClient {
     private static long clickedAt;
 
     // what "show me" is pointing at
-    private static String targetPlace, targetKey;
+    private static final Set<String> targetPlaces = new HashSet<>();
+    private static String targetKey;
     private static long targetUntil;
-    private static BlockPos targetPos, targetPos2;
-    private static boolean targetVisible;
+    /** The outlined island chests: one block, or two for a double chest. */
+    private static final List<BlockPos[]> targetChests = new ArrayList<>();
+    private static List<BlockPos[]> visibleChests = List.of();
 
     private ItemSearchClient() {}
 
@@ -91,6 +97,8 @@ public final class ItemSearchClient {
                 new KeyMapping("key.modbyvi.item_search", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
         feature.key.attach(openKey);
         ClientTickEvents.END_CLIENT_TICK.register(ItemSearchClient::tick);
+        // quitting must not lose the last few seconds of sack changes
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> INDEX.flush(System.currentTimeMillis(), true));
         ChatFeed.register((message, overlay) -> { if (!overlay) sackChat(message); });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) clicked(level.getBlockState(hit.getBlockPos()), hit.getBlockPos());
@@ -100,10 +108,11 @@ public final class ItemSearchClient {
             if (screen instanceof AbstractContainerScreen<?> menu) watch(menu);
         });
         WorldRender.register(frame -> {
-            if (!targetVisible || targetPos == null || System.currentTimeMillis() > targetUntil) return;
+            if (visibleChests.isEmpty() || System.currentTimeMillis() > targetUntil) return;
             WorldRender.Frame f2 = frame.occluded(); // never drawn through walls
-            f2.blockBox(targetPos.getX(), targetPos.getY(), targetPos.getZ(), Ui.ACCENT, 3f);
-            if (targetPos2 != null) f2.blockBox(targetPos2.getX(), targetPos2.getY(), targetPos2.getZ(), Ui.ACCENT, 3f);
+            for (BlockPos[] chest : visibleChests) {
+                for (BlockPos p : chest) f2.blockBox(p.getX(), p.getY(), p.getZ(), Ui.ACCENT, 3f);
+            }
         });
     }
 
@@ -191,8 +200,9 @@ public final class ItemSearchClient {
         levelTicks++;
         ticks++;
         long now = System.currentTimeMillis();
-        if (ticks % 4 == 0) targetVisible = targetPos != null && now < targetUntil && SkyBlockLocation.is("Private Island")
-                && (inSight(mc, targetPos) || targetPos2 != null && inSight(mc, targetPos2));
+        if (ticks % 4 == 0) visibleChests = now < targetUntil && SkyBlockLocation.is("Private Island")
+                ? targetChests.stream().filter(c -> Arrays.stream(c).anyMatch(p -> inSight(mc, p))).toList()
+                : List.of();
         if (!feature.isEnabled() || ticks % 20 != 0) return;
         // the island name lags a second behind a world change, and the Rift has its own inventory
         if (levelTicks > 100 && onSkyBlock() && !SkyBlockLocation.is("The Rift")) {
@@ -365,34 +375,51 @@ public final class ItemSearchClient {
         long stored = MenuNames.stored(lore);
         if (stored < 0) return;
         ItemIndex.Item item = ItemStacks.read(stack, stored);
-        if (item != null) place.items.add(item);
+        if (item == null) return;
+        item.lore = null; // a sack slot's lore is about the sack, and its stored amount goes stale
+        place.items.add(item);
     }
 
     // ------------------------------------------------------------ show me
 
-    /** Points out one place an item was seen. Sends and clicks nothing. */
-    public static void show(ItemIndex.Item item, ItemIndex.Hit hit) {
+    /**
+     * Points out the places an item was seen: island chests are outlined when in sight, and the item lights up
+     * in the other menus once you open them yourself. Sends and clicks nothing.
+     */
+    public static void show(ItemIndex.Item item, List<ItemIndex.Hit> hits) {
         clearTarget();
-        targetPlace = hit.placeId();
+        if (hits.isEmpty()) return;
         targetKey = item.key;
         targetUntil = System.currentTimeMillis() + TARGET_MS;
-        ItemIndex.Place p = hit.place();
+        ItemIndex.Hit main = null; // the fullest place that is not on you, else the first
+        for (ItemIndex.Hit hit : hits) {
+            targetPlaces.add(hit.placeId());
+            ItemIndex.Place p = hit.place();
+            if (!p.live() && (main == null || hit.count() > main.count())) main = hit;
+            if (p.kind != ItemIndex.Kind.CHEST || p.pos == null || targetChests.size() >= 16) continue;
+            BlockPos first = new BlockPos(p.pos[0], p.pos[1], p.pos[2]);
+            targetChests.add(p.pos2 == null ? new BlockPos[]{first}
+                    : new BlockPos[]{first, new BlockPos(p.pos2[0], p.pos2[1], p.pos2[2])});
+        }
+        if (main == null) main = hits.getFirst();
+        ItemIndex.Place p = main.place();
+        int more = hits.size() - 1;
+        String also = more == 0 ? "" : " and " + more + (more == 1 ? " other place" : " other places");
         if (p.kind == ItemIndex.Kind.CHEST && p.pos != null) {
-            targetPos = new BlockPos(p.pos[0], p.pos[1], p.pos[2]);
-            if (p.pos2 != null) targetPos2 = new BlockPos(p.pos2[0], p.pos2[1], p.pos2[2]);
-            Chat.say(item.name + " is in the " + p.label.replace("Chest at", "chest at") + " on your island. "
-                    + (SkyBlockLocation.is("Private Island") ? "It is outlined when you can see it." : "Go to your island to see it outlined."));
+            Chat.say(item.name + " is in the " + p.label.replace("Chest at", "chest at") + also + " on your island. "
+                    + (SkyBlockLocation.is("Private Island") ? "Chests are outlined when you can see them." : "Go to your island to see it outlined."));
         } else if (p.live()) {
-            Chat.say(item.name + " is in your " + p.label.toLowerCase(java.util.Locale.ROOT) + ". Open your inventory to see it lit up.");
+            Chat.say(item.name + " is in your " + p.label.toLowerCase(java.util.Locale.ROOT) + also + ". Open your inventory to see it lit up.");
         } else {
-            Chat.say(item.name + " is in your " + p.label + ". Open it to see the item lit up.");
+            Chat.say(item.name + " is in your " + p.label + also + ". Open it to see the item lit up.");
         }
     }
 
     private static void clearTarget() {
-        targetPlace = targetKey = null;
-        targetPos = targetPos2 = null;
-        targetVisible = false;
+        targetPlaces.clear();
+        targetKey = null;
+        targetChests.clear();
+        visibleChests = List.of();
     }
 
     private static boolean inSight(Minecraft mc, BlockPos pos) {
@@ -408,16 +435,27 @@ public final class ItemSearchClient {
         return false;
     }
 
+    private static final Pattern STORAGE_PAGE = Pattern.compile("^(?:Ender Chest Page (\\d+)|Backpack Slot (\\d+))$");
+
     private static void light(AbstractContainerScreen<?> menu, MenuNames.Menu where, List<Slot> lit) {
         lit.clear();
         if (targetKey == null || System.currentTimeMillis() > targetUntil) return;
-        List<Slot> look;
-        if (targetPlace.equals("inventory") || targetPlace.equals("armor")) {
-            look = menu.getMenu().slots.stream()
-                    .filter(s -> Minecraft.getInstance().player != null && s.container == Minecraft.getInstance().player.getInventory()).toList();
-        } else if (where != null && where.id().equals(targetPlace)) {
-            look = containerSlots(menu);
-        } else return;
+        if (menu.getTitle().getString().equals("Storage")) { // the page buttons of the /storage overview
+            for (Slot slot : containerSlots(menu)) {
+                Matcher m = STORAGE_PAGE.matcher(Text.name(slot.getItem()));
+                if (m.matches() && targetPlaces.contains((m.group(1) != null ? "ender_" + m.group(1) : "backpack_" + m.group(2)))) {
+                    lit.add(slot);
+                }
+            }
+            return;
+        }
+        List<Slot> look = new ArrayList<>();
+        if (targetPlaces.contains("inventory") || targetPlaces.contains("armor")) {
+            menu.getMenu().slots.stream()
+                    .filter(s -> Minecraft.getInstance().player != null && s.container == Minecraft.getInstance().player.getInventory())
+                    .forEach(look::add);
+        }
+        if (where != null && targetPlaces.contains(where.id())) look.addAll(containerSlots(menu));
         for (Slot slot : look) {
             ItemStack stack = slot.getItem();
             ItemIndex.Item item = ItemStacks.read(stack, 1);
