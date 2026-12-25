@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.32.0",
+    "title": "Taken secrets hide their waypoint",
+    "lines": [
+      "In Dungeon Waypoints, a secret's waypoint now goes away once the chest, lever, essence, item or bat is taken. It is back next run.",
+      "Import your waypoints once more after updating. The old import didn't save which ones are secrets.",
+      "Turn it off with 'Hide A Secret Once It's Taken'."
+    ]
+  },
+  {
+    "version": "0.31.0",
+    "title": "Dungeon waypoints from Odin",
+    "lines": [
+      "You can now import dungeon waypoints made for Odin. They show in the room you are in, with their colors and names.",
+      "Copy the waypoint text, then go to Dungeons, Map, Dungeon Waypoints, turn it on and press Import. /vidwp import works too.",
+      "Walls hide them, so you see a waypoint once it is in view.",
+      "It is a beta: if a room shows nothing, turn on the Dungeon Debug Log and send the log."
+    ]
+  },
+  {
     "version": "0.30.0",
     "title": "Diana panels show Event, Total or Session",
     "lines": [
