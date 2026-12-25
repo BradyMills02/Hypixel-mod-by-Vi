@@ -60,3 +60,5 @@ jar {
         rename { "LICENSE_modbyvi" }
     }
 }
+
+fabricApi { configureTests { createSourceSet = true; modId = "modbyvi-test"; enableGameTests = false; enableClientGameTests = true; eula = true } }
