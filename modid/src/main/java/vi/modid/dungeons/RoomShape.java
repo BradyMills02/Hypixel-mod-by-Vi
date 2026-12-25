@@ -21,9 +21,12 @@ public final class RoomShape {
 
     /** A room's corner block in the world and its turn. */
     public record Placement(Turn turn, int cornerX, int cornerZ) {
+        public int blockX(OdinWaypoint w) { return cornerX + (int) turn.x(w.x(), w.z()); }
+        public int blockZ(OdinWaypoint w) { return cornerZ + (int) turn.z(w.x(), w.z()); }
+
         /** World bounds {minX, minY, minZ, maxX, maxY, maxZ} of a waypoint. Heights are not relative to the room. */
         public double[] toWorld(OdinWaypoint w) {
-            double cx = cornerX + turn.x(w.x(), w.z()) + 0.5, cz = cornerZ + turn.z(w.x(), w.z()) + 0.5;
+            double cx = blockX(w) + 0.5, cz = blockZ(w) + 0.5;
             double ax = turn.x(w.minX() - 0.5, w.minZ() - 0.5), az = turn.z(w.minX() - 0.5, w.minZ() - 0.5);
             double bx = turn.x(w.maxX() - 0.5, w.maxZ() - 0.5), bz = turn.z(w.maxX() - 0.5, w.maxZ() - 0.5);
             return new double[]{cx + Math.min(ax, bx), w.y() + w.minY(), cz + Math.min(az, bz),

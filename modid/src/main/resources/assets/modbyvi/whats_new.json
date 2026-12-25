@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.32.0",
+    "title": "Taken secrets hide their waypoint",
+    "lines": [
+      "In Dungeon Waypoints, a secret's waypoint now goes away once the chest, lever, essence, item or bat is taken. It is back next run.",
+      "Import your waypoints once more after updating. The old import didn't save which ones are secrets.",
+      "Turn it off with 'Hide A Secret Once It's Taken'."
+    ]
+  },
+  {
     "version": "0.31.0",
     "title": "Dungeon waypoints from Odin",
     "lines": [

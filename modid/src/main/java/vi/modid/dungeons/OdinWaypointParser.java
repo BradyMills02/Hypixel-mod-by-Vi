@@ -79,7 +79,13 @@ public final class OdinWaypointParser {
         if (b == null) b = new double[]{0, 0, 0, 1, 1, 1};
         boolean filled = o.has("filled") && o.get("filled").getAsBoolean();
         return new OdinWaypoint((int) p[0], (int) p[1], (int) p[2], color(o.get("color")), filled,
-                b[0], b[1], b[2], b[3], b[4], b[5], title(o.get("title")));
+                b[0], b[1], b[2], b[3], b[4], b[5], title(o.get("title")), secret(o));
+    }
+
+    /** Older files say "secret": true, newer ones "type": "SECRET". */
+    private static boolean secret(JsonObject o) {
+        if (o.has("type") && o.get("type").isJsonPrimitive()) return o.get("type").getAsString().equals("SECRET");
+        return o.has("secret") && o.get("secret").isJsonPrimitive() && o.get("secret").getAsBoolean();
     }
 
     /** The numbers under the first set of names that is there, or null if none is or one is out of range. */

@@ -17,7 +17,7 @@ import java.util.List;
 public final class DungeonWaypointsClient {
     private DungeonWaypointsClient() {}
 
-    private record Marker(AABB box, int argb, boolean filled, String title) {}
+    private record Marker(AABB box, OdinWaypoint waypoint) {}
 
     private static DungeonRooms.Current room;
     private static List<OdinWaypoint> source = List.of();
@@ -25,6 +25,7 @@ public final class DungeonWaypointsClient {
 
     public static void register(DungeonWaypointsFeature f) {
         DungeonRooms.register();
+        SecretsTaken.register(f);
         WorldRender.register(frame -> {
             if (f.isEnabled() && DungeonRooms.current() != null) draw(f, DungeonRooms.current(), frame.occluded());
         });
@@ -45,16 +46,18 @@ public final class DungeonWaypointsClient {
         float width = f.width.get().floatValue();
         Vec3 cam = frame.cameraPos();
         for (Marker m : markers) {
-            if (m.argb >>> 24 != 0) { // see-through colours are used for waypoints that are only a name
-                frame.box(m.box, m.argb, width);
-                if (m.filled) fill(frame, m.box, (m.argb & 0xFFFFFF) | (m.argb >>> 24) * 2 / 5 << 24);
+            OdinWaypoint w = m.waypoint;
+            if (f.hideTaken.get() && SecretsTaken.taken(now.name(), w)) continue;
+            if (w.argb() >>> 24 != 0) { // see-through colours are used for waypoints that are only a name
+                frame.box(m.box, w.argb(), width);
+                if (w.filled()) fill(frame, m.box, (w.argb() & 0xFFFFFF) | (w.argb() >>> 24) * 2 / 5 << 24);
             }
-            if (m.title == null || !f.titles.get()) continue;
+            if (w.title() == null || !f.titles.get()) continue;
             // Move the name out of its block towards you, or the block would hide it.
             Vec3 c = m.box.getCenter(), to = cam.subtract(c);
             double far = to.length();
             Vec3 at = c.add(to.normalize().scale(Math.max(0, Math.min(0.9, far - 0.5))));
-            frame.label(m.title, at, (float) (f.titleSize.get() * Math.max(1, far / 14)), 0xFFFFFFFF);
+            frame.label(w.title(), at, (float) (f.titleSize.get() * Math.max(1, far / 14)), 0xFFFFFFFF);
         }
     }
 
@@ -63,7 +66,7 @@ public final class DungeonWaypointsClient {
         for (OdinWaypoint w : list) {
             double[] b = p.toWorld(w);
             // A little bigger than the block, so the block's own faces don't cover it.
-            out.add(new Marker(new AABB(b[0], b[1], b[2], b[3], b[4], b[5]).inflate(0.003), w.argb(), w.filled(), w.title()));
+            out.add(new Marker(new AABB(b[0], b[1], b[2], b[3], b[4], b[5]).inflate(0.003), w));
         }
         return out;
     }
