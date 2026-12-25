@@ -14,6 +14,7 @@ import vi.modid.diana.BurrowPace.Phase;
 import vi.modid.diana.BurrowSpeedFeature;
 import vi.modid.diana.DianaChat;
 import vi.modid.diana.KnownSpots;
+import vi.modid.diana.SkyBlockTime;
 import vi.modid.diana.TravelBook;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
@@ -58,6 +59,9 @@ public final class BurrowSpeedClient {
         TRAVEL.load(SafeFiles.readJson(travelFile, GSON, TravelBook.Data.class, SkyHubClient.LOGGER));
         SPOTS.load(SafeFiles.readJson(spotsFile, GSON, new TypeToken<List<int[]>>() {}.getType(), SkyHubClient.LOGGER));
         TrackerFiles.bind(log, configDir.resolve("skyhub_burrow_speed.json"), BurrowPace.Pile.class);
+        // Burrow Speed was new in term 533, so everything it counted before it had an Event view is from that event
+        log.withEvent(() -> String.valueOf(SkyBlockTime.electionYear(System.currentTimeMillis())),
+                (term, total) -> term.equals("533") ? total.copy() : new BurrowPace.Pile());
         ChatFeed.register((message, overlay) -> { if (!overlay) onChat(DianaChat.clean(message.getString())); });
         ClientTickEvents.END_CLIENT_TICK.register(BurrowSpeedClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> save());
