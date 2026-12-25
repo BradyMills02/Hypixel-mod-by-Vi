@@ -66,6 +66,12 @@ If nothing shows up when you mine
 - Each of these has a "Log ... (debug)" switch. If one does nothing, turn it on, try again and send `logs/latest.log`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
 
+## Dev tab (debug settings)
+
+Every "Log ... (debug)" switch and test tool is on the **Dev** tab at the bottom of the sidebar, grouped by the tab its
+feature is on. Click a group to open it. Wherever these notes say to turn on a "Log ..." switch, look there.
+The lines go to `logs/latest.log`.
+
 ## What's new in this version
 
 - **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays
@@ -87,7 +93,7 @@ If nothing shows up when you mine
 - **Crystal Path Lines** (Mining tab): remembers where you picked up each crystal in the current lobby; once you
   have all five it draws the shortest route (or lines between every pair).
 
-Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
+Debug: turn on "Extra Debug Logs" in Dev > Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
 `[crystal chat]` lines if a trigger doesn't fire.
 
 ---
@@ -118,7 +124,7 @@ Panels (each has its own Show switch, and Edit HUD moves them):
 - **Diana Mobs**: mobs dug out, their share of all mobs and mobs per hour. "Mobs Order" sorts by rarity or by count.
 - **Diana Treasures**: what treasure burrows gave you, read from "RARE DROP! You dug out a ..." and "Wow! You dug out X
   coins!". Coins are split by size ("One Line per Coin Size" off puts them on one line). They count here even when a
-  Crown of Avarice takes them. Counted since 0.15.0, so its per hour numbers only use the time since then.
+  Crown of Avarice takes them. Counted since 0.19.0, so its per hour numbers only use the time since then.
 - **Diana Stats** and **Crown of Avarice**.
 - "Dark Box Behind Diana Panels" turns the box behind all of them on or off.
 
@@ -247,7 +253,7 @@ trophy fish/frog tier, Tree Gift bonus drops. Optional totem sound. "Test With H
 
 **Not confirmed in-game yet**: the Trophy Frog chat wording (I match "TROPHY FROG! You caught ... TIER"), the
 exact Tree Gift hover text, and the inventory-click buttons. Debug toggles: "Log Fishing Chat / Bait / Items",
-"Log Tree Gift Chat", "Log Drops", and Mod Settings > Verbose Debug Logging for `[item feed]` lines.
+"Log Tree Gift Chat", "Log Drops", and Dev > Mod Settings > "Extra Debug Logs" for `[item feed]` lines.
 
 # Hook & Bobber Timer (Fishing > Hook & Bobber Timer)
 
@@ -501,7 +507,7 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner, and
   `[dungeon] map secrets` lines show the action bar text each count came from.
 
-**If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
+**If something doesn't trigger:** turn on Dev > Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
 
 ## Working alongside other SkyBlock mods
