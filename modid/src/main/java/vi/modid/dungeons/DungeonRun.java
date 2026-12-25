@@ -85,6 +85,8 @@ public final class DungeonRun {
     public static String bossName = "";
     /** True once Mort's start line was seen; false when the run clock only comes from the sidebar (joined late, reconnected). */
     public static boolean startSeen;
+    /** True once the "Defeated ... in" line was seen, so the run was won. */
+    public static boolean defeated;
     /** F7 / M7 phase start times (Maxor, Storm, Goldor, Core opened, Necron, Wither King). */
     public static final Map<String, Long> phases = new LinkedHashMap<>();
     public static double secretsPct = -1;
@@ -190,6 +192,7 @@ public final class DungeonRun {
         start = bloodOpen = watcherSpawned = bloodDone = bossEntry = end = 0;
         bossName = "";
         startSeen = false;
+        defeated = false;
         phases.clear();
         secretsPct = -1;
         crypts = deaths = puzzles = completedRooms = clearedPct = -1;
@@ -241,6 +244,7 @@ public final class DungeonRun {
         } else if (CORE_OPEN.matcher(s).matches()) {
             if (!phases.containsKey("Core")) phases.put("Core", now);
         } else if ((m = DEFEATED.matcher(s)).matches()) {
+            defeated = true;
             finish(now);
         } else if (EXTRA_STATS.matcher(s).matches()) {
             finish(now);

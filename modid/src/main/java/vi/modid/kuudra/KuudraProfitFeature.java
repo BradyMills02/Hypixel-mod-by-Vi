@@ -22,6 +22,7 @@ import vi.modid.tracker.ResetArm;
 import vi.modid.tracker.TrackerFiles;
 import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
+import vi.modid.tracker.WhenPriced;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -54,6 +55,7 @@ public class KuudraProfitFeature extends Feature {
 
     private final PeriodLog<KuudraChestLogic.Pile> log = new PeriodLog<>(KuudraChestLogic.Pile::new);
     private final KuudraChestReader reader = new KuudraChestReader();
+    private final WhenPriced pricing = new WhenPriced();
     private long lastEvent;
     private boolean inHollow;
     private int ticks;
@@ -87,10 +89,11 @@ public class KuudraProfitFeature extends Feature {
             LowestBinPrices.SHARED.tick();
         }
         log.tick(now, TrackerUi.ms(idle), true);
+        bookPriced(now);
         if (++ticks % 20 != 0) return;
         inHollow = Sidebar.lines(mc).stream().anyMatch(l -> l.replace('’', '\'').contains("Kuudra's Hollow"));
         if (inHollow) log.activity(now);
-        if (inHollow || now - lastEvent < 300_000) {
+        if (inHollow || now - lastEvent < 300_000 || !pricing.isEmpty()) {
             ItemPricer.tickShared();
             LowestBinPrices.SHARED.tick();
         }
@@ -104,6 +107,16 @@ public class KuudraProfitFeature extends Feature {
         if (debug.get()) LOGGER.info("[kuudra chest] line '{}' -> {}", line, chest == null ? "no chest seen, not counted" : "counted");
         if (chest == null) return;
         activity(now);
+        pricing.add(now, () -> book(chest));
+        bookPriced(now);
+    }
+
+    private void bookPriced(long now) {
+        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded(), now);
+    }
+
+    private void book(KuudraChestLogic.Chest chest) {
+        KuudraChestLogic.Type type = chest.type();
         KuudraChestLogic.Value value = KuudraChestLogic.value(chest.items(), KuudraProfitFeature::price);
         KuudraChestLogic.Value key = type == KuudraChestLogic.Type.FREE ? null
                 : KuudraChestLogic.keyCost(chest.tier(), faction.get().equals("Mage") ? "ENCHANTED_MYCELIUM" : "ENCHANTED_RED_SAND", discount.get(),
@@ -117,10 +130,14 @@ public class KuudraProfitFeature extends Feature {
 
     private void reroll(KuudraChestLogic.Chest chest, boolean kismet) {
         if (!isEnabled()) return;
-        double cost = price(kismet ? "KISMET_FEATHER" : "WHEEL_OF_FATE");
-        activity(System.currentTimeMillis());
-        log.add(p -> p.addReroll(chest.type(), chest.tier(), cost));
-        if (debug.get()) LOGGER.info("[kuudra chest] booked {} reroll: {}", kismet ? "chest" : "shard", cost);
+        long now = System.currentTimeMillis();
+        activity(now);
+        pricing.add(now, () -> {
+            double cost = price(kismet ? "KISMET_FEATHER" : "WHEEL_OF_FATE");
+            log.add(p -> p.addReroll(chest.type(), chest.tier(), cost));
+            if (debug.get()) LOGGER.info("[kuudra chest] booked {} reroll: {}", kismet ? "chest" : "shard", cost);
+        });
+        bookPriced(now);
     }
 
     /** Bazaar sell offer, else lowest BIN, else 0. */

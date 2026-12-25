@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -73,20 +74,37 @@ public final class ChestValueClient {
         if (cs == null) return null;
         double cost = cost(cs);
         if (cost < 0) return null;
-        List<Priced> items = items(cs);
-        if (items.isEmpty()) return null;
-        double total = 0;
+        if (feature.debug.get()) items(cs); // logs the menu
+        // copies, so it can be priced again after the menu is gone
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Slot slot : cs.getMenu().slots)
+            if (!(slot.container instanceof Inventory) && !isFiller(slot.getItem())) stacks.add(slot.getItem().copy());
+        if (stacks.isEmpty()) return null;
+        boolean needsKey = Text.lore(button(cs, "Open Reward Chest")).stream()
+                .anyMatch(l -> DungeonRun.clean(l).equalsIgnoreCase("Dungeon Chest Key"));
+        return chest(title(cs).replace(" Chest", ""), stacks, needsKey, cost, System.currentTimeMillis());
+    }
+
+    private static DungeonProfitLogic.Chest chest(String type, List<ItemStack> stacks, boolean needsKey, double coins, long seen) {
+        double total = 0, cost = coins;
         int unpriced = 0;
-        for (Priced it : items) {
-            total += it.value();
-            if (it.value() <= 0) unpriced++;
+        for (ItemStack st : stacks) {
+            double v = value(st);
+            total += v;
+            if (v <= 0) unpriced++;
         }
-        ItemStack open = button(cs, "Open Reward Chest");
-        if (Text.lore(open).stream().anyMatch(l -> DungeonRun.clean(l).equalsIgnoreCase("Dungeon Chest Key"))) {
+        if (needsKey) {
             double key = bazaar("DUNGEON_CHEST_KEY");
             if (key > 0) cost += key; else unpriced++;
         }
-        return new DungeonProfitLogic.Chest(title(cs).replace(" Chest", ""), total, unpriced, cost, System.currentTimeMillis());
+        return new DungeonProfitLogic.Chest(type, total, unpriced, cost, seen,
+                () -> chest(type, stacks, needsKey, coins, seen));
+    }
+
+    /** Kismet Feather price, 0 if not known. */
+    public static double featherPrice() {
+        double price = ItemPricer.bazaar().price("KISMET_FEATHER", false);
+        return price > 0 ? price : LowestBinPrices.SHARED.price("KISMET_FEATHER");
     }
 
     private record Priced(String name, int count, double value) {}
@@ -130,8 +148,7 @@ public final class ChestValueClient {
             freshChest = title;
         } else {
             if (title.equals(freshChest)) {
-                double price = ItemPricer.bazaar().price("KISMET_FEATHER", false);
-                if (price <= 0) price = LowestBinPrices.SHARED.price("KISMET_FEATHER");
+                double price = featherPrice();
                 if (feature.isEnabled() && feature.kismet.get()) feature.kismetLog.reroll(price);
                 for (DoubleConsumer l : rerollListeners) l.accept(price);
             }
@@ -184,7 +201,19 @@ public final class ChestValueClient {
         String id = Text.skyblockId(st);
         if (st.is(Items.ENCHANTED_BOOK) || id.equals("ENCHANTED_BOOK") || name.startsWith("Enchanted Book")) {
             CustomData data = st.get(DataComponents.CUSTOM_DATA);
-            id = data == null ? "" : ItemBreakdown.bazaarId(data.copyTag());
+            CompoundTag tag = data == null ? new CompoundTag() : data.copyTag();
+            CompoundTag enchants = tag.getCompoundOrEmpty("enchantments");
+            if (enchants.size() > 1) {
+                double best = 0;
+                for (String key : enchants.keySet()) {
+                    String one = "ENCHANTMENT_" + key.toUpperCase(Locale.ROOT) + "_" + enchants.getIntOr(key, 0);
+                    double p = bazaar(one);
+                    if (p <= 0 && feature.lowestBin.get()) p = LowestBinPrices.SHARED.price(one);
+                    best = Math.max(best, p);
+                }
+                return best * count;
+            }
+            id = data == null ? "" : ItemBreakdown.bazaarId(tag);
             if (id.isEmpty() || id.equals("ENCHANTED_BOOK")) {
                 List<String> lore = Text.lore(st);
                 id = lore.isEmpty() ? "" : ItemPricer.idFor(DungeonRun.clean(lore.get(0)));
