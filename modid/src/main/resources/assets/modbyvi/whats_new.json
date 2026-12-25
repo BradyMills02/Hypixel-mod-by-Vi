@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.20.0",
+    "title": "New Item Search look",
+    "lines": [
+      "Item Search is now an item grid like SkyOcean's, with tabs, sorting and prices. Click an item to light up every place it is in. Shift click adds it to your shopping list."
+    ]
+  },
+  {
     "version": "0.19.1",
     "title": "Kuudra key prices",
     "lines": [
