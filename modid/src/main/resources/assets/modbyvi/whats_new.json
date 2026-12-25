@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.12.2",
+    "title": "Crystal Hollows block search is off again",
+    "lines": [
+      "Find Places By Their Blocks sees through walls, which Hypixel may not allow, so it is off unless you turn it on.",
+      "This update switches it off for everyone once. To use it, turn it on in Crystal Path Lines."
+    ]
+  },
+  {
     "version": "0.12.1",
     "title": "New tracker design",
     "lines": [
