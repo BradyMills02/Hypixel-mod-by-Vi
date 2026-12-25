@@ -30,7 +30,7 @@ public class OdinShot implements FabricClientGameTest {
             s.runCommand("setblock -121 90 -121 stone"); s.runCommand("setblock -106 90 -136 blue_terracotta");
             // room 9,70,15 -> world -121,70,-127 etc: x = -106 - z, z = -136 + x
             s.runCommand("setblock -121 70 -127 chest[facing=south]");
-            s.runCommand("setblock -118 71 -127 gold_block"); s.runCommand("fill -120 70 -128 -116 73 -128 stone"); s.runCommand("setblock -118 71 -129 diamond_block");
+            s.runCommand("setblock -118 71 -127 gold_block"); s.runCommand("fill -120 70 -128 -116 73 -128 stone"); s.runCommand("setblock -118 71 -129 diamond_block"); s.runCommand("tp @a -118.5 71 -118 180 8");
             // L room missing its top left cell: cells 1,3 0,4 1,4, so EAST with its own corner at cell 0,4 (-200,-42)
             for (int[] k : new int[][]{{1, 3}, {0, 4}, {1, 4}}) s.runCommand("setblock " + RoomShape.center(k[0]) + " 95 " + RoomShape.center(k[1]) + " emerald_block");
             c.waitTicks(40);
