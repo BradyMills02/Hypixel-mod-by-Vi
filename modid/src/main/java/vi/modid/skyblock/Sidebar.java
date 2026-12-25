@@ -8,6 +8,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** The sidebar scoreboard's lines as plain text (colour codes and Hypixel's hidden filler characters removed). */
@@ -20,7 +21,11 @@ public final class Sidebar {
         Scoreboard sb = mc.level.getScoreboard();
         Objective obj = sb.getDisplayObjective(DisplaySlot.SIDEBAR);
         if (obj == null) return out;
-        for (PlayerScoreEntry e : sb.listPlayerScores(obj)) {
+        // top to bottom as drawn: the game hands the scores over in no particular order
+        List<PlayerScoreEntry> entries = new ArrayList<>(sb.listPlayerScores(obj));
+        entries.sort(Comparator.comparingInt(PlayerScoreEntry::value).reversed()
+                .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER));
+        for (PlayerScoreEntry e : entries) {
             PlayerTeam team = sb.getPlayersTeam(e.owner());
             String line = team == null ? e.owner()
                     : team.getPlayerPrefix().getString() + e.owner() + team.getPlayerSuffix().getString();

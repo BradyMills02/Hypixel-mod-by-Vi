@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.23.1",
+    "title": "Bug fixes",
+    "lines": [
+      "Deployable Alerts no longer picks up another player's deployable when yours fails, and no longer repeats warnings.",
+      "Pet XP per hour no longer jumps after changing profile.",
+      "Putting items into sacks from their menu no longer counts as loot. Slayer per hour numbers include farming time.",
+      "NPC chat no longer counts as a shard. Fishing and foraging time stays on the right day.",
+      "Glacite ore is not counted twice when Mining Profit is off.",
+      "Slayer panels read the right line of the sidebar."
+    ]
+  },
+  {
     "version": "0.23.0",
     "title": "Timers, deployable alerts and pet XP rate",
     "lines": [
