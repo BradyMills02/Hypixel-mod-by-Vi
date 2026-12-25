@@ -75,7 +75,7 @@ public final class DianaHighlightClient {
         mobs.clear();
         lynxes.clear();
         if (!feature.isEnabled() || mc.player == null || mc.level == null
-                || !(SkyBlockLocation.is("Hub") || Features.DIANA.diggingInHub())) {
+                || !SkyBlockLocation.inHub()) {
             known.clear(); dug.clear(); logged.clear(); hittable.clear(); twins.clear();
             glowing = Map.of();
             return;

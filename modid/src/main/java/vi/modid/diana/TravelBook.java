@@ -88,6 +88,9 @@ public final class TravelBook {
         while (path.peekFirst().at() < now - LONGEST_TRIP_MS - 1_000) path.removeFirst();
     }
 
+    /** You left the Hub: this trip doesn't count. */
+    public void stop() { leftAt = 0; landed = null; path.clear(); }
+
     /** A burrow is finished, so the next trip starts here. */
     public void left(long now) { leftAt = now; landed = null; }
 

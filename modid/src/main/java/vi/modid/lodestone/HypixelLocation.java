@@ -43,6 +43,8 @@ public final class HypixelLocation {
 	private static final int REPLY_WINDOW_TICKS = 100;
 
 	private static volatile String currentMap;
+	/** The world currentMap was sent for. Until the next one arrives, a new world still has the old map name. */
+	private static Object mapWorld;
 	private static boolean modApi;
 	private static boolean locrawPending;
 	private static int ticksSinceJoin;
@@ -112,6 +114,13 @@ public final class HypixelLocation {
 			LOGGER.info("[LodestoneLocation] map changed: \"{}\" -> \"{}\"", currentMap, map);
 		}
 		currentMap = map;
+		mapWorld = Minecraft.getInstance().level;
+	}
+
+	/** The map of the world you are in right now, or null while that isn't known yet. */
+	public static String mapHere() {
+		Object world = Minecraft.getInstance().level;
+		return world != null && world == mapWorld ? currentMap : null;
 	}
 
 	private static void tickFallback(Minecraft client) {
