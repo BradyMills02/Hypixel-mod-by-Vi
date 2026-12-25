@@ -23,8 +23,8 @@ public class CakeReminderFeature extends Feature {
             List.of(LAST_HOURS, ALWAYS, NEVER), LAST_HOURS));
     public final Setting.Action forget;
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
-    public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 2, 0, 100, 1));
-    public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 52, 0, 100, 1));
+    public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 100, 0, 100, 1));
+    public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 85, 0, 100, 1));
     public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Century Cakes (debug)", false));
 
