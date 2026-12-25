@@ -22,6 +22,7 @@ import vi.modid.tracker.ResetArm;
 import vi.modid.tracker.TrackerFiles;
 import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
+import vi.modid.tracker.WhenPriced;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -52,6 +53,7 @@ public class DungeonProfitFeature extends DungeonFeature {
 
     private final PeriodLog<DungeonProfitLogic.Pile> log = new PeriodLog<>(DungeonProfitLogic.Pile::new);
     private final DungeonProfitLogic.State state = new DungeonProfitLogic.State();
+    private final WhenPriced pricing = new WhenPriced();
     private String croesusFloor = "", lastLogged = "";
     private long lastEvent;
     private boolean inHub;
@@ -84,10 +86,11 @@ public class DungeonProfitFeature extends DungeonFeature {
         long now = System.currentTimeMillis();
         readMenu(mc, now);
         log.tick(now, TrackerUi.ms(idle), true);
+        bookPriced(now);
         if (++ticks % 20 != 0) return;
         inHub = SkyBlockLocation.island().toLowerCase(Locale.ROOT).contains("dungeon hub");
         if (DungeonRun.running()) log.activity(now);
-        if (DungeonRun.inDungeon() || inHub) {
+        if (DungeonRun.inDungeon() || inHub || !pricing.isEmpty()) {
             ItemPricer.tickShared();
             LowestBinPrices.SHARED.tick();
         }
@@ -132,20 +135,35 @@ public class DungeonProfitFeature extends DungeonFeature {
         if (chest == null) return;
         activity(now);
         String floor = floor();
-        log.add(p -> p.addChest(floor, chest));
+        pricing.add(now, () -> {
+            DungeonProfitLogic.Chest priced = chest.priced();
+            log.add(p -> p.addChest(floor, priced));
+        });
+        bookPriced(now);
+    }
+
+    private void bookPriced(long now) {
+        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded(), now);
     }
 
     private void reroll(double featherPrice) {
         if (!isEnabled()) return;
-        activity(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        activity(now);
         String floor = floor();
-        log.add(p -> p.addReroll(floor, featherPrice));
-        if (debug.get()) LOGGER.info("[dungeon profit] reroll booked: {}", featherPrice);
+        pricing.add(now, () -> {
+            double coins = featherPrice > 0 ? featherPrice : ChestValueClient.featherPrice();
+            log.add(p -> p.addReroll(floor, coins));
+            if (debug.get()) LOGGER.info("[dungeon profit] reroll booked: {}", coins);
+        });
+        bookPriced(now);
     }
 
     private void runEnded() {
         if (!isEnabled()) return;
         activity(System.currentTimeMillis());
+        // no "Defeated ... in" line: the party died, so it is not a finished run
+        if (!DungeonRun.defeated) return;
         String floor = floor();
         long ms = DungeonRun.elapsed();
         log.add(p -> p.addRun(floor, ms));

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 
 /** Looks at an open Kuudra reward chest menu. It never clicks anything. */
 final class KuudraChestReader {
@@ -37,15 +38,18 @@ final class KuudraChestReader {
         long now = System.currentTimeMillis();
         KuudraChestLogic.Type type = null;
         String title = "";
+        boolean otherMenu = false;
         List<Slot> slots = List.of();
         if (mc.gui.screen() instanceof AbstractContainerScreen<?> cs) {
             title = Text.strip(cs.getTitle().getString());
             type = KuudraChestLogic.typeOfTitle(title);
             slots = cs.getMenu().slots;
+            otherMenu = type == null;
         }
         // the chest itself must reach slot 51, not just the player's own inventory below it
         if (type == null || slots.size() <= SHARD_REROLL || slots.get(SHARD_REROLL).container instanceof Inventory) {
-            state.closed(now);
+            if (otherMenu) state.left();
+            else state.closed(now);
             return false;
         }
         String tier = KuudraChestLogic.tierOf(Text.lore(slots.get(INFO).getItem()));
@@ -89,10 +93,11 @@ final class KuudraChestReader {
         if (id.equals("ENCHANTED_BOOK")) {
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             CompoundTag enchants = data == null ? null : data.copyTag().getCompound("enchantments").orElse(null);
-            if (enchants != null) {
-                for (String e : enchants.keySet()) {
-                    return "ENCHANTMENT_" + e.toUpperCase(Locale.ROOT) + "_" + enchants.getIntOr(e, 0);
-                }
+            if (enchants != null && !enchants.isEmpty()) {
+                // several enchants are all listed, the price is that of the best one
+                return enchants.keySet().stream()
+                        .map(e -> "ENCHANTMENT_" + e.toUpperCase(Locale.ROOT) + "_" + enchants.getIntOr(e, 0))
+                        .collect(Collectors.joining("|"));
             }
         }
         return id.isEmpty() ? ItemPricer.idFor(name) : id;
