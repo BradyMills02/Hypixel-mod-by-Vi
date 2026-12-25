@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.33.0",
+    "title": "Split or Steal rounds work whatever the NPC is called",
+    "lines": [
+      "The NPC that always splits changes its name, so games weren't counted. The mod now knows it by it splitting every round.",
+      "Games you already played are in your average now."
+    ]
+  },
+  {
     "version": "0.32.2",
     "title": "Bazaar items no longer count as profit",
     "lines": [
