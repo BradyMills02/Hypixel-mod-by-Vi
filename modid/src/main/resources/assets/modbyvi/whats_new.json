@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.20.2",
+    "title": "Bigger Item Search",
+    "lines": [
+      "The item search is one slot wider and one slot taller."
+    ]
+  },
+  {
     "version": "0.20.1",
     "title": "Item Search colours",
     "lines": [
