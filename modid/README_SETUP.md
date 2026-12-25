@@ -516,10 +516,14 @@ confirmed in `logs/latest.log`).
 ## Item Search and Shopping List
 
 - Item Search: press **O** (rebindable) or type `/lodestone search`. It only knows what it has seen, so open your
-  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Clicking a place only lights
-  it up. Vanilla also puts the Friends List on O; on SkyBlock, Item Search takes the key.
-- Shopping List: add items from Item Search (**+ List** or **Add to list**). It shows left of any open inventory or
-  chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Tabs on the left pick All,
+  Storage, Sacks or Island Chests. Sort by amount, price or rarity; **$** shows the total value (no auction prices).
+  Click an item to light up every place it is in, shift-click to add it to the shopping list, right-click to pick one
+  place or forget a place. It never opens anything for you. Right-click the search box to clear it. Vanilla also puts
+  the Friends List on O; on SkyBlock, Item Search takes the key. Layout adapted from SkyOcean (MIT), see
+  `assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt`.
+- Shopping List: shift-click an item in Item Search, or use **Add Items** in the Shopping List settings. It shows left
+  of any open inventory or chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
 - Sack counts follow the `[Sacks]` chat messages (and "Moved ... from your Sacks"), so keep Sack Notifications on
   in SkyBlock's settings, under Chat Feedback. A sack marked "partial" is only known from messages: open it once.
   Debug: turn on "Log Sack Updates (debug)" and send the `[item search]` lines from `logs/latest.log`.
