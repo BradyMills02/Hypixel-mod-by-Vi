@@ -25,6 +25,7 @@ public class SplitOrStealFeature extends Feature {
                 "Counts the rounds you get with Marshall when you use your Ubik's Cube, and your average.",
                 Category.RIFT);
         reset = add(new Setting.Action("reset", "Saved Games", "Reset", onReset).askFirst());
+        setEnabled(true);
     }
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
