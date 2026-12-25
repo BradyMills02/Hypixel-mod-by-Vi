@@ -83,6 +83,8 @@ public final class DungeonRun {
     public static String floor = "";
     public static long start, bloodOpen, watcherSpawned, bloodDone, bossEntry, end;
     public static String bossName = "";
+    /** True once Mort's start line was seen; false when the run clock only comes from the sidebar (joined late, reconnected). */
+    public static boolean startSeen;
     /** F7 / M7 phase start times (Maxor, Storm, Goldor, Core opened, Necron, Wither King). */
     public static final Map<String, Long> phases = new LinkedHashMap<>();
     public static double secretsPct = -1;
@@ -153,6 +155,17 @@ public final class DungeonRun {
         return Math.min(1, (completedRooms + roomsAhead()) / total);
     }
 
+    /**
+     * True if we were there when a part that began at {@code from} started: Mort's line was seen, or something else
+     * happened before it in this world. After a reconnect mid-boss the first boss line is not the start of anything.
+     */
+    public static boolean sawStart(long from) {
+        if (startSeen) return true;
+        for (long t : new long[]{bloodOpen, watcherSpawned, bloodDone, bossEntry}) if (t > 0 && t < from) return true;
+        for (long t : phases.values()) if (t < from) return true;
+        return false;
+    }
+
     /** Run time so far (or the final time once it ended). Uses the sidebar clock when we missed the start line. */
     public static long elapsed() {
         if (start == 0) return Math.max(0, sidebarElapsedMs);
@@ -176,6 +189,7 @@ public final class DungeonRun {
         floor = "";
         start = bloodOpen = watcherSpawned = bloodDone = bossEntry = end = 0;
         bossName = "";
+        startSeen = false;
         phases.clear();
         secretsPct = -1;
         crypts = deaths = puzzles = completedRooms = clearedPct = -1;
@@ -197,6 +211,7 @@ public final class DungeonRun {
         Matcher m;
         if (MORT_START.matcher(s).matches()) {
             if (start == 0) start = now;
+            startSeen = true;
         } else if (BLOOD_OPEN.matcher(s).matches()) {
             if (bloodOpen == 0) bloodOpen = now;
         } else if (WATCHER_SPAWNED.matcher(s).matches()) {
