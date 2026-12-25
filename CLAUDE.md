@@ -38,11 +38,11 @@ Config files are written to the game's `config/skyhub_*.json`.
 
 Only four long-lived branches. Changes move one way: your own branch, then `beta`, then `main`.
 
-- One branch per owner: `brady` for Brady, and one for his friend. All of an owner's work goes on their own branch;
+- One branch per owner: `virusflicks` for VirusFlicks, and one for their friend. All of an owner's work goes on their own branch;
   don't start a new branch per feature, and don't push to the other owner's branch.
 - `beta`: both owners' work combined, and the jar to test. Merge into it with a merge commit, never a squash.
   Nothing is written directly on `beta` except what is needed to make the two sides fit together.
-- `main`: only what has been tested in game from `beta`, and only with Brady's go-ahead.
+- `main`: only what has been tested in game from `beta`, and only with VirusFlicks's go-ahead.
 - After `beta` changes, merge `beta` back into your own branch before starting new work, so the two sides stay close.
 
 ## Build

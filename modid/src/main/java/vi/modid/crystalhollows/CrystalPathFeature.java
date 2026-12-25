@@ -125,7 +125,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider nextX = add(new Setting.Slider("next_x", "Next Stop X (%)", 50, 0, 100, 1));
     public final Setting.Slider nextY = add(new Setting.Slider("next_y", "Next Stop Y (%)", 26, 0, 100, 1));
     public final Setting.Slider nextScale = add(new Setting.Slider("next_scale", "Next Stop Size", 1.0, 0.5, 3.0, 0.1));
-    // Off by default, by Brady's choice. Not the id "walkable": configs saved that one as on.
+    // Off by default, by VirusFlicks's choice. Not the id "walkable": configs saved that one as on.
     public final Setting.Bool walkable = add(new Setting.Bool("walking_line", "Walking Line To Next Stop", false));
     private final Setting.Group walking = add(new Setting.Group("walking", "Walking Line Settings"));
     public final Setting.Bool mining = inWalking(new Setting.Bool("mining_route", "Mining Route The First Time", true));
