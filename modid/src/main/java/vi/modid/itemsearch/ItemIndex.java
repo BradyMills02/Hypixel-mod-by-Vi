@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,18 +70,21 @@ public final class ItemIndex {
     public record Found(Item item, long total, List<Hit> hits) {}
 
     private static final class Data {
+        /** The profile the places belong to, null until Hypixel has said. */
+        String profile;
         Map<String, Place> places = new LinkedHashMap<>();
         long lastSackMessage;
+        /** The other profiles' places, waiting for a switch back. */
+        Map<String, Data> others = new LinkedHashMap<>();
     }
 
     /** A sack count change seen by some other way than a [Sacks] message, which may repeat it. */
-    private record Seen(String name, long diff, long at, boolean sure) {}
+    private record Seen(String name, long diff, long at) {}
 
     // not saved: they only matter until the next [Sacks] message, at most half a minute or so away
     private final List<Seen> revealed = new ArrayList<>(); // changes noticed by reading an already known sack menu
     private final List<Seen> moved = new ArrayList<>();    // "Moved ... from your Sacks" lines already applied
     private final Map<String, Long> firstRead = new LinkedHashMap<>(); // sack -> when its menu was first read
-    private final Set<String> readHere = new HashSet<>(); // sacks read on this server, so their counts are current
 
     private Data data = new Data();
     private Path file;
@@ -94,13 +98,43 @@ public final class ItemIndex {
         data = new Data();
         clearRecent();
         if (read == null || read.places == null) return;
-        data.lastSackMessage = read.lastSackMessage;
+        data = clean(read);
+        data.profile = read.profile;
+        if (read.others != null) {
+            read.others.forEach((id, d) -> { if (d != null && d.places != null) data.others.put(id, clean(d)); });
+        }
+        version++;
+    }
+
+    private static Data clean(Data read) {
+        Data out = new Data();
+        out.lastSackMessage = read.lastSackMessage;
         read.places.forEach((id, p) -> {
             if (p == null || p.kind == null || p.label == null || p.items == null) return;
             p.items.removeIf(i -> i == null || i.key == null || i.name == null);
-            data.places.put(id, p);
+            out.places.put(id, p);
         });
-        version++;
+        return out;
+    }
+
+    /**
+     * Which SkyBlock profile is being played. Each has its own places. What was saved before any profile was known
+     * belongs to the first one seen.
+     */
+    public void profile(String id) {
+        if (id.equals(data.profile)) return;
+        if (data.profile != null) {
+            Data next = data.others.remove(id);
+            if (next == null) next = new Data();
+            next.others = data.others;
+            data.others = new LinkedHashMap<>();
+            next.others.put(data.profile, data);
+            data = next;
+            clearRecent();
+            version++;
+        }
+        data.profile = id;
+        dirty = true;
     }
 
     /** Goes up every time the contents change, so screens know to rebuild. */
@@ -130,6 +164,10 @@ public final class ItemIndex {
 
     public void forgetAll() {
         clearRecent();
+        if (!data.others.isEmpty()) {
+            data.others.clear();
+            dirty = true;
+        }
         if (data.places.isEmpty()) return;
         data.places.clear();
         dirty = true;
@@ -144,9 +182,6 @@ public final class ItemIndex {
 
     // ------------------------------------------------------------ sacks
     // Hypixel keeps one count per item, however many sacks list it, so an item is only ever held by one sack place.
-
-    /** A new server or world: messages may have been lost, so saved counts are not taken as current any more. */
-    public void newServer() { readHere.clear(); }
 
     /** When the last [Sacks] chat message arrived, 0 if never. */
     public long lastSackMessage() { return data.lastSackMessage; }
@@ -163,19 +198,32 @@ public final class ItemIndex {
         Place old = oldId == null ? null : data.places.get(oldId);
         boolean first = old == null || old.partial;
         if (first) firstRead.put(sack, now);
-        boolean sure = !readHere.add(sack);
         List<Item> listed = fresh.items;
+        Set<String> keys = new HashSet<>(), names = new HashSet<>();
         for (Item i : listed) {
-            long before = 0;
+            keys.add(i.key);
+            names.add(norm(i.name));
+        }
+        if (!first) {
+            Map<String, List<Item>> byKey = new HashMap<>(), byName = new HashMap<>();
             for (Place p : data.places.values()) {
                 if (p.kind != Kind.SACK) continue;
-                for (Item have : p.items) if (same(have, i.key, i.name)) before += have.count;
+                for (Item have : p.items) {
+                    byKey.computeIfAbsent(have.key, k -> new ArrayList<>(1)).add(have);
+                    byName.computeIfAbsent(norm(have.name), k -> new ArrayList<>(1)).add(have);
+                }
             }
-            if (!first && before != i.count) revealed.add(new Seen(norm(i.name), i.count - before, now, sure));
+            for (Item i : listed) {
+                Set<Item> had = new HashSet<>(byKey.getOrDefault(i.key, List.of()));
+                had.addAll(byName.getOrDefault(norm(i.name), List.of()));
+                long before = 0;
+                for (Item have : had) before += have.count;
+                if (before != i.count) revealed.add(new Seen(norm(i.name), i.count - before, now));
+            }
         }
         data.places.forEach((otherId, p) -> {
             if (p.kind == Kind.SACK && !otherId.equals(oldId)
-                    && p.items.removeIf(have -> listed.stream().anyMatch(i -> same(have, i.key, i.name)))) dirty = true;
+                    && p.items.removeIf(have -> keys.contains(have.key) || names.contains(norm(have.name)))) dirty = true;
         });
         data.places.entrySet().removeIf(e -> e.getValue().kind == Kind.SACK && e.getValue().partial
                 && e.getValue().items.isEmpty() && !e.getKey().equals(oldId));
@@ -184,7 +232,7 @@ public final class ItemIndex {
         } else {
             List<Item> all = new ArrayList<>();
             if (old != null) {
-                for (Item have : old.items) if (listed.stream().noneMatch(i -> same(have, i.key, i.name))) all.add(have);
+                for (Item have : old.items) if (!keys.contains(have.key) && !names.contains(norm(have.name))) all.add(have);
             }
             all.addAll(listed);
             fresh.items = all;
@@ -200,9 +248,10 @@ public final class ItemIndex {
      *
      * A message covers the last windowMs, which can start before a change was already counted another way:
      * <ul>
-     * <li>A sack menu read inside the window showed some of it, so that much is taken off the message. If the sack had
-     * not been read on this server before, the difference may be weeks old: then never take off more than the message
-     * says, and only in the same direction, so an old saved count cannot turn a gain into a loss.</li>
+     * <li>A menu read is always the truth. If one inside the window showed a change that fits inside the message's own
+     * (same direction, not bigger), that part is not added again. Any other difference is taken to be old news, from
+     * messages that were missed, and the whole message is added. So after a read a count only ever moves by what the
+     * message says.</li>
      * <li>A sack first opened inside the window: there is nothing to compare with, so its lines are skipped. A count
      * can then miss a few seconds until the sack is opened again, but is never counted twice.</li>
      * <li>A "Moved ... from your Sacks" line inside the window was already applied, so it is taken back out.</li>
@@ -229,16 +278,9 @@ public final class ItemIndex {
                 Long read = firstRead.get(sackName(s));
                 if (read != null && read >= start) return;
             }
-            long shown = 0, exact = 0;
-            for (Seen s : revealed) {
-                if (s.at < start || !s.name.equals(name)) continue;
-                if (s.sure) exact += s.diff;
-                else shown += s.diff;
-            }
-            delta -= exact;
-            if (Long.signum(shown) == Long.signum(delta)) {
-                delta -= Long.signum(delta) * Math.min(Math.abs(shown), Math.abs(delta));
-            }
+            long shown = 0;
+            for (Seen s : revealed) if (s.at >= start && s.name.equals(name)) shown += s.diff;
+            if (Long.signum(shown) == Long.signum(delta) && Math.abs(shown) <= Math.abs(delta)) delta -= shown;
             change(holder, key, c, delta, now);
         });
         revealed.clear();
@@ -258,7 +300,7 @@ public final class ItemIndex {
         String holder = holder(key, c.name());
         if (holder == null) return;
         long taken = change(holder, key, c, c.delta(), now);
-        if (taken != 0) moved.add(new Seen(norm(c.name()), taken, now, true));
+        if (taken != 0) moved.add(new Seen(norm(c.name()), taken, now));
     }
 
     /** Changes one item's sack count, never below zero. Returns what really changed. */
@@ -318,7 +360,6 @@ public final class ItemIndex {
         revealed.clear();
         moved.clear();
         firstRead.clear();
-        readHere.clear();
     }
 
     /** "Large Enchanted Mining Sack" and "Mining Sack" are the same sack. */
@@ -326,8 +367,13 @@ public final class ItemIndex {
         return norm(label).replaceFirst("^((small|medium|large|enchanted) )+", "");
     }
 
+    /** Names already normalised: the patterns are far too slow to run again on every comparison. */
+    private static final Map<String, String> NORMS = new HashMap<>();
+
     private static String norm(String name) {
-        return SackMessages.normalizeName(MenuNames.clean(name)).toLowerCase(java.util.Locale.ROOT);
+        if (NORMS.size() > 20_000) NORMS.clear();
+        return NORMS.computeIfAbsent(name,
+                n -> SackMessages.normalizeName(MenuNames.clean(n)).toLowerCase(java.util.Locale.ROOT));
     }
 
     private static boolean same(Item i, String key, String name) {

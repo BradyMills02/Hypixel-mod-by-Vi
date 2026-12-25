@@ -49,6 +49,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Item Search: learns what is in the player, their menus and their island chests, and points out where an item is.
@@ -128,10 +130,19 @@ public final class ItemSearchClient {
 
     // ------------------------------------------------------------ sack chat
 
+    /** Hypixel says this on joining SkyBlock and after switching profile. */
+    private static final Pattern PROFILE = Pattern.compile("^Profile ID: ([0-9a-fA-F-]{32,36})$");
+
     /** Keeps sack counts right between openings, from the [Sacks] messages and the "Moved ... from your Sacks" line. */
     private static void sackChat(Component message) {
-        if (!feature.isEnabled()) return;
         String plain = Text.strip(message.getString());
+        // kept even while switched off, so one profile's items never end up under another
+        Matcher profile = PROFILE.matcher(plain);
+        if (profile.matches()) {
+            INDEX.profile(profile.group(1));
+            return;
+        }
+        if (!feature.isEnabled()) return;
         long now = System.currentTimeMillis();
         if (plain.startsWith("[Sacks]")) {
             String hover = Text.allHoverText(message);
@@ -176,7 +187,6 @@ public final class ItemSearchClient {
             lastLevel = mc.level;
             levelTicks = 0;
             clickedChest = null;
-            INDEX.newServer();
         }
         levelTicks++;
         ticks++;
