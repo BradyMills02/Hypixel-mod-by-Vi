@@ -20,8 +20,8 @@ public class RunShot implements FabricClientGameTest {
                 say("defaults walk=" + r().walkable.get() + " lines=" + r().runLines.get() + " order=" + r().runOrder.get());
                 say("ids " + r().settings().stream().map(Setting::id).toList()); });
             w.getServer().runCommand("time set noon");
-            w.getServer().runCommand("gamemode creative @a");
-            w.getServer().runCommand("fill 505 108 505 521 108 521 glass");
+            w.getServer().runCommand("gamemode spectator @a");
+            c.waitTicks(5); w.getServer().runCommand("forceload add 505 505 521 521"); w.getServer().runCommand("fill 505 108 505 521 108 521 glass");
             w.getServer().runCommand("tp @a 513.5 109 513.5 -90 5");
             c.waitTicks(260); // the lobby id gives up after 200
             c.runOnClient(mc -> { say("in hollows " + Features.CH_STATE.inCrystalHollows() + " ready " + Features.CH_STATE.lobbyReady());
@@ -34,11 +34,11 @@ public class RunShot implements FabricClientGameTest {
             c.waitTicks(15);
             c.runOnClient(mc -> { say("king: " + plan()); call("compareOrders"); });
             c.takeScreenshot("run-nucleus");
-            w.getServer().runCommand("tp @a 520 190 330 0 60"); c.waitTicks(60); c.takeScreenshot("run-above");
+            w.getServer().runCommand("tp @a 520 185 330 0 35"); c.waitTicks(60); c.takeScreenshot("run-above");
             c.runOnClient(mc -> { r().runOrder.set("Closest First"); }); c.waitTicks(15);
             c.runOnClient(mc -> { say("closest: " + plan()); r().runOrder.set("Shortest Run"); });
             w.getServer().runCommand("tp @a 640 101 600 90 0"); c.waitTicks(20);
-            c.runOnClient(mc -> r().onCrystalCollected("Sapphire", mc.player.position())); c.waitTicks(15);
+            c.runOnClient(mc -> { try { var x = CrystalHollowsState.class.getDeclaredMethod("collect", String.class, Vec3.class); x.setAccessible(true); x.invoke(Features.CH_STATE, "Sapphire", mc.player.position()); } catch (Exception e) { throw new RuntimeException(e); } }); c.waitTicks(15);
             c.runOnClient(mc -> { say("after city pickup: " + plan() + " hint=" + r().warpText()); });
             c.runOnClient(mc -> { r().onChatLine("[NPC] King Yolkar: You can sneak past them before the stench goes away"); }); c.waitTicks(15); c.runOnClient(mc -> say("king done: " + plan()));
             c.runOnClient(mc -> { r().walkable.set(true); }); c.waitTicks(30);
