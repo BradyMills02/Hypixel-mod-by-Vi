@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.23.0",
+    "title": "Split or Steal rounds with Marshall",
+    "lines": [
+      "When you use your Ubik's Cube on Marshall, a small panel shows the round you're on and your average number of rounds.",
+      "When the game ends, a chat line only you see says how many rounds you got and your average.",
+      "It's in the Rift tab. You can also count games with anyone, or keep the panel up the whole time you're in the Rift."
+    ]
+  },
+  {
     "version": "0.22.0",
     "title": "Sack counts stay up to date",
     "lines": [

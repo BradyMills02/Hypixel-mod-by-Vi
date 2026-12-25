@@ -93,6 +93,7 @@ public final class Features {
     public static MinionFuelFeature MINION_FUEL;
     public static MinionProfitFeature MINION_PROFIT;
     public static UbikCubeFeature UBIK_CUBE;
+    public static vi.modid.rift.SplitOrStealFeature SPLIT_OR_STEAL;
     public static AlertsFeature ALERTS;
     public static SeaCreatureAlertFeature SEA_CREATURE_ALERT;
     public static BaitWarningFeature BAIT_WARNING;
@@ -222,6 +223,7 @@ public final class Features {
 
         UBIK_CUBE = FeatureRegistry.register(new UbikCubeFeature(
                 vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
+        SPLIT_OR_STEAL = FeatureRegistry.register(new vi.modid.rift.SplitOrStealFeature(vi.modid.client.SplitOrStealClient::reset));
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
         BURROW_FINDER = FeatureRegistry.register(new vi.modid.diana.BurrowFinderFeature());

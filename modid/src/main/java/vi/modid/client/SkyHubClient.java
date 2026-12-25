@@ -72,6 +72,7 @@ public class SkyHubClient implements ClientModInitializer {
         MinionProfitClient.register(Features.MINION_PROFIT, configDir);
         MinionClient.register(Features.MINION_FUEL);
         UbikCubeClient.register(Features.UBIK_CUBE, configDir);
+        SplitOrStealClient.register(Features.SPLIT_OR_STEAL, configDir);
         vi.modid.alerts.Alerts.register(Features.ALERTS);
         SeaCreatureAlertClient.register(Features.SEA_CREATURE_ALERT);
         BaitWarningClient.register(Features.BAIT_WARNING);
