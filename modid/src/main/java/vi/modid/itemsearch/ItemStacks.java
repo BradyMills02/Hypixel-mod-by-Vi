@@ -7,13 +7,18 @@ import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 import vi.modid.bazaar.BazaarItems;
 import vi.modid.skyblock.ItemPricer;
@@ -21,6 +26,7 @@ import vi.modid.skyblock.Text;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Turns game item stacks into remembered items and back into icons. */
@@ -42,8 +48,37 @@ public final class ItemStacks {
             String known = knownName(key);
             if (known != null) name = known;
         }
-        return new ItemIndex.Item(key, name,
+        ItemIndex.Item item = new ItemIndex.Item(key, name,
                 BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), skin, count);
+        item.styled = legacy(stack.getHoverName());
+        ItemLore lore = stack.get(DataComponents.LORE);
+        if (lore != null && !lore.lines().isEmpty()) item.lore = lore.lines().stream().map(ItemStacks::legacy).toList();
+        return item;
+    }
+
+    /** Text with its colours written back as § codes, so it can be saved and shown again. */
+    private static String legacy(Component text) {
+        StringBuilder out = new StringBuilder();
+        text.visit((style, part) -> {
+            if (part.isEmpty()) return Optional.empty();
+            out.append("§r");
+            if (style.getColor() != null) {
+                for (ChatFormatting f : ChatFormatting.values()) {
+                    TextColor c = TextColor.fromLegacyFormat(f);
+                    if (c != null && c.getValue() == style.getColor().getValue()) {
+                        out.append(f); // toString is the § code
+                        break;
+                    }
+                }
+            }
+            if (style.isBold()) out.append("§l");
+            if (style.isStrikethrough()) out.append("§m");
+            if (style.isUnderlined()) out.append("§n");
+            if (style.isObfuscated()) out.append("§k");
+            out.append(part);
+            return Optional.empty();
+        }, Style.EMPTY);
+        return out.toString();
     }
 
     private static String knownName(String key) {

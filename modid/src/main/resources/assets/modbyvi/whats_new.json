@@ -13,10 +13,18 @@
   },
   {
     "version": "0.24.0",
+    "title": "New Item Search look",
+    "lines": [
+      "Item Search is now an item grid like SkyOcean's, with tabs, sorting and prices. Click an item to light up every place it is in. Shift click adds it to your shopping list."
+    ]
+  },
+  {
+    "version": "0.24.0",
     "title": "Kuudra",
     "lines": [
       "New Kuudra Run panel: run time, each phase against your best, supplies and what to do now, with a summary after the run and a reminder to open your chest.",
       "New Kuudra Profit panel: runs, chest loot, estimated key and reroll costs, and profit per key tier. Kuudra is in Profit Summary too.",
+      "Key costs use the shop prices from the wiki. Set Key Discount in Kuudra Profit to match your faction reputation, up to 20%.",
       "These are new and have not been tried in a real run yet."
     ]
   },

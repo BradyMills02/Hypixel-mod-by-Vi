@@ -21,7 +21,7 @@ public final class KuudraChestLogic {
     public static final long BOOK_WINDOW_MS = 10_000, CLOSE_GRACE_MS = 1_000;
     public static final List<String> TIERS = List.of("Basic", "Hot", "Burning", "Fiery", "Infernal", "?");
     /** Key prices from IQ, Basic to Infernal. Not confirmed in game, so the panel says "est.". */
-    private static final long[] KEY_COINS = {160_000, 320_000, 600_000, 1_200_000, 2_400_000};
+    private static final long[] KEY_COINS = {200_000, 400_000, 750_000, 1_500_000, 3_000_000}; // shop price before any discount
     private static final int[] KEY_MATERIAL = {2, 4, 16, 40, 80};
 
     private static final Pattern COUNT = Pattern.compile("^(.*?)\\s+x([\\d,]+)$");
@@ -148,11 +148,11 @@ public final class KuudraChestLogic {
     }
 
     /** Coins for a paid chest's key and how many parts had no price; null if the tier is unknown. */
-    public static Value keyCost(String tier, String materialId, Prices prices) {
+    public static Value keyCost(String tier, String materialId, double discountPercent, Prices prices) {
         int t = TIERS.indexOf(tier);
         if (t < 0 || t >= KEY_COINS.length) return null;
         double star = prices.each("NETHER_STAR"), material = prices.each(materialId);
-        return new Value(KEY_COINS[t] + 2 * star + KEY_MATERIAL[t] * material, (star > 0 ? 0 : 1) + (material > 0 ? 0 : 1));
+        return new Value(KEY_COINS[t] * (1 - discountPercent / 100) + 2 * star + KEY_MATERIAL[t] * material, (star > 0 ? 0 : 1) + (material > 0 ? 0 : 1));
     }
 
     // ------------------------------------------------------------------ menu and chat state
