@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.21.0",
+    "title": "Dungeon Profit",
+    "lines": [
+      "New Dungeon Profit panel: runs, chests, loot, what you paid, rerolls, profit per hour and per floor. Dungeons are in Profit Summary too.",
+      "It has not been tried in a real run yet."
+    ]
+  },
+  {
     "version": "0.20.2",
     "title": "Bigger Item Search",
     "lines": [
