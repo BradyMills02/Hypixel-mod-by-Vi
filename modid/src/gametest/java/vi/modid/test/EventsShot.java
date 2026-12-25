@@ -23,7 +23,7 @@ public class EventsShot implements FabricClientGameTest {
             Features.DIANA.onChat("RARE DROP! You dug out a Griffin Feather!"); Features.DIANA.onChat("Wow! You dug out 25,000 coins!");
             DianaEventsScreen.open(Features.DIANA, false);
         });
-        c.waitTicks(30); c.takeScreenshot("events-before");
+        c.waitTicks(30); try { Thread.sleep(15000); } catch (InterruptedException e) {} c.waitTicks(40); c.takeScreenshot("events-before");
         c.runOnClient(mc -> { mc.gui.screen().onClose(); DianaEventsScreen.open(Features.DIANA, true); });
         c.waitTicks(30); c.takeScreenshot("events-list");
         c.runOnClient(mc -> { int w = mc.gui.screen().width, h = mc.gui.screen().height; int ph = Math.min(h - 12, 360), py = (h - ph) / 2; click(mc, w / 2.0, py + 27 + 16 * 2 + 5); });
