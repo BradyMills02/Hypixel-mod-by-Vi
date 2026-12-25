@@ -161,7 +161,6 @@ public class SkyHubClient implements ClientModInitializer {
             "/lodestone profit - profit from all trackers",
             "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
-            "/lodestone scan <name> - save the blocks around you as a place",
             "/viwp - waypoints, /viroute - routes, /vishards - shard counts, /viavoid - party avoid list"};
 
     /** Dungeon run state (shared) and every dungeon feature. */

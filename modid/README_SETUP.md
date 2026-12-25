@@ -55,9 +55,8 @@ If nothing shows up when you mine
 
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
-- **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
-- **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. It is off by default. A place is only marked after you have seen some of its blocks, never through walls. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker. Straight lines join the places in run order, starting at the nucleus: blue is walked, yellow starts with `/warp cn`. "Run Order" picks the shortest run or the closest place every time, and "Compare Both Orders In Chat" shows both. "Walking Line To Next Stop" is off by default. There is a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
+- **Mining route** (needs the walking line): the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
 - **Crystal Hollows Map** (Mining): places come from NPCs that talk to you, the sidebar, the Wishing Compass, coordinates players write in chat ("divan 690 100 280") and Skyblocker's own list if it is installed. For that, keep Skyblocker's Crystal Hollows waypoints and "Find in chat" on. The route uses the same list.
 - **Wishing Compass Solver**: use the compass, walk 8 or more blocks to the side in the same area, use it again. Needs the Crystals part of the tab list to know which ones you have.
 - **Metal Detector Helper**: walk past one Keeper, hold the detector and stand still for a second in one to three places. Chest list from SkyHanni's data (MIT, licence beside it).
@@ -92,8 +91,8 @@ The lines go to `logs/latest.log`.
   waypoint is placed at (reference guardian + offset). It stays until you pick up the Amethyst crystal.
   The offset defaults (+61, -44, +18) are unverified community numbers - use **Calibrate** while standing on the
   real spot to save your own.
-- **Crystal Path Lines** (Mining tab): remembers where you picked up each crystal in the current lobby; once you
-  have all five it draws the shortest route (or lines between every pair).
+- **Crystal Path Lines** (Mining tab): draws lines between the crystal places known in this lobby, in the order
+  to do them.
 
 Debug: turn on "Extra Debug Logs" in Dev > Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
 `[crystal chat]` lines if a trigger doesn't fire.
