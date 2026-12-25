@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.15.0",
+    "title": "Equip From The Wheel is back",
+    "lines": [
+      "The Pet Wheel setting Equip From The Wheel is back. It is off until you turn it on. Your click on a slice is passed to that pet in the Pets menu."
+    ]
+  },
+  {
     "version": "0.14.0",
     "title": "Dungeon update",
     "lines": [
