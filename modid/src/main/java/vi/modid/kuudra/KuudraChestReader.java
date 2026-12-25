@@ -50,7 +50,7 @@ final class KuudraChestReader {
         }
         String tier = KuudraChestLogic.tierOf(Text.lore(slots.get(INFO).getItem()));
         KuudraChestLogic.Chest chest = new KuudraChestLogic.Chest(type, tier, loot(slots), now);
-        for (boolean kismet : state.menu(type, used(slots.get(REROLL).getItem(), "rerolled this chest"),
+        for (boolean kismet : state.menu(type, used(slots.get(REROLL).getItem(), "rerolled this chest", "already rerolled a chest"),
                 used(slots.get(SHARD_REROLL).getItem(), "rerolled this shard"))) {
             onReroll.accept(chest, kismet);
         }
@@ -62,9 +62,10 @@ final class KuudraChestReader {
     }
 
     /** null = no reroll button seen. */
-    private static Boolean used(ItemStack button, String phrase) {
+    private static Boolean used(ItemStack button, String... phrases) {
         if (!Text.name(button).toLowerCase(Locale.ROOT).contains("reroll")) return null;
-        return String.join(" ", Text.lore(button)).toLowerCase(Locale.ROOT).contains(phrase);
+        String lore = String.join(" ", Text.lore(button)).toLowerCase(Locale.ROOT);
+        return java.util.Arrays.stream(phrases).anyMatch(lore::contains);
     }
 
     private static List<KuudraChestLogic.Item> loot(List<Slot> slots) {

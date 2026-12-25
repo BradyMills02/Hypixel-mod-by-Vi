@@ -55,7 +55,7 @@ public final class AbilityCooldownClient {
     private static final Pattern MANA = Pattern.compile("^Mana Cost: ([\\d,]+)");
     private static final Pattern DURATION_PART = Pattern.compile("([\\d.]+)\\s*([hms])");
     private static final Pattern MANA_USE = Pattern.compile("-([\\d,.]+) Mana \\(([^)]+)\\)");
-    private static final Pattern HEALTH = Pattern.compile("([\\d,]+)/([\\d,]+)❤");
+    private static final Pattern HEALTH = Pattern.compile("([\\d,]+)/([\\d,]+)[❤\\uE010]");
     private static final Pattern ON_COOLDOWN = Pattern.compile("on cooldown for ([\\d.]+)s", Pattern.CASE_INSENSITIVE);
     private static final Pattern NO_MANA = Pattern.compile("not have enough mana|not enough mana", Pattern.CASE_INSENSITIVE);
     private static final Pattern CLASS_READY = Pattern.compile("^(.+) is now available!$");
