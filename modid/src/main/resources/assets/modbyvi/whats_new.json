@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.20.1",
+    "title": "Item Search colours",
+    "lines": [
+      "The item search screen now uses the same dark and blue look as the other menus."
+    ]
+  },
+  {
     "version": "0.20.0",
     "title": "New Item Search look",
     "lines": [
