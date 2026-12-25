@@ -66,6 +66,7 @@ public final class BurrowFinderClient {
     private static BurrowFinderFeature feature;
     private static final BurrowBook book = new BurrowBook();
     private static ClientLevel level;
+    private static long lastInHub; // when you were last in the Hub, 0 = the burrows from then are already forgotten
 
     private static final Map<Spot, Long> clicks = new HashMap<>(); // blocks you dug at in the last few seconds
     private static Click lastClick;
@@ -119,7 +120,7 @@ public final class BurrowFinderClient {
         arrowWanted = 0;
     }
 
-    /** Burrows are only in the Hub. Elsewhere they are kept, but nothing is drawn, read or recorded. */
+    /** Burrows are only in the Hub. Elsewhere they are kept for a while, but nothing is drawn, read or recorded. */
     private static boolean active() {
         return feature != null && feature.isEnabled() && SkyBlockLocation.inHub();
     }
@@ -278,12 +279,12 @@ public final class BurrowFinderClient {
 
     private static void tick(Minecraft mc) {
         while (warpKey != null && warpKey.consumeClick()) warpPressed(mc);
-        if (mc.level != level) { // burrows stay yours in every Hub, so they are kept unless you asked otherwise
+        forgetOld(System.currentTimeMillis());
+        if (mc.level != level) { // burrows stay yours in every Hub, so they are kept for a while
             level = mc.level;
             clicks.clear(); arrows.clear(); unsolved.clear();
             lastClick = null; aim = null; trail = null;
             arrowWanted = 0;
-            if (feature.forget.get()) clear();
         }
         warp = null;
         if (mc.player == null || mc.level == null || !active()) {
@@ -312,6 +313,18 @@ public final class BurrowFinderClient {
                     Math.round(t.spot.distance(me.x, me.y, me.z)), ground(t.spot));
         Target next = book.next();
         if (next != null) warp = BurrowSpeedClient.TRAVEL.pick(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get());
+    }
+
+    /** Clears the burrows once you've been out of the Hub for the time you set. Being logged off counts too. */
+    private static void forgetOld(long now) {
+        boolean inHub = SkyBlockLocation.inHub();
+        long limit = Math.round(feature.forgetMinutes.get() * 60_000);
+        if (lastInHub != 0 && (limit == 0 ? !inHub : now - lastInHub >= limit)) {
+            log("out of the Hub for {} s, {} burrows forgotten", (now - lastInHub) / 1000, book.targets().size());
+            clear();
+            lastInHub = 0;
+        }
+        if (inHub) lastInHub = now;
     }
 
     /** Times your warps and your trips to burrows. */
