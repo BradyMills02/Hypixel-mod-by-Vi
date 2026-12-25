@@ -18,6 +18,10 @@ public class ModSettingsFeature extends Feature {
             "Tracker Panels Only Show With Inventory Open", false));
     public final Setting.Bool showParticles = addDev(new Setting.Bool("show_hidden_particles", "Show All Hidden Particles", false));
     public final Setting.Bool debug = addDev(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
+    // REMOVE AT FIRST RELEASE (testMode and testChecklist)
+    public final Setting.Bool testMode = addDev(new Setting.Bool("test_mode", "Test Mode (turns on every debug log)", false));
+    public final Setting.Action testChecklist = addDev(new Setting.Action("test_checklist", "Test Checklist", "Show",
+            vi.modid.client.gui.TestChecklistScreen::open));
 
     public ModSettingsFeature() {
         super("mod_settings", "Lodestone Settings",

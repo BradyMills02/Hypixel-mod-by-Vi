@@ -87,12 +87,15 @@ public class SkyHubClient implements ClientModInitializer {
         PriceTooltipClient.register(Features.PRICE_TOOLTIP);
         MiningInfoClient.register(Features.MINING_INFO);
         PetDisplayClient.register(Features.PET_DISPLAY);
+        PetXpClient.register();
+        BuffTimersClient.register(Features.BUFF_TIMERS, FabricLoader.getInstance().getConfigDir());
         BazaarAlertClient.register(Features.BAZAAR_ALERTS, configDir);
         PestAlertClient.register(Features.PEST_ALERT);
         PestSwapClient.register(Features.PEST_SWAP);
         TrophyChecklistClient.register(Features.TROPHY_CHECKLIST, Features.FISHING);
         HoppityEggClient.register(Features.HOPPITY_EGG);
         AbilityCooldownClient.register(Features.ABILITY_COOLDOWNS);
+        DeployableClient.register(Features.DEPLOYABLES);
         // gaps filled from other SkyBlock mods (display / alerts only)
         Features.OTHER_MODS.install();
         Features.SLAYER_LOOT.install(configDir);
@@ -174,6 +177,7 @@ public class SkyHubClient implements ClientModInitializer {
 
     /** Dungeon run state (shared) and every dungeon feature. */
     private static void registerDungeons() {
+        vi.modid.core.TestMode.register(); // REMOVE AT FIRST RELEASE
         vi.modid.dungeons.DungeonRun.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc ->
                 vi.modid.dungeons.DungeonRun.setDebug(Features.DUNGEON_DEBUG.debug.get()));

@@ -34,6 +34,17 @@ To hide particles, add a rule with `HiddenParticles.register(...)` and nowhere e
 Particles" switch brings them back. Never cancel the particle packet: other mods read it too.
 Config files are written to the game's `config/skyhub_*.json`.
 
+## Branches
+
+Only four long-lived branches. Changes move one way: your own branch, then `beta`, then `main`.
+
+- One branch per owner: `brady` for Brady, and one for his friend. All of an owner's work goes on their own branch;
+  don't start a new branch per feature, and don't push to the other owner's branch.
+- `beta`: both owners' work combined, and the jar to test. Merge into it with a merge commit, never a squash.
+  Nothing is written directly on `beta` except what is needed to make the two sides fit together.
+- `main`: only what has been tested in game from `beta`, and only with Brady's go-ahead.
+- After `beta` changes, merge `beta` back into your own branch before starting new work, so the two sides stay close.
+
 ## Build
 
 - Windows (owner): `cd modid` then `gradlew.bat build`
@@ -79,3 +90,21 @@ So for every change that players will notice (new feature or bug fix), in the sa
 The owner is not a professional developer and works on Windows with IntelliJ and VS Code. Give click-by-click
 steps for anything they must do, and prefer changes that land as a PR with a CI-built jar they can drop into the
 Modrinth profile's mods folder.
+
+## Debug helpers (remove at first big release)
+
+Test Mode, the in-game Test Checklist and `modid/TEST_CHECKLIST.md` are temporary and get removed at the first big
+public release. Until then, any Claude working on this repo, including the other owner's, does both for each new
+parser of Hypixel text or menus:
+
+1. Hook its debug log into Test Mode: gate it on the feature's own `Setting.Bool` whose id contains `debug`
+   (Test Mode turns those on by itself). A log behind anything else checks `TestMode.on()` too. Start each line with a
+   `[tag]` that is easy to search.
+2. Add it to `modid/TEST_CHECKLIST.md` with that tag.
+
+To remove it all, search for `REMOVE AT FIRST RELEASE`:
+
+- Delete `core/TestMode.java`, `client/gui/TestChecklistScreen.java` and `modid/TEST_CHECKLIST.md`.
+- Remove the marked lines in `core/Setting.java` (`Bool.get` and `Bool.saved`), `client/gui/SkyHubScreen.java`,
+  `hud/ModSettingsFeature.java`, `client/SkyHubClient.java`, `client/DeathSaveClient.java` and `modid/build.gradle`.
+- Delete this section.

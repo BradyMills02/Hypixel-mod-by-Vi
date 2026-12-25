@@ -14,7 +14,8 @@
     "HollowsPacketMixin",
     "MinecraftGlowMixin",
     "PetWheelHideChestMixin",
-    "PetWheelHideMenuMixin"
+    "PetWheelHideMenuMixin",
+    "PlayerTabOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

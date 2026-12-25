@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.34.0",
+    "title": "Timers, deployable alerts and pet XP rate",
+    "lines": [
+      "Booster Cookie and God Potion time left, with warnings (Items & Pets, off until you turn it on).",
+      "Deployable Alerts: time left on your own power orb, flare, mining lantern and more, with warnings when it runs out or you walk away (under Combat).",
+      "Active Pet panel can show pet XP per hour and time to max level (off until you turn it on).",
+      "New Test Mode and Test Checklist on the Dev tab, under Mod Settings.",
+      "None of these have been tried on Hypixel yet."
+    ]
+  },
+  {
+    "version": "0.34.0",
+    "title": "Bug fixes",
+    "lines": [
+      "Chest and reroll profit waits for prices instead of counting 0. Failed dungeon runs no longer count.",
+      "Fixed things Hypixel's new icons broke, like area detection and health.",
+      "Moving items into sacks from their menu no longer counts as loot. Other counting fixes.",
+      "Burrows are no longer forgotten just because you switched Hubs.",
+      "Dungeon Waypoints: a huge paste can no longer freeze the game, and a damaged file no longer crashes it.",
+      "Menus run smoother. Century Cakes no longer starts on top of Split or Steal.",
+      "Slayer per hour numbers include farming time, and Slayer panels read the right line of the sidebar.",
+      "Glacite ore is not counted twice when Mining Profit is off. NPC chat no longer counts as a shard.",
+      "Books with several enchants are priced by their best one."
+    ]
+  },
+  {
     "version": "0.33.0",
     "title": "Split or Steal rounds work whatever the NPC is called",
     "lines": [
@@ -14,18 +40,6 @@
       "Items you collect or buy from the Bazaar no longer count in Mining Profit when they go into your sacks.",
       "The same goes for items you get back from a cancelled sell offer.",
       "Glacite Tunnels, Diana, Fishing, Foraging and Inferno Minion Profit ignore them too."
-    ]
-  },
-  {
-    "version": "0.32.1",
-    "title": "Bug fixes",
-    "lines": [
-      "Chest and reroll profit waits for prices instead of counting 0. Failed dungeon runs no longer count.",
-      "Fixed things Hypixel's new icons broke, like area detection and health.",
-      "Moving items into sacks from their menu no longer counts as loot. Other counting fixes.",
-      "Burrows are no longer forgotten just because you switched Hubs.",
-      "Dungeon Waypoints: a huge paste can no longer freeze the game, and a damaged file no longer crashes it.",
-      "Menus run smoother. Century Cakes no longer starts on top of Split or Steal."
     ]
   },
   {

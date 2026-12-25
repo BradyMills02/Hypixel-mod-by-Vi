@@ -33,6 +33,7 @@ dependencies {
 }
 
 processResources {
+    from('TEST_CHECKLIST.md') // REMOVE AT FIRST RELEASE: the in-game Test Checklist reads it from the jar
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
         expand "version": inputs.properties.version

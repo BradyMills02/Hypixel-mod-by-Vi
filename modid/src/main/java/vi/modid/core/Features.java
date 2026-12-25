@@ -114,6 +114,7 @@ public final class Features {
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
     public static AbilityCooldownFeature ABILITY_COOLDOWNS;
+    public static vi.modid.combat.DeployableFeature DEPLOYABLES;
     public static DungeonDebugFeature DUNGEON_DEBUG;
     public static DungeonSplitsFeature DUNGEON_SPLITS;
     public static DungeonInfoFeature DUNGEON_INFO;
@@ -146,6 +147,7 @@ public final class Features {
     public static vi.modid.cakes.CakeReminderFeature CENTURY_CAKES;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
+    public static vi.modid.misc.BuffTimersFeature BUFF_TIMERS;
 
     private Features() {}
 
@@ -203,6 +205,7 @@ public final class Features {
 
         ABILITY_COOLDOWNS = FeatureRegistry.register(new AbilityCooldownFeature());
         QUIVER_WARNING = FeatureRegistry.register(new vi.modid.combat.QuiverWarningFeature());
+        DEPLOYABLES = FeatureRegistry.register(new vi.modid.combat.DeployableFeature());
 
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));
@@ -255,6 +258,7 @@ public final class Features {
             var mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
         }));
+        BUFF_TIMERS = FeatureRegistry.register(new vi.modid.misc.BuffTimersFeature());
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
         ITEM_SEARCH = FeatureRegistry.register(new vi.modid.itemsearch.ItemSearchFeature(
                 vi.modid.client.ItemSearchClient::forgetAll));

@@ -55,6 +55,10 @@ public abstract class Setting<T> {
     public static final class Bool extends Setting<Boolean> {
         public Bool(String id, String name, boolean def) { super(id, name, def); }
         public void toggle() { value = !value; }
+        // REMOVE AT FIRST RELEASE (get and saved): Test Mode makes debug settings read as on
+        @Override public Boolean get() { return value || TestMode.isDebugSetting(id()) && TestMode.on(); }
+        /** What the player chose, ignoring Test Mode. The menu shows this. */
+        public boolean saved() { return value; }
         @Override public JsonElement toJson() { return new JsonPrimitive(value); }
         @Override public void fromJson(JsonElement e) { value = e.getAsBoolean(); }
     }

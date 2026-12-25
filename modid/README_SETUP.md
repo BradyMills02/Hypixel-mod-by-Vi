@@ -635,3 +635,16 @@ confirmed in `logs/latest.log`).
 come from IQ Addons (github.com/pehenrii/IQ), Apache License 2.0, see `assets/modbyvi/kuudra/IQ_ADDONS_LICENSE.txt`.
 Key costs are estimates. Not yet tested in real runs: turn on both Kuudra debug toggles for your first run.
 
+
+# Deployable Alerts (Combat > Deployable Alerts)
+
+A small panel with the time left on your own power orb, flare, lantern, umberella, black hole or totem, with alerts
+for running out soon, ran out and out of range (each can be turned off). Move it in Edit HUD.
+It picks up a deployable when you use the item and it appears next to you; a totem is found by its Owner line.
+Not yet tested on Hypixel: turn on "Log Deployable Lines (debug)" or Test Mode and search the log for [deployable].
+Flares with a deployable skin are not recognised.
+
+## Cookie & God Potion Timers and Pet XP Per Hour
+
+- Cookie & God Potion Timers (Items & Pets, off by default): time left on both, per SkyBlock profile, with a warning when low and when gone. Move it in Edit HUD. Saved in `config/skyhub_buffs.json`. Debug tag `[buffs]`.
+- Pet XP Per Hour (Active Pet Display setting, off by default): a line on the pet panel with XP per hour and time to level 100 or 200. Needs the tab list Pet widget (`/widget`).
