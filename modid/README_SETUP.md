@@ -364,6 +364,16 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
 - If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
   `[ubik cube]` lines from `logs/latest.log`.
+
+## Split or Steal Rounds (Rift tab)
+
+- Counts the rounds of each Split or Steal game from Hypixel's "ROUND 7 (FINAL): You chose ..." lines and keeps your
+  average. The panel shows on top of the menu while you play; a chat line only you see sums up each game.
+- Chat never says who you played, so it looks for Marshall's name within 8 blocks. "Count Games With: Anyone" counts
+  every game. All games are saved in `config/skyhub_split_or_steal.json`, so changing this applies to old games too.
+- A game you leave early isn't counted.
+- If games with Marshall aren't counted: turn on "Log Rounds & Names Nearby (debug)", play a game, and send the
+  `[split or steal]` lines from `logs/latest.log`.
 ---
 # New in this batch (settings search, alerts, slayer timer, calendar, chat cleanup, waypoints, prices)
 

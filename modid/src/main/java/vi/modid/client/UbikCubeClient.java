@@ -33,7 +33,7 @@ import static vi.modid.hud.Panel.*;
  * while the game is closed. When it runs out we remind you once (chat + sound), optionally again every N minutes.
  */
 public final class UbikCubeClient {
-    /** Unconfirmed in our own logs, taken from community reports. The debug toggle logs nearby Rift chat. */
+    /** Confirmed in the owner's logs (December 2026). The debug toggle logs nearby Rift chat. */
     private static final Pattern MATCH_END = Pattern.compile("^You earned [\\d,]+ Motes? in this match!?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern DEBUG_WORDS = Pattern.compile("(?i)ubik|motes in|split|steal|cube|cooldown");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
