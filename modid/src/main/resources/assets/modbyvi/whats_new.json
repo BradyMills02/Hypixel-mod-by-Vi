@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.17.0",
+    "title": "Profit Summary, Item Search and Shopping List",
+    "lines": [
+      "Profit Summary: all your profit trackers in one menu, with Session, Daily, Total and a 14 day chart. Open it from Misc Settings or /lodestone profit.",
+      "Item Search: press O or type /lodestone search to find any item you own. Open each storage once so it learns it.",
+      "Shopping List: add any item and an amount. It shows beside your inventory with how many you have, and Bazaar items open in the Bazaar when clicked."
+    ]
+  },
+  {
     "version": "0.16.0",
     "title": "Crystal Hollows places show once you see them",
     "lines": [

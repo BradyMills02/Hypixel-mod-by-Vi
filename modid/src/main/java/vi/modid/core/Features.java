@@ -112,6 +112,8 @@ public final class Features {
     public static vi.modid.farming.CropFeverFeature CROP_FEVER;
     public static vi.modid.mining.GlaciteFeature GLACITE;
     public static vi.modid.items.SackLogFeature SACK_LOG;
+    public static vi.modid.itemsearch.ItemSearchFeature ITEM_SEARCH;
+    public static vi.modid.itemsearch.ShoppingListFeature SHOPPING_LIST;
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
@@ -209,6 +211,10 @@ public final class Features {
             mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
         }));
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
+        ITEM_SEARCH = FeatureRegistry.register(new vi.modid.itemsearch.ItemSearchFeature(
+                vi.modid.client.ItemSearchClient::forgetAll));
+        SHOPPING_LIST = FeatureRegistry.register(new vi.modid.itemsearch.ShoppingListFeature(
+                () -> vi.modid.client.ItemSearchClient.openPicker(net.minecraft.client.Minecraft.getInstance().gui.screen())));
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
