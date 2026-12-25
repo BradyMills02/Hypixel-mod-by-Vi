@@ -1,5 +1,6 @@
 package vi.modid.dungeons;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -67,6 +68,8 @@ public class DungeonProfitFeature extends DungeonFeature {
     }
 
     public void install(Path configDir) {
+        // before the save below, so loot still waiting for auction prices is not lost on quit
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis()));
         TrackerFiles.bind(log, configDir.resolve("skyhub_dungeon_profit.json"), DungeonProfitLogic.Pile.class);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
@@ -143,7 +146,7 @@ public class DungeonProfitFeature extends DungeonFeature {
     }
 
     private void bookPriced(long now) {
-        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded(), now);
+        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded() && ItemPricer.items().loaded(), now);
     }
 
     private void reroll(double featherPrice) {

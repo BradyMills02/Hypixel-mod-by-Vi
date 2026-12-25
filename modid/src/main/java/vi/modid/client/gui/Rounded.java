@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
+import org.slf4j.LoggerFactory;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -25,19 +26,24 @@ public final class Rounded {
     private static final MethodHandle STATE, SCISSOR, PEEK;
 
     static {
+        MethodHandle state = null, scissor = null, peek = null;
         try {
-            Field state = GuiGraphicsExtractor.class.getDeclaredField("guiRenderState");
-            Field scissor = GuiGraphicsExtractor.class.getDeclaredField("scissorStack");
-            Method peek = scissor.getType().getDeclaredMethod("peek");
-            state.setAccessible(true);
-            scissor.setAccessible(true);
-            peek.setAccessible(true);
-            STATE = MethodHandles.lookup().unreflectGetter(state);
-            SCISSOR = MethodHandles.lookup().unreflectGetter(scissor);
-            PEEK = MethodHandles.lookup().unreflect(peek);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
+            Field stateField = GuiGraphicsExtractor.class.getDeclaredField("guiRenderState");
+            Field scissorField = GuiGraphicsExtractor.class.getDeclaredField("scissorStack");
+            Method peekMethod = scissorField.getType().getDeclaredMethod("peek");
+            stateField.setAccessible(true);
+            scissorField.setAccessible(true);
+            peekMethod.setAccessible(true);
+            state = MethodHandles.lookup().unreflectGetter(stateField);
+            scissor = MethodHandles.lookup().unreflectGetter(scissorField);
+            peek = MethodHandles.lookup().unreflect(peekMethod);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LoggerFactory.getLogger("skyhub").warn("Menus will draw the slower way", e);
+            state = null;
         }
+        STATE = state;
+        SCISSOR = scissor;
+        PEEK = peek;
     }
 
     /**
@@ -102,6 +108,10 @@ public final class Rounded {
     }
 
     private static void submit(GuiGraphicsExtractor g, int x, int y, int w, int h, int[] quads) {
+        if (STATE == null) { // the game changed: one plain fill per strip
+            for (int i = 0; i < quads.length; i += 5) g.fill(quads[i], quads[i + 1], quads[i + 2], quads[i + 3], quads[i + 4]);
+            return;
+        }
         try {
             ScreenRectangle scissor = (ScreenRectangle) PEEK.invoke(SCISSOR.invoke(g));
             Matrix3x2f pose = new Matrix3x2f(g.pose());

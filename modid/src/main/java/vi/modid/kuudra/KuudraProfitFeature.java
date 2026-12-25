@@ -1,5 +1,6 @@
 package vi.modid.kuudra;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
@@ -70,6 +71,8 @@ public class KuudraProfitFeature extends Feature {
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
 
     public void install(Path configDir) {
+        // before the save below, so loot still waiting for auction prices is not lost on quit
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis()));
         TrackerFiles.bind(log, configDir.resolve("skyhub_kuudra_profit.json"), KuudraChestLogic.Pile.class);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
@@ -112,12 +115,12 @@ public class KuudraProfitFeature extends Feature {
     }
 
     private void bookPriced(long now) {
-        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded(), now);
+        pricing.run(ItemPricer.pricesLoaded(), LowestBinPrices.SHARED.isLoaded() && ItemPricer.items().loaded(), now);
     }
 
     private void book(KuudraChestLogic.Chest chest) {
         KuudraChestLogic.Type type = chest.type();
-        KuudraChestLogic.Value value = KuudraChestLogic.value(chest.items(), KuudraProfitFeature::price);
+        KuudraChestLogic.Value value = KuudraChestLogic.value(named(chest.items()), KuudraProfitFeature::price);
         KuudraChestLogic.Value key = type == KuudraChestLogic.Type.FREE ? null
                 : KuudraChestLogic.keyCost(chest.tier(), faction.get().equals("Mage") ? "ENCHANTED_MYCELIUM" : "ENCHANTED_RED_SAND", discount.get(),
                         KuudraProfitFeature::price);
@@ -138,6 +141,15 @@ public class KuudraProfitFeature extends Feature {
             if (debug.get()) LOGGER.info("[kuudra chest] booked {} reroll: {}", kismet ? "chest" : "shard", cost);
         });
         bookPriced(now);
+    }
+
+    /** Ids guessed from a name before the item list loaded are looked up again. */
+    private static List<KuudraChestLogic.Item> named(List<KuudraChestLogic.Item> items) {
+        return items.stream().map(i -> {
+            if (i.id().contains("|") || price(i.id()) > 0) return i;
+            String id = ItemPricer.idFor(i.name());
+            return price(id) > 0 ? new KuudraChestLogic.Item(id, i.name(), i.count()) : i;
+        }).toList();
     }
 
     /** Bazaar sell offer, else lowest BIN, else 0. */
