@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.18.0",
+    "title": "A Dev tab for all the debug settings",
+    "lines": [
+      "Every debug log switch and test tool now lives in one Dev tab at the bottom of the menu, instead of being spread over all the features.",
+      "They are sorted by tab, and each row says which feature it is for. Each group also tells you which switches are on.",
+      "Your on and off choices are kept."
+    ]
+  },
+  {
     "version": "0.14.0",
     "title": "One Bazaar tax for the whole mod",
     "lines": [
