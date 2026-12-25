@@ -112,6 +112,16 @@ What it tracks, for the current **session** and the current **mayor term** (show
 - **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
   not count coins sitting in the helmet).
 
+Panels (each has its own Show switch, and Edit HUD moves them):
+- **Diana Loot**: drops, burrows, profit and profit per burrow. The percent next to a rare drop is how often its mob
+  dropped it (Chimeras per Minos Inquisitor you dug out).
+- **Diana Mobs**: mobs dug out, their share of all mobs and mobs per hour. "Mobs Order" sorts by rarity or by count.
+- **Diana Treasures**: what treasure burrows gave you, read from "RARE DROP! You dug out a ..." and "Wow! You dug out X
+  coins!". Coins are split by size ("One Line per Coin Size" off puts them on one line). They count here even when a
+  Crown of Avarice takes them. Counted since 0.15.0, so its per hour numbers only use the time since then.
+- **Diana Stats** and **Crown of Avarice**.
+- "Dark Box Behind Diana Panels" turns the box behind all of them on or off.
+
 Session totals reset with the Session > Reset button or when you restart the game. Mayor-term totals are saved in
 `config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Mayor Terms > Print to Chat"
 lists every term you've tracked.

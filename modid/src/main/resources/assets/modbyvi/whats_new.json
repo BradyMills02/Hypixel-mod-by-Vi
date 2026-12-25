@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.15.0",
+    "title": "Diana Mobs and Diana Treasures panels",
+    "lines": [
+      "Diana Mobs: every mob you dug out, rarest first, with its share of all mobs and mobs per hour. Your older mobs are already in it.",
+      "Diana Treasures: the same for treasure burrows. Griffin Feathers, Mythos Fragments and each coin size, with their share, what they are worth and treasures per hour. It starts counting with this version.",
+      "Diana Loot shows how often a mob gave its rare drop (like Chimeras per Inquisitor) and your profit per burrow.",
+      "The Diana panels have a dark box behind them. You can turn it off, change the order of the lines and hide panels in the Diana Tracker settings.",
+      "The first Griffin Feather you dig out after arriving in the Hub now counts too."
+    ]
+  },
+  {
     "version": "0.14.0",
     "title": "One Bazaar tax for the whole mod",
     "lines": [

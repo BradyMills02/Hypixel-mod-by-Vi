@@ -10,7 +10,10 @@ import java.util.regex.Pattern;
 public final class DianaChat {
     public enum Kind { BURROW, COINS, MOB, DROP }
 
-    public record Event(Kind kind, String item, long amount) {}
+    /** dugOut: a drop that came straight out of a treasure burrow ("RARE DROP! You dug out a Griffin Feather!"). */
+    public record Event(Kind kind, String item, long amount, boolean dugOut) {
+        public Event(Kind kind, String item, long amount) { this(kind, item, amount, false); }
+    }
 
     private static final Pattern COLOR = Pattern.compile("§.");
     private static final Pattern BURROW = Pattern.compile(
@@ -86,14 +89,15 @@ public final class DianaChat {
         if (m.matches()) {
             String body = MAGIC_FIND.matcher(m.group(1)).replaceAll("").trim();
             Matcher d = DUG_OUT.matcher(body);
-            if (d.matches()) body = d.group(1).trim();
+            boolean dugOut = d.matches();
+            if (dugOut) body = d.group(1).trim();
             long count = 1;
             Matcher c = COUNT.matcher(body);
             if (c.matches()) { count = parseAmount(c.group(1)); body = c.group(2).trim(); }
             if (body.endsWith("!")) body = body.substring(0, body.length() - 1).trim();
             body = unwrapBook(body);
             if (body.isEmpty()) return null;
-            return new Event(Kind.DROP, body, Math.max(1, count));
+            return new Event(Kind.DROP, body, Math.max(1, count), dugOut);
         }
         return null;
     }

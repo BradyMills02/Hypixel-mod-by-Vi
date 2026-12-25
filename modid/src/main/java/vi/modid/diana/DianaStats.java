@@ -14,6 +14,9 @@ public final class DianaStats {
     public long burrowCoins;     // "Wow! You dug out X coins!" coins that went to your purse
     public Map<String, Long> items = new LinkedHashMap<>();       // item name -> count
     public Map<String, Long> mobs = new LinkedHashMap<>();        // mob name -> times dug out
+    public Map<String, Long> treasures = new LinkedHashMap<>();   // item dug out of a treasure burrow -> times
+    public Map<String, Long> coinFinds = new LinkedHashMap<>();   // coins in one treasure burrow ("10000") -> times
+    public long treasureMs;      // active time since treasures are counted (older saves have time without treasures)
     public Map<String, Long> crownGains = new LinkedHashMap<>();  // crown uuid -> coins consumed here
     public Map<String, Long> crownMs = new LinkedHashMap<>();     // crown uuid -> active Diana time spent wearing it
     public Map<String, Long> crownTotals = new LinkedHashMap<>(); // crown uuid -> its collected_coins when last seen
@@ -30,11 +33,24 @@ public final class DianaStats {
 
     public long mobTotal() { return mobs.values().stream().mapToLong(Long::longValue).sum(); }
 
+    /** Treasure burrows dug: items and coins. */
+    public long treasureTotal() {
+        return treasures.values().stream().mapToLong(Long::longValue).sum()
+                + coinFinds.values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    /** Coins dug out of treasure burrows, also the ones a Crown of Avarice took. */
+    public long treasureCoins() {
+        return coinFinds.entrySet().stream().mapToLong(e -> Long.parseLong(e.getKey()) * e.getValue()).sum();
+    }
+
     /** Adds another pile into this one (Total is every mayor term together). */
     public void addAll(DianaStats o) {
-        activeMs += o.activeMs; burrows += o.burrows; crownCoins += o.crownCoins; burrowCoins += o.burrowCoins;
+        activeMs += o.activeMs; treasureMs += o.treasureMs; burrows += o.burrows; crownCoins += o.crownCoins; burrowCoins += o.burrowCoins;
         o.items.forEach((k, v) -> items.merge(k, v, Long::sum));
         o.mobs.forEach((k, v) -> mobs.merge(k, v, Long::sum));
+        o.treasures.forEach((k, v) -> treasures.merge(k, v, Long::sum));
+        o.coinFinds.forEach((k, v) -> coinFinds.merge(k, v, Long::sum));
         o.crownGains.forEach((k, v) -> crownGains.merge(k, v, Long::sum));
         o.crownMs.forEach((k, v) -> crownMs.merge(k, v, Long::sum));
         o.crownTotals.forEach((k, v) -> crownTotals.merge(k, v, Math::max));
@@ -57,12 +73,15 @@ public final class DianaStats {
     public void fixNulls() {
         if (items == null) items = new LinkedHashMap<>();
         if (mobs == null) mobs = new LinkedHashMap<>();
+        if (treasures == null) treasures = new LinkedHashMap<>();
+        if (coinFinds == null) coinFinds = new LinkedHashMap<>();
+        coinFinds.keySet().removeIf(k -> !k.matches("\\d{1,15}"));
         if (crownGains == null) crownGains = new LinkedHashMap<>();
         if (crownMs == null) crownMs = new LinkedHashMap<>();
         if (crownTotals == null) crownTotals = new LinkedHashMap<>();
         if (crownSources == null) crownSources = new LinkedHashMap<>();
         if (crownSourceCounts == null) crownSourceCounts = new LinkedHashMap<>();
-        for (Map<String, ?> m : java.util.List.of(items, mobs, crownGains, crownMs, crownTotals, crownSources, crownSourceCounts)) {
+        for (Map<String, ?> m : java.util.List.of(items, mobs, treasures, coinFinds, crownGains, crownMs, crownTotals, crownSources, crownSourceCounts)) {
             m.values().removeIf(java.util.Objects::isNull);
         }
     }
