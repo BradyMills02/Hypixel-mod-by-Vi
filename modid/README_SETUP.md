@@ -32,7 +32,7 @@ How it works
   the first enchanted tier (Enchanted Coal, etc.) for normal items, Flawless for gemstones
   (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
-  minus a Bazaar tax % (default 1.25, change it to match your perks).
+  minus your Bazaar tax (one setting for every tracker: Mod Settings > Bazaar Tax, default 1.25).
 - Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
 - Profit/hr only counts time while you're gaining items (see "Tracker panels" below).
 

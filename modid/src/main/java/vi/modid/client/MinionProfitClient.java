@@ -153,7 +153,7 @@ public final class MinionProfitClient {
             var info = ItemPricer.items().find(item);
             if (info != null && info.npcPrice() > 0) return info.npcPrice();
         }
-        return PRICER.price(item, mode.equals("Sell Offer"), feature.tax.get() / 100.0, feature.npcFallback.get()).each();
+        return PRICER.price(item, mode.equals("Sell Offer"), vi.modid.core.Features.MOD_SETTINGS.taxFraction(), feature.npcFallback.get()).each();
     }
 
     /** Coins of everything it made. Items used up by compacting count below 0, but a minion never makes a loss. */

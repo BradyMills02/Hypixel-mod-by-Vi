@@ -79,6 +79,34 @@ public abstract class Setting<T> {
         }
     }
 
+    /** A number you type in, for values that need to be exact. */
+    public static final class Number extends Setting<Double> {
+        private final double min, max;
+
+        public Number(String id, String name, double def, double min, double max) {
+            super(id, name, def);
+            this.min = min; this.max = max;
+        }
+
+        /** Every digit that matters and no more: 1.125, 1.1, 5. */
+        public String display() {
+            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+        }
+
+        /** Takes what was typed; anything that isn't a number leaves the value alone. */
+        public void parse(String typed) {
+            try { put(Double.parseDouble(typed.trim().replace(',', '.'))); }
+            catch (NumberFormatException ignored) {}
+        }
+
+        private void put(double v) {
+            if (Double.isFinite(v)) value = Math.max(min, Math.min(max, v));
+        }
+
+        @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+        @Override public void fromJson(JsonElement e) { put(e.getAsDouble()); }
+    }
+
     public static final class Choice extends Setting<String> {
         private final List<String> options;
         private final java.util.Map<String, String> aliases = new java.util.HashMap<>();

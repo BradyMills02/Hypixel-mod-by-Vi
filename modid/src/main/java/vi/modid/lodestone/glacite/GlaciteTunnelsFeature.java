@@ -42,7 +42,6 @@ public class GlaciteTunnelsFeature extends Feature {
 	public final ResetArm resetArm = new ResetArm();
 	public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
 			List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
-	public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
 	public final Setting.Slider idle = add(TrackerUi.idleSlider());
 	public final Setting.Slider maxLines = add(new Setting.Slider("max_lines", "Max Item Lines", 10, 3, 25, 1));
 	public final Setting.Slider hudX = add(new Setting.Slider("hud_x", "Panel X (%)", 1, 0, 100, 1));

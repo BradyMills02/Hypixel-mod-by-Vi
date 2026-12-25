@@ -26,6 +26,8 @@ public final class ConfigManager {
         boolean damaged = false;
         try {
             JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            Double oldTax = OldTaxRates.find(root); // before the loop, so a saved bazaar_tax still wins
+            if (oldTax != null) Features.MOD_SETTINGS.bazaarTax.set(oldTax);
             for (Feature f : FeatureRegistry.all()) {
                 if (!root.has(f.id())) continue;
                 try {

@@ -188,12 +188,12 @@ public final class HuntingClient {
         } else if (!s.started()) {
             p.note("Waiting for shards...", Panel.GRAY);
         } else {
-            double value = 0;
-            for (HuntingTrackerFeature.Line l : s.lines()) value += l.count() * BAZAAR.price(l.shard().bazaarId, sellOffer);
+            double value = 0, keep = 1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction();
+            for (HuntingTrackerFeature.Line l : s.lines()) value += l.count() * BAZAAR.price(l.shard().bazaarId, sellOffer) * keep;
             int max = (int) Math.round(tracker.maxLines.get());
             for (int i = 0; i < s.lines().size() && i < max; i++) {
                 HuntingTrackerFeature.Line l = s.lines().get(i);
-                double each = BAZAAR.price(l.shard().bazaarId, sellOffer);
+                double each = BAZAAR.price(l.shard().bazaarId, sellOffer) * keep;
                 p.line(l.shard().name, l.shard().rarity.color, "x" + Text.count(l.count()), Panel.AQUA,
                         each > 0 ? coins(each * l.count()) : "n/a", Panel.GOLD);
             }

@@ -127,7 +127,7 @@ public class ChestLootFeature extends Feature {
                 p.line(e.getKey(), PURPLE, Text.count(e.getValue()), WHITE, Text.rate(e.getValue(), active, false), AQUA);
                 continue;
             }
-            double v = HollowsPrices.each(pricer, e.getKey()) * e.getValue();
+            double v = HollowsPrices.sell(pricer, e.getKey()) * e.getValue();
             total += v;
             items.add(new Row(e.getKey(), e.getValue(), v));
         }

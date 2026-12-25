@@ -129,19 +129,20 @@ public class NucleusProfitFeature extends Feature {
 
     public void resetSession() { log.resetSession(); }
 
-    private double each(String name) {
+    /** Coins for one: loot is priced as sold (after tax), keys and robot parts as bought. */
+    private double each(String name, boolean selling) {
         ItemPricer.Price own = pricer.price(name, true, 0, false);
         if (own.source() == ItemPricer.Source.MANUAL) return own.each();
         if (name.equals(BAL_EPIC)) return LowestBinPrices.SHARED.price("BAL;3");
         if (name.equals(BAL_LEGENDARY)) return LowestBinPrices.SHARED.price("BAL;4");
-        return HollowsPrices.each(pricer, name);
+        return selling ? HollowsPrices.sell(pricer, name) : HollowsPrices.buy(pricer, name);
     }
 
     private double cityCost() {
-        if (city.get().equals(APPARATUS)) return each(APPARATUS);
+        if (city.get().equals(APPARATUS)) return each(APPARATUS, false);
         if (city.get().equals(NONE)) return 0;
         double sum = 0;
-        for (String part : ROBOT_PARTS) sum += each(part);
+        for (String part : ROBOT_PARTS) sum += each(part, false);
         return sum;
     }
 
@@ -166,7 +167,7 @@ public class NucleusProfitFeature extends Feature {
         List<Row> items = new ArrayList<>();
         double total = 0;
         for (var e : pile.items.entrySet()) {
-            double v = each(e.getKey()) * e.getValue();
+            double v = each(e.getKey(), true) * e.getValue();
             total += v;
             items.add(new Row(e.getKey(), e.getValue(), v));
         }
@@ -178,7 +179,7 @@ public class NucleusProfitFeature extends Feature {
         p.divider();
         String runs = "x" + Text.count(pile.runs);
         if (key.get()) {
-            double cost = each("Jungle Key") * pile.runs;
+            double cost = each("Jungle Key", false) * pile.runs;
             total -= cost;
             p.line("Jungle Key", LABEL, runs, WHITE, cost > 0 ? "-" + Text.coins(cost) : "", RED);
         }

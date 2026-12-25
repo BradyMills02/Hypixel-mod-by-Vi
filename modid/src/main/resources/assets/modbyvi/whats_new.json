@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.14.0",
+    "title": "One Bazaar tax for the whole mod",
+    "lines": [
+      "Set your Bazaar tax once, in Mod Settings. Click the number and type your exact rate, like 1.125.",
+      "It replaces the separate tax settings in six trackers. If you had changed one, that rate is carried over.",
+      "Slayer Loot, Nucleus Run Profit, powder chests, the Hunting Tracker, Inferno Minions and dungeon Reward Chest Value now take the tax off too, so they show a little less than before."
+    ]
+  },
+  {
     "version": "0.13.0",
     "title": "New Crystal Hollows tools",
     "lines": [
