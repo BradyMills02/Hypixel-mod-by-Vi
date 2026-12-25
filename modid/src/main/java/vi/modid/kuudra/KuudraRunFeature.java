@@ -25,6 +25,7 @@ public class KuudraRunFeature extends Feature {
     public final Setting.Bool chestReminder = add(new Setting.Bool("chest_reminder", "Remind Me To Open The Reward Chest", true));
     public final Setting.Bool hideAfter = add(new Setting.Bool("hide_after", "Hide Panel Outside Kuudra", true));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Debug Log (game lines in Kuudra, never player chat)", false));
+    public final Setting.Action history = add(new Setting.Action("history", "Run History", "Open", this::openHistory));
     public final Setting.Action reset = add(new Setting.Action("reset", "Best Times & Run History (every tier)", "Reset", this::resetAll).askFirst());
     private final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
@@ -61,6 +62,7 @@ public class KuudraRunFeature extends Feature {
                 .where(HudWidget.Where.ANYWHERE));
     }
 
+    private void openHistory() { KuudraRunsScreen.open(store); }
 
     private void resetAll() { store.clear(); }
 
