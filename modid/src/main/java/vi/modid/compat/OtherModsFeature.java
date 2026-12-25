@@ -56,7 +56,7 @@ public class OtherModsFeature extends Feature {
             new Advice("feesh", "Feesh", "config/feesh/", new String[]{
                     "Compact catch messages: OFF (our fishing tracker reads the catch lines)"}),
             new Advice("iq", "IQ Addons", "config/", new String[]{
-                    "Kuudra tools: keep (we have no Kuudra features yet)"}),
+                    "Kuudra tools: our run and profit panels overlap, turn one set off. Its Custom Supply Message can hide our supply count"}),
             new Advice("hypixel", "Hypixel Mod API", "", new String[]{
                     "Keep it: Party Glow uses it"}));
 

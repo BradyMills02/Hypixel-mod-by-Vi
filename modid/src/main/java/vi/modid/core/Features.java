@@ -108,6 +108,8 @@ public final class Features {
     public static AttributeShardProgressFeature ATTRIBUTE_SHARD_PROGRESS;
     public static vi.modid.compat.OtherModsFeature OTHER_MODS;
     public static vi.modid.slayer.SlayerLootFeature SLAYER_LOOT;
+    public static vi.modid.kuudra.KuudraRunFeature KUUDRA_RUN;
+    public static vi.modid.kuudra.KuudraProfitFeature KUUDRA_PROFIT;
     public static vi.modid.farming.VisitorsFeature VISITORS;
     public static vi.modid.farming.CropFeverFeature CROP_FEVER;
     public static vi.modid.mining.GlaciteFeature GLACITE;
@@ -173,8 +175,8 @@ public final class Features {
         SVEN_T5 = FeatureRegistry.register(new SvenT5Feature());
         SLAYER_HIGHLIGHT = FeatureRegistry.register(new SlayerHighlightFeature());
 
-        FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
-                "(placeholder) Shows Kuudra phase splits.", Category.COMBAT, "Kuudra"));
+        KUUDRA_RUN = FeatureRegistry.register(new vi.modid.kuudra.KuudraRunFeature());
+        KUUDRA_PROFIT = FeatureRegistry.register(new vi.modid.kuudra.KuudraProfitFeature());
 
         DUNGEON_SPLITS = FeatureRegistry.register(new DungeonSplitsFeature());
         DUNGEON_INFO = FeatureRegistry.register(new DungeonInfoFeature());

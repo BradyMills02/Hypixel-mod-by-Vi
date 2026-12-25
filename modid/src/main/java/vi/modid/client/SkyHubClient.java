@@ -91,6 +91,11 @@ public class SkyHubClient implements ClientModInitializer {
         // gaps filled from other SkyBlock mods (display / alerts only)
         Features.OTHER_MODS.install();
         Features.SLAYER_LOOT.install(configDir);
+        Features.KUUDRA_RUN.init(configDir);
+        vi.modid.kuudra.KuudraRun.register();
+        Features.KUUDRA_RUN.register();
+        Features.KUUDRA_PROFIT.install(configDir);
+        vi.modid.kuudra.KuudraRun.onEnd(Features.KUUDRA_PROFIT::runEnded);
         Features.VISITORS.install();
         Features.CROP_FEVER.install();
         Features.GLACITE.install();

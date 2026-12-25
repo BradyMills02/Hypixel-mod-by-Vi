@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.19.0",
+    "title": "Kuudra",
+    "lines": [
+      "New Kuudra Run panel: run time, each phase against your best, supplies and what to do now, with a summary after the run and a reminder to open your chest.",
+      "New Kuudra Profit panel: runs, chest loot, estimated key and reroll costs, and profit per key tier. Kuudra is in Profit Summary too.",
+      "These are new and have not been tried in a real run yet."
+    ]
+  },
+  {
     "version": "0.18.0",
     "title": "Sack counts stay up to date",
     "lines": [
