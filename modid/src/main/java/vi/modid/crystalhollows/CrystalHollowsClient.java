@@ -106,7 +106,7 @@ public final class CrystalHollowsClient {
     }
 
     /** A movable one line piece of screen text that shows while it has something to say. */
-    private static void line(String name, Setting.Slider x, Setting.Slider y, Setting.Slider scale,
+    static void line(String name, Setting.Slider x, Setting.Slider y, Setting.Slider scale,
                              Supplier<String> live, String sample, int color) {
         HudManager.register(new HudWidget(name, x, y, scale, () -> live.get() != null, preview -> {
             String text = preview ? sample : live.get();

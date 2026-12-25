@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.13.0",
+    "title": "New Crystal Hollows tools",
+    "lines": [
+      "Crystal Hollows Map: the areas, you, and every place found in this lobby. If you have Skyblocker, its places show up too.",
+      "Wishing Compass Solver: use a compass in two spots at least 8 blocks apart and it finds the place.",
+      "Metal Detector Helper: stand still in a few spots in the Mines of Divan and it marks the treasure.",
+      "Powder chests: a box, the time left, where the lock is, and a loot tracker with coins per hour.",
+      "Nucleus Run Profit, Worm & Scatha Alert with cooldown, and a glow on the Golden Goblin you spawned.",
+      "Crystal Hollows Area Walls are off until you turn them on. Everything is in the Mining tab."
+    ]
+  },
+  {
     "version": "0.12.2",
     "title": "Crystal Hollows block search is off again",
     "lines": [
