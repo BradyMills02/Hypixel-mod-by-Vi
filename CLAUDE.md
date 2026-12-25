@@ -30,6 +30,8 @@ New features: add a `Feature` in its area package, register it in `core/Features
 and its Where / When filter.
 Debug switches and test tools show on the Dev tab, not on the feature: end the setting's name with "(debug)", or add it with
 `addDev(...)`. They stay fields of their own feature and save there. Never give a feature `Category.DEV`.
+To hide particles, add a rule with `HiddenParticles.register(...)` and nowhere else, so the Dev tab's "Show All Hidden
+Particles" switch brings them back. Never cancel the particle packet: other mods read it too.
 Config files are written to the game's `config/skyhub_*.json`.
 
 ## Build

@@ -16,6 +16,7 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Number bazaarTax = add(new Setting.Number("bazaar_tax", "Bazaar Tax (%), Used By Every Tracker", 1.25, 0, 10));
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
             "Tracker Panels Only Show With Inventory Open", false));
+    public final Setting.Bool showParticles = addDev(new Setting.Bool("show_hidden_particles", "Show All Hidden Particles", false));
     public final Setting.Bool debug = addDev(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
 
     public ModSettingsFeature() {
