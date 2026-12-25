@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.26.0",
+    "title": "Century Cake reminder",
+    "lines": [
+      "New Century Cake Reminder in Items & Pets. It remembers when you ate each cake and tells you 30 minutes before they run out, and again when they have.",
+      "Cakes last 48 real hours, so the time keeps counting while the game is closed. Each SkyBlock profile has its own times.",
+      "A small panel shows how many cakes are active during the last 3 hours. You can show it always or never.",
+      "It is on from the start. It only knows about cakes you eat from this version on, so eat them once to start the times."
+    ]
+  },
+  {
     "version": "0.25.0",
     "title": "Solid burrows and Dungeon Profit",
     "lines": [

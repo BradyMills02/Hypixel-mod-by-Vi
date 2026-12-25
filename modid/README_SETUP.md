@@ -375,6 +375,16 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - If games with Marshall aren't counted: turn on "Log Rounds & Names Nearby (debug)", play a game, and send the
   `[split or steal]` lines from `logs/latest.log`.
 ---
+# Century Cake Reminder (Items & Pets > Century Cake Reminder)
+
+- Reads "Yum! You gain +1 Magic Find for 48 hours!" and "Big Yum! You refresh ..." and starts a 48-hour timer per cake.
+  Saved per SkyBlock profile in `config/skyhub_cakes.json`, so it keeps counting while the game is closed.
+- Reminds you before they run out (30 minutes, can be changed) and when they have. Cakes eaten together give one reminder.
+  "Remind Again Every" repeats it until you eat them. In Dungeons and Kuudra it waits until you leave.
+- The panel shows how many are active and when the next one runs out: in the last 3 hours, always, or never.
+- A cake you have not eaten again for 7 days is forgotten. "Forget This Profile's Cakes" clears them all.
+- Cakes are remembered while the feature is off too. Debug: `[century cakes]` lines ("Log Century Cakes" on the Dev tab).
+---
 # New in this batch (settings search, alerts, slayer timer, calendar, chat cleanup, waypoints, prices)
 
 - **Search bar** (top-right of the menu): click it or just start typing. Shows matching features from every tab,

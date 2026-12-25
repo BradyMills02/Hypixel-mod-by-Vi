@@ -140,6 +140,7 @@ public final class Features {
     public static vi.modid.itemsearch.ItemSearchFeature ITEM_SEARCH;
     public static vi.modid.itemsearch.ShoppingListFeature SHOPPING_LIST;
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
+    public static vi.modid.cakes.CakeReminderFeature CENTURY_CAKES;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
 
@@ -254,6 +255,7 @@ public final class Features {
         SHOPPING_LIST = FeatureRegistry.register(new vi.modid.itemsearch.ShoppingListFeature(
                 () -> vi.modid.client.ItemSearchClient.openPicker(net.minecraft.client.Minecraft.getInstance().gui.screen())));
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
+        CENTURY_CAKES = FeatureRegistry.register(new vi.modid.cakes.CakeReminderFeature(vi.modid.client.CakeReminderClient::forget));
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
         INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
