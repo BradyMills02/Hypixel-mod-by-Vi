@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.16.0",
+    "title": "Crystal Hollows places show once you see them",
+    "lines": [
+      "Find Places By Their Blocks no longer marks a place through walls. It marks it after you have seen some of its blocks yourself."
+    ]
+  },
+  {
     "version": "0.15.0",
     "title": "Equip From The Wheel is back",
     "lines": [
