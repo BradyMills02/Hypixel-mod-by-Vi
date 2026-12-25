@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.19.1",
+    "title": "Kuudra key prices",
+    "lines": [
+      "Key costs now use the shop prices from the wiki. Set Key Discount in Kuudra Profit to match your faction reputation, up to 20%."
+    ]
+  },
+  {
     "version": "0.19.0",
     "title": "Kuudra",
     "lines": [
