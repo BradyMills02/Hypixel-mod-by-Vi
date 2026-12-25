@@ -15,6 +15,7 @@ public abstract class Setting<T> {
     private final T defaultValue;
     protected T value;
     private boolean hidden;
+    private boolean dev;
     private Group group; // null = always shown; otherwise only while that dropdown is open
 
     protected Setting(String id, String name, T defaultValue) {
@@ -39,6 +40,11 @@ public abstract class Setting<T> {
     /** Saved like any setting but never listed in the menu (it is changed by clicking a panel). */
     public void hide() { hidden = true; }
     public boolean hidden() { return hidden; }
+
+    /** Listed on the Dev tab instead of the feature's own card, though it is still saved with the feature. */
+    public void markDev() { dev = true; }
+    /** Debug logs and test tools. A name ending in "(debug)" is enough; use Feature.addDev for the rest. */
+    public boolean isDev() { return dev || name.endsWith("(debug)"); }
 
     /** Buttons return false so they aren't written to the config file. */
     public boolean persistent() { return true; }

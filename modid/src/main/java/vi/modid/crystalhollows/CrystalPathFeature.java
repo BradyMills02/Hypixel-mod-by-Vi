@@ -129,11 +129,11 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Bool blockSearch = add(new Setting.Bool("block_search",
             "Find Places By Their Blocks (sees through walls)", false));
     // New id on purpose: configs saved with the old "on" default must pick up the new one.
-    public final Setting.Bool ignoreHeld = add(new Setting.Bool("test_show_held",
-            "Testing: Show Places I Already Have", false));
+    public final Setting.Bool ignoreHeld = addDev(new Setting.Bool("test_show_held",
+            "Show Places I Already Have", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
-    public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
+    public final Setting.Action test = addDev(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
     public final Setting.Bool debug = add(new Setting.Bool("route_log", "Log Route (debug)", true));
 
     public CrystalPathFeature(CrystalHollowsState state, HollowsPlaces places) {

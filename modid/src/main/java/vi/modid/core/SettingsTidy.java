@@ -17,7 +17,7 @@ public final class SettingsTidy {
     }
 
     private static void tidy(List<Setting<?>> settings) {
-        boolean isLong = settings.stream().filter(s -> s.group() == null).count() > LONG_LIST;
+        boolean isLong = settings.stream().filter(s -> s.group() == null && !s.isDev()).count() > LONG_LIST;
         if (isLong) {
             fold(settings, "menu_alerts", "Alerts and sound", 3, s -> !(s instanceof Setting.Action)
                     && (s.id().contains("sound") || s.id().contains("alert") || s.id().equals("volume")
@@ -29,7 +29,6 @@ public final class SettingsTidy {
             fold(settings, "menu_reset", "Reset and refresh", 2, s -> s instanceof Setting.Action
                     && (s.id().startsWith("reset") || s.id().startsWith("refresh") || s.id().startsWith("reload")
                     || s.id().startsWith("forget") || s.id().startsWith("clear") || s.id().startsWith("update")));
-            fold(settings, "menu_debug", "Debug", 2, s -> s.id().contains("debug") || s.id().equals("route_log"));
         }
     }
 
@@ -37,7 +36,7 @@ public final class SettingsTidy {
     private static void fold(List<Setting<?>> settings, String id, String name, int atLeast, Predicate<Setting<?>> match) {
         List<Setting<?>> found = new ArrayList<>();
         for (Setting<?> s : settings) {
-            if (s.group() == null && !(s instanceof Setting.Group) && match.test(s)) found.add(s);
+            if (s.group() == null && !s.isDev() && !(s instanceof Setting.Group) && match.test(s)) found.add(s);
         }
         if (found.size() < atLeast) return;
         Setting.Group group = new Setting.Group(id, name);

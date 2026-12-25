@@ -35,6 +35,12 @@ public class Feature {
         return setting;
     }
 
+    /** Adds a setting that shows on the Dev tab. Not needed for names ending in "(debug)", which go there anyway. */
+    public <S extends Setting<?>> S addDev(S setting) {
+        setting.markDev();
+        return add(setting);
+    }
+
     public void setEnabled(boolean enabled) {
         if (this.enabled == enabled) return;
         this.enabled = enabled;
@@ -54,4 +60,9 @@ public class Feature {
     public boolean isSettingsOnly() { return settingsOnly; }
     public boolean isEnabled() { return settingsOnly || enabled; }
     public List<Setting<?>> settings() { return settings; }
+
+    /** The settings on this feature's own card: everything but the ones on the Dev tab. */
+    public List<Setting<?>> menuSettings() {
+        return settings().stream().filter(s -> !s.isDev()).toList();
+    }
 }

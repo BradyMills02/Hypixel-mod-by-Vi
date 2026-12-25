@@ -58,7 +58,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
         for (int i = 0; i < OFFSETS.length; i++) addSpot(i);
         beam = add(new Setting.Bool("beam", "Vertical Beam", true));
         showRef = add(new Setting.Bool("show_ref", "Mark Reference Guardian", true));
-        add(new Setting.Action("test", "Show Waypoints Now (test)", "Show", () -> place(true)));
+        addDev(new Setting.Action("test", "Show Waypoints Now", "Show", () -> place(true)));
         add(new Setting.Action("clear", "Waypoints", "Clear", this::clearWaypoints));
         debug = add(new Setting.Bool("debug", "Log Guardian Chat (debug)", false));
         state.addListener(this);
