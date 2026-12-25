@@ -29,6 +29,14 @@ final class RoutePlanner {
     /** first: the stop to begin with, or null to choose. closestFirst: always the closest next stop, not the shortest run. */
     static Plan plan(Vec3 from, Vec3 nucleus, Map<String, Vec3> stops, boolean endAtNucleus, String first, boolean closestFirst) {
         if (stops.isEmpty()) return Plan.NONE;
+        Plan closest = search(from, nucleus, stops, endAtNucleus, first, true);
+        if (closestFirst) return closest;
+        // warps make many orders equally long, and then the one that starts with the closest stop is the nicest
+        Plan shortest = search(from, nucleus, stops, endAtNucleus, first, false);
+        return closest.length() <= shortest.length() + 1 ? closest : shortest;
+    }
+
+    private static Plan search(Vec3 from, Vec3 nucleus, Map<String, Vec3> stops, boolean endAtNucleus, String first, boolean closestFirst) {
         Search s = new Search(nucleus, stops, endAtNucleus, closestFirst);
         List<String> done = new ArrayList<>(), left = new ArrayList<>(stops.keySet());
         Vec3 at = from;
