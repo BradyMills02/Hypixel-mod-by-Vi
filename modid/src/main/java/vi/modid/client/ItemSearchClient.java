@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -26,6 +27,8 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import vi.modid.client.gui.ItemSearchScreen;
 import vi.modid.client.gui.ShoppingAddScreen;
 import vi.modid.client.gui.Ui;
@@ -33,14 +36,17 @@ import vi.modid.itemsearch.ItemIndex;
 import vi.modid.itemsearch.ItemSearchFeature;
 import vi.modid.itemsearch.ItemStacks;
 import vi.modid.itemsearch.MenuNames;
+import vi.modid.itemsearch.SackLines;
 import vi.modid.itemsearch.ShoppingList;
 import vi.modid.mixin.AbstractContainerScreenAccessor;
 import vi.modid.render.WorldRender;
+import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +55,7 @@ import java.util.Map;
  * It never clicks or sends anything.
  */
 public final class ItemSearchClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
     public static final ItemIndex INDEX = new ItemIndex();
     public static final ShoppingList LIST = new ShoppingList();
 
@@ -82,6 +89,7 @@ public final class ItemSearchClient {
                 new KeyMapping("key.modbyvi.item_search", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
         feature.key.attach(openKey);
         ClientTickEvents.END_CLIENT_TICK.register(ItemSearchClient::tick);
+        ChatFeed.register((message, overlay) -> { if (!overlay) sackChat(message); });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) clicked(level.getBlockState(hit.getBlockPos()), hit.getBlockPos());
             return InteractionResult.PASS;
@@ -116,6 +124,28 @@ public final class ItemSearchClient {
         INDEX.forgetAll();
         INDEX.flush(System.currentTimeMillis(), true);
         clearTarget();
+    }
+
+    // ------------------------------------------------------------ sack chat
+
+    /** Keeps sack counts right between openings, from the [Sacks] messages and the "Moved ... from your Sacks" line. */
+    private static void sackChat(Component message) {
+        if (!feature.isEnabled()) return;
+        String plain = Text.strip(message.getString());
+        long now = System.currentTimeMillis();
+        if (plain.startsWith("[Sacks]")) {
+            String hover = Text.allHoverText(message);
+            if (hover == null) return;
+            if (feature.debug.get()) LOGGER.info("[item search] '{}' hover={}", plain, hover.replace('\n', '|'));
+            INDEX.sackMessage(SackLines.parse(hover), SackLines.window(plain), now, ItemStacks::idByName);
+        } else {
+            SackLines.Change out = SackLines.moved(plain);
+            // with a sack menu open, the menu itself shows the new count
+            if (out == null || openedMenu != null && openedMenu.kind() == ItemIndex.Kind.SACK
+                    && Minecraft.getInstance().gui.screen() == openedScreen) return;
+            if (feature.debug.get()) LOGGER.info("[item search] '{}'", plain);
+            INDEX.movedOut(out, now, ItemStacks::idByName);
+        }
     }
 
     // ------------------------------------------------------------ reading
@@ -215,12 +245,15 @@ public final class ItemSearchClient {
     private static MenuNames.Menu openedMenu;
     private static BlockPos openedPos, openedPos2;
     private static Screen openedScreen;
+    /** What this sack menu showed at the last read. Its slots can be older than the chat, so only changes count. */
+    private static final Map<String, Long> openedRead = new HashMap<>();
 
     private static void watch(AbstractContainerScreen<?> menu) {
         if (menu != openedScreen) { // a window resize sets the same screen up again
             openedScreen = menu;
             openedMenu = null;
             openedPos = openedPos2 = null;
+            openedRead.clear();
             String title = menu.getTitle().getString();
             if (MenuNames.isChestTitle(title)) {
                 if (clickedChest != null && System.currentTimeMillis() - clickedAt < CHEST_WAIT_MS) {
@@ -270,25 +303,43 @@ public final class ItemSearchClient {
                 if (MenuNames.isEquippedButton(slots.get(i).getItem().getHoverName().getString())) worn = i % 9;
             }
         }
+        String filter = null; // the quality the gemstone sack is filtered to
+        if (where.kind() == ItemIndex.Kind.SACK && where.label().startsWith("Gemstone")) {
+            for (Slot slot : slots) {
+                String f = MenuNames.gemFilter(Text.lore(slot.getItem()));
+                if (f != null) filter = f;
+            }
+        }
         for (int i = 0; i < slots.size(); i++) {
             ItemStack stack = slots.get(i).getItem();
             if (stack.isEmpty()) continue;
             switch (where.kind()) {
                 case CHEST -> add(place, stack);
-                case SACK -> readSack(place, stack);
+                case SACK -> readSack(place, stack, filter);
                 // the top row of a storage page is its buttons
                 case ENDER_CHEST, BACKPACK -> { if (i >= 9) add(place, stack); }
                 // other menus: real items have a SkyBlock id, buttons and panes don't
                 default -> { if (i % 9 != worn && !Text.skyblockId(stack).isEmpty()) add(place, stack); }
             }
         }
-        INDEX.put(where.id(), place, System.currentTimeMillis());
+        if (where.kind() == ItemIndex.Kind.SACK) readSackPlace(where, place, filter != null);
+        else INDEX.put(where.id(), place, System.currentTimeMillis());
     }
 
-    private static void readSack(ItemIndex.Place place, ItemStack stack) {
+    private static void readSackPlace(MenuNames.Menu where, ItemIndex.Place place, boolean filtered) {
+        if (place.items.isEmpty()) return;
+        // the first look at an unfiltered sack shows all of it; after that only the slots that changed are news
+        boolean whole = openedRead.isEmpty() && !filtered;
+        place.items.removeIf(i -> Long.valueOf(i.count).equals(openedRead.put(i.key, i.count)));
+        INDEX.putSack(where.id(), place, whole, System.currentTimeMillis());
+    }
+
+    private static void readSack(ItemIndex.Place place, ItemStack stack, String filter) {
         List<String> lore = Text.lore(stack);
         if (place.label.startsWith("Gemstone")) {
             Map<String, Long> gems = MenuNames.gems(lore);
+            long amount = MenuNames.amount(lore);
+            if (gems.isEmpty() && filter != null && amount >= 0) gems = Map.of(filter, amount);
             if (gems.isEmpty()) return;
             String id = Text.skyblockId(stack);
             String gem = id.matches("(ROUGH|FLAWED|FINE)_[A-Z]+_GEM") ? id.split("_")[1]
@@ -301,7 +352,7 @@ public final class ItemSearchClient {
             return;
         }
         long stored = MenuNames.stored(lore);
-        if (stored <= 0) return;
+        if (stored < 0) return;
         ItemIndex.Item item = ItemStacks.read(stack, stored);
         if (item != null) place.items.add(item);
     }

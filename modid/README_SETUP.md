@@ -520,5 +520,8 @@ confirmed in `logs/latest.log`).
   it up. Vanilla also puts the Friends List on O; on SkyBlock, Item Search takes the key.
 - Shopping List: add items from Item Search (**+ List** or **Add to list**). It shows left of any open inventory or
   chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+- Sack counts follow the `[Sacks]` chat messages (and "Moved ... from your Sacks"), so keep Sack Notifications on
+  in SkyBlock's settings, under Chat Feedback. A sack marked "partial" is only known from messages: open it once.
+  Debug: turn on "Log Sack Updates (debug)" and send the `[item search]` lines from `logs/latest.log`.
 - Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
 - Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.
