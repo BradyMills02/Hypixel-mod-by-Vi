@@ -7,6 +7,7 @@ import vi.modid.core.Setting;
 /** Your active pet and its level progress, in a small HUD panel. */
 public class PetDisplayFeature extends Feature {
     public final Setting.Bool alertLevel = add(new Setting.Bool("alert_level", "Alert When Your Pet Levels Up", true));
+    public final Setting.Bool xpRate = add(new Setting.Bool("xp_rate", "Show Pet XP Per Hour And Time To Max", false));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 20, 0, 100, 1));

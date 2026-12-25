@@ -26,6 +26,8 @@
 - Death-Save Timers: get saved by a mask or Phoenix. [dungeon]
 - Find Places By Their Blocks (Crystal Path Lines): a place is marked only after you have seen it. [block scan]
 - Crystal Path Lines and Jungle Crystal Cheese: route, warp hint and waypoints. [crystal route] [crystal hollows] [jungle cheese]
+- Cookie & God Potion Timers: check both times against the tab list, open the SkyBlock Menu and /effects (filter on God Potion Effects), eat a cookie, drink a potion, visit your island. [buffs]
+- Pet XP Per Hour (Active Pet Display setting): train a few minutes, then check the line on the pet panel. [pet display]
 - Equip From The Wheel (Pet Wheel, off by default, at your own risk): one click equips the pet.
 
 # 4. Wording not confirmed yet
