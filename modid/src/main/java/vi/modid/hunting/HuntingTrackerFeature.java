@@ -82,9 +82,10 @@ public class HuntingTrackerFeature extends Feature {
     }
 
     /** The numbers for the view the panel shows. */
-    public Snapshot snapshot() {
+    public Snapshot snapshot() { return snapshot(view.get()); }
+
+    public Snapshot snapshot(String v) {
         long now = System.currentTimeMillis();
-        String v = view.get();
         ShardData data = ShardData.get();
         List<Line> lines = new ArrayList<>();
         int total = 0;

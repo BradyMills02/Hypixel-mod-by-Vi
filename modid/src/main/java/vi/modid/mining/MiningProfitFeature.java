@@ -56,8 +56,11 @@ public class MiningProfitFeature extends Feature {
         session.tick(System.currentTimeMillis(), TrackerUi.ms(idle), onMiningIsland);
     }
 
-    public MiningSession.Snapshot snapshot() {
-        return session.snapshot(view.get(), prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
+    public MiningSession.Snapshot snapshot() { return snapshot(view.get()); }
+
+    public MiningSession.Snapshot snapshot(String view) {
+        prices.tick();
+        return session.snapshot(view, prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
                 System.currentTimeMillis());
     }
 
