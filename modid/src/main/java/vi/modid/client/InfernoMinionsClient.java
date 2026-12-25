@@ -220,9 +220,9 @@ public final class InfernoMinionsClient {
 		feature.prices.tick();
 		feature.confirmed.tick(); // starts a new day even while the tracker is off
 		long now = System.currentTimeMillis();
-		double revenue = 0;
+		double revenue = 0, keep = 1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction();
 		for (var e : feature.confirmed.items(mode).entrySet()) {
-			revenue += e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey()));
+			revenue += e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey())) * keep;
 		}
 		double fuel = feature.fuelLog.fuelUsed(mode, now);
 		return new double[]{revenue - fuel, feature.fuelLog.perDay(mode, revenue, now) / 24, fuel};
