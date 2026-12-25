@@ -32,7 +32,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vi.modid.client.gui.ItemSearchScreen;
 import vi.modid.client.gui.ShoppingAddScreen;
-import vi.modid.client.gui.Ui;
 import vi.modid.itemsearch.ItemIndex;
 import vi.modid.itemsearch.ItemSearchFeature;
 import vi.modid.itemsearch.ItemStacks;
@@ -111,7 +110,7 @@ public final class ItemSearchClient {
             if (visibleChests.isEmpty() || System.currentTimeMillis() > targetUntil) return;
             WorldRender.Frame f2 = frame.occluded(); // never drawn through walls
             for (BlockPos[] chest : visibleChests) {
-                for (BlockPos p : chest) f2.blockBox(p.getX(), p.getY(), p.getZ(), Ui.ACCENT, 3f);
+                for (BlockPos p : chest) f2.blockBox(p.getX(), p.getY(), p.getZ(), 0xFFFFFFFF, 3f);
             }
         });
     }
@@ -474,11 +473,11 @@ public final class ItemSearchClient {
         g.nextStratum();
         for (Slot slot : lit) {
             int x = box.modbyvi$getLeftPos() + slot.x, y = box.modbyvi$getTopPos() + slot.y;
-            g.fill(x, y, x + 16, y + 16, 0x664FC3F7);
-            g.fill(x - 1, y - 1, x + 17, y, Ui.ACCENT);
-            g.fill(x - 1, y + 16, x + 17, y + 17, Ui.ACCENT);
-            g.fill(x - 1, y, x, y + 16, Ui.ACCENT);
-            g.fill(x + 16, y, x + 17, y + 16, Ui.ACCENT);
+            g.fill(x, y, x + 16, y + 16, 0x66FFFFFF);
+            g.fill(x - 1, y - 1, x + 17, y, 0xFFFFFFFF);
+            g.fill(x - 1, y + 16, x + 17, y + 17, 0xFFFFFFFF);
+            g.fill(x - 1, y, x, y + 16, 0xFFFFFFFF);
+            g.fill(x + 16, y, x + 17, y + 16, 0xFFFFFFFF);
         }
     }
 }

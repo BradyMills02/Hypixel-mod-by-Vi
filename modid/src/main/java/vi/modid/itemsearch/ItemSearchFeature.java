@@ -17,7 +17,7 @@ public class ItemSearchFeature extends Feature {
                 "Press O or type /lodestone search to find any item you own. The mod learns a place when you open it: "
                         + "ender chest, backpacks, sacks, wardrobe, accessory bag, vault and chests on your island. "
                         + "Sack counts then follow the [Sacks] messages, so keep Sack Notifications on. "
-                        + "Picking a place only lights it up, you still open it yourself.",
+                        + "Clicking an item only lights it up, you still open the place yourself.",
                 Category.ITEMS_PETS);
         forget = add(new Setting.Action("forget", "Remembered Items", "Forget All", forgetAll).askFirst());
         setEnabled(true);

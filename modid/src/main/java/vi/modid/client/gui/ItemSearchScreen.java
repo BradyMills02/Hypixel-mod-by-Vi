@@ -34,7 +34,7 @@ import java.util.Locale;
  *
  * <p>Layout and behaviour adapted from SkyOcean's ItemSearchScreen.kt, SortModes.kt and SearchCategory.kt (MIT licence,
  * see assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt), drawn with vanilla sprites. Unlike SkyOcean it never runs a
- * command: clicking only lights the item up, the player opens the place.
+ * command: clicking only lights the item up, the player opens the place. Everything is greys and white, names included.
  */
 public class ItemSearchScreen extends Screen {
     private static final int HEADER = 26, CELL = 20, TAB = 20, MENU_ROW = 12, MAX_PLACES = 8;
@@ -42,10 +42,7 @@ public class ItemSearchScreen extends Screen {
     private static final Identifier PANEL = Identifier.withDefaultNamespace("recipe_book/overlay_recipe"),
             DARK = Identifier.withDefaultNamespace("popup/background"),
             BUTTON = Identifier.withDefaultNamespace("widget/button"),
-            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted"),
-            SCROLLER = Identifier.withDefaultNamespace("widget/scroller"),
-            SCROLL_BACK = Identifier.withDefaultNamespace("widget/scroller_background");
-    private static final int SELECTED = 0xFF6FE06F, GOLD = 0xFFFFD050;
+            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
 
     private enum Category {
         ALL("All", new ItemStack(Items.COMPASS)),
@@ -70,7 +67,7 @@ public class ItemSearchScreen extends Screen {
     private record Cell(ItemIndex.Item item, ItemStack icon, List<ItemIndex.Hit> hits, SearchSorting.Sortable sort) {}
 
     /** One line of the right click menu; run is null for the heading. */
-    private record Option(String label, int color, Runnable run) {}
+    private record Option(String label, Runnable run) {}
 
     // like SkyOcean, the sort order is kept between openings, the search and tab are not
     private static SearchSorting.Mode sort = SearchSorting.Mode.AMOUNT;
@@ -109,7 +106,6 @@ public class ItemSearchScreen extends Screen {
         gridY = viewY + (viewH - rows * CELL) / 2;
         int boxW = Math.min(100, w - 134);
         search = new EditBox(font, wx + w - 3 - boxW, wy + 3, boxW, 20, Component.literal("Search"));
-        search.setHint(Component.literal("Search..."));
         search.setMaxLength(40);
         search.setValue(query);
         search.setResponder(q -> {
@@ -194,31 +190,32 @@ public class ItemSearchScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         refresh();
         super.extractRenderState(g, mx, my, partialTick); // background and search box
+        // drawn here because the box's own hint hides while you can type, which is always
+        if (query.isEmpty()) g.text(font, "Search...", search.getX() + 10, search.getY() + 6, 0xFF808080);
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         boolean popup = menu != null || sortOpen;
         int hx = popup ? -1 : mx, hy = popup ? -1 : my; // nothing under a popup lights up
         List<Component> tip = null;
 
         // sort: which order, and which way round
-        button(g, wx + 3, wy + 3, 80, sort.label, hx, hy, -1);
-        button(g, wx + 83, wy + 3, 20, "", hx, hy, -1);
+        button(g, wx + 3, wy + 3, 80, sort.label, hx, hy, false);
+        button(g, wx + 83, wy + 3, 20, "", hx, hy, false);
         chevron(g, wx + 93, wy + 13, ascending);
 
         // total value
         int px = search.getX() - 22;
         if (px >= wx + 104) {
-            button(g, px, wy + 3, 20, "§a$", hx, hy, GOLD);
+            button(g, px, wy + 3, 20, "$", hx, hy, false);
             if (in(hx, hy, px, wy + 3, 20, 20)) {
-                tip = List.of(line("Total Value: (" + priceSource().get() + ")", ChatFormatting.GRAY),
-                        line(Text.coins(totalValue), ChatFormatting.GOLD), Component.empty(),
-                        line("Click to change the price source.", ChatFormatting.GRAY));
+                tip = List.of(grey("Total Value: (" + priceSource().get() + ")"), white(Text.coins(totalValue)),
+                        Component.empty(), grey("Click to change the price source."));
             }
         }
 
         // tabs down the left side
         for (Category c : Category.values()) {
             int y = viewY + c.ordinal() * TAB;
-            button(g, wx - TAB, y, TAB, "", hx, hy, c == category ? SELECTED : -1);
+            button(g, wx - TAB, y, TAB, "", hx, hy, c == category);
             g.item(c.icon, wx - TAB + 2, y + 2);
             if (in(hx, hy, wx - TAB, y, TAB, TAB)) tip = List.of(Component.literal(c.label));
         }
@@ -255,15 +252,15 @@ public class ItemSearchScreen extends Screen {
         if (sortOpen) {
             g.nextStratum();
             for (SearchSorting.Mode m : SearchSorting.Mode.values()) {
-                button(g, wx + 3, wy + 23 + m.ordinal() * 20, 80, m.label, mx, my, m == sort ? SELECTED : -1);
+                button(g, wx + 3, wy + 23 + m.ordinal() * 20, 80, m.label, mx, my, m == sort);
             }
         }
         if (menu != null) drawMenu(g, mx, my);
         if (tip != null && !popup && !dragging) g.setComponentTooltipForNextFrame(font, tip, mx, my);
     }
 
-    private void button(GuiGraphicsExtractor g, int x, int y, int bw, String label, int mx, int my, int tint) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, in(mx, my, x, y, bw, 20) ? BUTTON_HOVER : BUTTON, x, y, bw, 20, tint);
+    private void button(GuiGraphicsExtractor g, int x, int y, int bw, String label, int mx, int my, boolean selected) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, selected || in(mx, my, x, y, bw, 20) ? BUTTON_HOVER : BUTTON, x, y, bw, 20);
         if (!label.isEmpty()) g.centeredText(font, label, x + bw / 2, y + 6, 0xFFFFFFFF);
     }
 
@@ -285,11 +282,14 @@ public class ItemSearchScreen extends Screen {
         g.fill(x + CELL - 1, y + 1, x + CELL, y + CELL, 0xFFFFFFFF);
     }
 
+    /** Always shown: a sunken track with a raised grip, in the inventory's greys. */
     private void scrollbar(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLL_BACK, wx + w - 8, viewY, 6, viewH);
-        int thumb = thumbHeight();
+        int x = wx + w - 9, thumb = thumbHeight();
         int y = maxScroll() == 0 ? viewY : viewY + (viewH - thumb) * scroll / maxScroll();
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, wx + w - 8, y, 6, thumb);
+        g.fill(x, viewY, x + 6, viewY + viewH, 0xFF373737);
+        g.fill(x, y, x + 6, y + thumb, 0xFF555555);
+        g.fill(x, y, x + 5, y + thumb - 1, 0xFFFFFFFF);
+        g.fill(x + 1, y + 1, x + 5, y + thumb - 1, 0xFFC6C6C6);
     }
 
     private int thumbHeight() { return Math.max(12, viewH * rows / totalRows()); }
@@ -300,28 +300,31 @@ public class ItemSearchScreen extends Screen {
         scroll = (int) Math.max(0, Math.min(maxScroll(), (my - viewY - thumbHeight() / 2.0) * maxScroll() / room));
     }
 
-    private static Component line(String text, ChatFormatting color) {
-        return Component.literal(text).withStyle(color);
-    }
+    private static Component grey(String text) { return Component.literal(text).withStyle(ChatFormatting.GRAY); }
 
-    /** The item as it was last seen, how many, and where. */
+    private static Component white(String text) { return Component.literal(text).withStyle(ChatFormatting.WHITE); }
+
+    private static Component dim(String text) { return Component.literal(text).withStyle(ChatFormatting.DARK_GRAY); }
+
+    /** The item as it was last seen, how many, and where. Colour codes are dropped: names and lore show plain. */
     private List<Component> tooltip(Cell c) {
         ItemIndex.Item item = c.item();
         List<Component> out = new ArrayList<>();
         // the styled name is the stack's own; the plain one is kept when the game's name was swapped for the item list's
-        out.add(Component.literal(item.styled != null && Text.strip(item.styled).contains(item.name) ? item.styled : item.name));
-        if (item.lore != null) for (String l : item.lore) out.add(Component.literal(l));
+        String own = item.styled == null ? "" : Text.strip(item.styled);
+        out.add(white(own.contains(item.name) ? own : item.name));
+        if (item.lore != null) for (String l : item.lore) out.add(grey(Text.strip(l)));
         out.add(Component.empty());
         long count = c.sort().count();
         if (sort == SearchSorting.Mode.AMOUNT) {
-            out.add(line("Amount: " + Text.count(count), ChatFormatting.GRAY));
+            out.add(grey("Amount: " + Text.count(count)));
             out.add(Component.empty());
         } else if (sort == SearchSorting.Mode.PRICE) {
             if (c.sort().price() > 0) {
-                if (count > 1) out.add(line("Avg. Price Per: " + Text.coins(c.sort().price() / count), ChatFormatting.GRAY));
-                out.add(line("Total Price: " + Text.coins(c.sort().price()), ChatFormatting.GRAY));
+                if (count > 1) out.add(grey("Avg. Price Per: " + Text.coins(c.sort().price() / count)));
+                out.add(grey("Total Price: " + Text.coins(c.sort().price())));
             } else {
-                out.add(line("No price known", ChatFormatting.GRAY));
+                out.add(grey("No price known"));
             }
             out.add(Component.empty());
         }
@@ -338,15 +341,15 @@ public class ItemSearchScreen extends Screen {
             }
             if (shown++ >= MAX_PLACES) continue;
             String note = p.partial ? " (partial)" : p.unsure ? " (may be off)" : "";
-            out.add(line(p.label + note + ": " + Text.count(hit.count()), ChatFormatting.GRAY).copy()
-                    .append(line("  " + (p.live() ? "now" : ago(now - p.seen)), ChatFormatting.DARK_GRAY)));
+            out.add(grey(p.label + note + ": " + Text.count(hit.count())).copy()
+                    .append(dim("  " + (p.live() ? "now" : ago(now - p.seen)))));
         }
-        if (shown > MAX_PLACES) out.add(line("and " + (shown - MAX_PLACES) + " more places", ChatFormatting.DARK_GRAY));
-        if (old) out.add(line("Old sack counts? Turn on Sack Notifications.", ChatFormatting.RED));
-        else if (partial) out.add(line("Partial: open the sack once for the full count.", ChatFormatting.RED));
-        out.add(line("Click to highlight!", ChatFormatting.YELLOW));
-        out.add(line("Shift-click to add to shopping list", ChatFormatting.YELLOW));
-        out.add(line("Right-click for one place or to forget", ChatFormatting.DARK_GRAY));
+        if (shown > MAX_PLACES) out.add(dim("and " + (shown - MAX_PLACES) + " more places"));
+        if (old) out.add(white("Old sack counts? Turn on Sack Notifications."));
+        else if (partial) out.add(white("Partial: open the sack once for the full count."));
+        out.add(white("Click to highlight!"));
+        out.add(white("Shift-click to add to shopping list"));
+        out.add(dim("Right-click for one place or to forget"));
         return out;
     }
 
@@ -372,17 +375,17 @@ public class ItemSearchScreen extends Screen {
     private void openMenu(Cell c, int mx, int my) {
         ItemIndex.Item item = c.item();
         List<Option> out = new ArrayList<>();
-        out.add(new Option(item.name, 0xFFFFFFFF, null));
-        out.add(new Option("Add to shopping list", 0xFFFFFF55, () -> addToList(item)));
+        out.add(new Option(item.name, null));
+        out.add(new Option("Add to shopping list", () -> addToList(item)));
         List<ItemIndex.Hit> hits = c.hits().subList(0, Math.min(MAX_PLACES, c.hits().size()));
         for (ItemIndex.Hit hit : hits) {
             String name = hit.place().label.toLowerCase(Locale.ROOT).startsWith("chest at") ? "chest" : hit.place().label;
-            out.add(new Option("Highlight " + name + " (" + Text.count(hit.count()) + ")", 0xFFDDDDDD,
+            out.add(new Option("Highlight " + name + " (" + Text.count(hit.count()) + ")",
                     () -> highlight(item, List.of(hit))));
         }
         for (ItemIndex.Hit hit : hits) {
             if (hit.place().live()) continue; // read fresh every second, so forgetting does nothing
-            out.add(new Option("Forget " + hit.place().label, 0xFFFF7777,
+            out.add(new Option("Forget " + hit.place().label,
                     () -> ItemSearchClient.INDEX.forget(hit.placeId())));
         }
         menu = out;
@@ -400,7 +403,7 @@ public class ItemSearchScreen extends Screen {
             if (o.run() != null && in(mx, my, menuX + 2, y, menuW - 4, MENU_ROW)) {
                 g.fill(menuX + 2, y, menuX + menuW - 2, y + MENU_ROW, 0x50FFFFFF);
             }
-            g.text(font, o.label(), menuX + 5, y + 2, o.color());
+            g.text(font, o.label(), menuX + 5, y + 2, o.run() == null ? 0xFFFFFFFF : 0xFFD0D0D0);
         }
     }
 
@@ -463,7 +466,7 @@ public class ItemSearchScreen extends Screen {
                 return true;
             }
         }
-        if (left && in(mx, my, wx + w - 8, viewY, 6, viewH)) {
+        if (left && in(mx, my, wx + w - 9, viewY, 6, viewH)) {
             dragging = true;
             dragTo(my);
             return true;
@@ -474,7 +477,7 @@ public class ItemSearchScreen extends Screen {
                 click();
                 Cell c = cells.get(i);
                 if (right) openMenu(c, (int) mx, (int) my);
-                else if (event.hasShiftDown()) addToList(c.item());
+                else if (Minecraft.getInstance().hasShiftDown()) addToList(c.item());
                 else highlight(c.item(), c.hits());
                 return true;
             }
