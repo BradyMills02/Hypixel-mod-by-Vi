@@ -34,7 +34,7 @@ public final class MiningProfitClient {
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (overlay || !feature.isEnabled()) return;
             if (!message.getString().trim().startsWith("[Sacks]")) {
-                SackMessages.ifSupercraftMessage(message.getString().trim(), LEDGER::crafted);
+                LEDGER.onChat(message.getString().trim());
                 return;
             }
             String hover = vi.modid.skyblock.Text.allHoverText(message);

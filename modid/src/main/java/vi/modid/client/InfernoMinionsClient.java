@@ -1,6 +1,7 @@
 package vi.modid.client;
 
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -55,11 +56,13 @@ public final class InfernoMinionsClient {
 			}
 			String plain = message.getString();
 			if (!plain.trim().startsWith("[Sacks]")) {
-				SackMessages.ifSupercraftMessage(plain, (name, amount) -> {
+				BiConsumer<String, Long> notFromMinions = (name, amount) -> {
 					if ("Chili Pepper".equals(name)) {
 						CRAFT_OFFSETS.record(name, amount);
 					}
-				});
+				};
+				SackMessages.ifSupercraftMessage(plain, notFromMinions);
+				SackMessages.ifBazaarItems(plain, notFromMinions);
 				return;
 			}
 			String hover = Text.allHoverText(message);

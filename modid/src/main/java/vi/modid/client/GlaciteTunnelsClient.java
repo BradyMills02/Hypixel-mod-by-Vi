@@ -75,7 +75,7 @@ public final class GlaciteTunnelsClient {
 				return;
 			}
 
-			SackMessages.ifSupercraftMessage(trimmed, LEDGER::crafted);
+			LEDGER.onChat(trimmed);
 			onCorpseLine(trimmed, plain);
 		});
 

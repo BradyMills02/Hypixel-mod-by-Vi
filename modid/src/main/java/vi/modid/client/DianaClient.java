@@ -14,7 +14,6 @@ import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.lodestone.sacks.SackLedger;
-import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
 
 /** Minecraft-facing glue for the Diana tracker: chat hook, helmet reader, HUD overlay. */
@@ -36,7 +35,7 @@ public final class DianaClient {
             String plain = message.getString();
             feature.onChat(plain); // runs even when disabled, to track "digging in the Hub" for other features
             if (!feature.isEnabled()) return;
-            SackMessages.ifSupercraftMessage(plain, LEDGER::crafted);
+            LEDGER.onChat(plain);
             if (plain.trim().startsWith("[Sacks]")) {
                 String hover = Text.allHoverText(message); // added and removed items are two separate hovers
                 if (hover != null) for (SackLedger.Change e : LEDGER.read(hover)) feature.onSackItem(e.name(), e.amount());
