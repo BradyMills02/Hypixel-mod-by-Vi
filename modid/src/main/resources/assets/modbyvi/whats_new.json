@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.24.0",
+    "title": "Crystal Hollows lines in run order",
+    "lines": [
+      "Numbered lines join the crystal places found in this lobby, in the order to do them, starting at the nucleus.",
+      "Blue lines are walked. Yellow lines start at the nucleus, because warping there first is shorter. The place before says 'then warp here'.",
+      "Run Order picks the shortest run, or the closest place every time. Compare Both Orders In Chat shows how long each one is.",
+      "King Yolkar always comes right before the Goblin Queen, so King's Scent does not run out.",
+      "Walking Line To Next Stop is now off unless you turn it on.",
+      "Find Places By Their Blocks and /lodestone scan are gone. Places come from chat, NPCs, the Wishing Compass and Skyblocker."
+    ]
+  },
+  {
+    "version": "0.24.0",
+    "title": "Kuudra",
+    "lines": [
+      "New Kuudra Run panel: run time, each phase against your best, supplies and what to do now, with a summary after the run and a reminder to open your chest.",
+      "New Kuudra Profit panel: runs, chest loot, estimated key and reroll costs, and profit per key tier. Kuudra is in Profit Summary too.",
+      "These are new and have not been tried in a real run yet."
+    ]
+  },
+  {
     "version": "0.23.0",
     "title": "Split or Steal rounds with Marshall",
     "lines": [

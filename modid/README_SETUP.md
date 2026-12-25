@@ -574,3 +574,8 @@ confirmed in `logs/latest.log`).
 - Each profile has its own remembered items (told apart by Hypixel's "Profile ID:" line). The Shopping List is shared.
 - Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
 - Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.
+
+**Kuudra** (Dungeons & Kuudra): Run and Profit panels. Chat lines, the salvage formula, key costs and chest slots
+come from IQ Addons (github.com/pehenrii/IQ), Apache License 2.0, see `assets/modbyvi/kuudra/IQ_ADDONS_LICENSE.txt`.
+Key costs are estimates. Not yet tested in real runs: turn on both Kuudra debug toggles for your first run.
+

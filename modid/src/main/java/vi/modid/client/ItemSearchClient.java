@@ -1,6 +1,7 @@
 package vi.modid.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -91,6 +92,8 @@ public final class ItemSearchClient {
                 new KeyMapping("key.modbyvi.item_search", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
         feature.key.attach(openKey);
         ClientTickEvents.END_CLIENT_TICK.register(ItemSearchClient::tick);
+        // quitting must not lose the last few seconds of sack changes
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> INDEX.flush(System.currentTimeMillis(), true));
         ChatFeed.register((message, overlay) -> { if (!overlay) sackChat(message); });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) clicked(level.getBlockState(hit.getBlockPos()), hit.getBlockPos());

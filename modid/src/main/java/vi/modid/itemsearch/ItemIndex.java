@@ -112,6 +112,8 @@ public final class ItemIndex {
         read.places.forEach((id, p) -> {
             if (p == null || p.kind == null || p.label == null || p.items == null) return;
             p.items.removeIf(i -> i == null || i.key == null || i.name == null);
+            if (p.pos != null && p.pos.length != 3) p.pos = null; // a hand edited file
+            if (p.pos2 != null && p.pos2.length != 3) p.pos2 = null;
             out.places.put(id, p);
         });
         return out;

@@ -133,6 +133,9 @@ public final class ProfitSummaryClient {
         double[] slayer = Features.SLAYER_LOOT.summary(view);
         add(out, "Slayer", slayer[0], (long) slayer[1], Time.ACTIVE);
 
+        double[] kuudra = Features.KUUDRA_PROFIT.summary(view);
+        add(out, "Kuudra", kuudra[0], (long) kuudra[1], Time.ACTIVE);
+
         double[] hunting = HuntingClient.summary(view);
         add(out, "Hunting", hunting[0], (long) hunting[1], Time.ACTIVE);
 
