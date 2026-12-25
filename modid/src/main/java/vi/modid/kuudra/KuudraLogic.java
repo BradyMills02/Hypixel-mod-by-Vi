@@ -24,7 +24,9 @@ public final class KuudraLogic {
     private static final String[] TIERS = {"?", "Basic", "Hot", "Burning", "Fiery", "Infernal"};
 
     /** A blank or different sidebar for less than this is not leaving. */
-    static final long LEAVE_MS = 1500;
+    static final long LEAVE_MS = 5_000;
+    private static final long BOSS_MS = 1_500;
+    private long lowSince;
     static final long REMIND_MS = 20_000;
 
     private static final String ELLE = "[NPC] Elle: ";
@@ -184,7 +186,10 @@ public final class KuudraLogic {
                 if (active && runTier == 0) runTier = tier;
             }
             // Kuudra's last stand has no chat line: the fall below the island is the sign
-            if (active && (phase == DPS || phase == SKIP) && playerY < 10) enter(BOSS, now);
+            // and staying down there, so one knock or fall does not end the DPS split early
+            if (!(playerY < 10)) lowSince = 0;
+            else if (lowSince == 0) lowSince = now;
+            if (active && (phase == DPS || phase == SKIP) && lowSince > 0 && now - lowSince >= BOSS_MS) enter(BOSS, lowSince);
         } else if (lastHollowAt > 0 && now - lastHollowAt >= LEAVE_MS) {
             newInstance(now);
         }
