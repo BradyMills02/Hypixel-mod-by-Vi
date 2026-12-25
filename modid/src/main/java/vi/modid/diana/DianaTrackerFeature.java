@@ -6,7 +6,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import vi.modid.client.Chat;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
@@ -96,7 +95,10 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Action refresh = add(new Setting.Action("refresh_prices", "Prices (Bazaar + Auction + manual file)", "Refresh Now", this::refreshPrices));
     public final Setting.Action crownSources = add(new Setting.Action("crown_sources", "Crown Coin Sources", "Open",
             () -> vi.modid.client.gui.CrownSourcesScreen.open(this)));
-    public final Setting.Action history = add(new Setting.Action("history", "Past Mayor Terms", "Print to Chat", this::printHistory));
+    public final Setting.Action history = add(new Setting.Action("history", "Past Diana Events", "Open",
+            () -> vi.modid.client.gui.DianaEventsScreen.open(this, false)));
+    public final Setting.Action sboImport = add(new Setting.Action("sbo_import", "Past Events and Totals from SBO", "Import",
+            () -> vi.modid.client.gui.DianaEventsScreen.open(this, true)));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Diana Chat / Crown Reads (debug)", false));
     public final Setting.Action resetSession = add(new Setting.Action("reset_session", "Session", "Reset", this::resetSession));
     public final Setting.Action resetTerm = add(new Setting.Action("reset_term", "This Mayor Term", "Reset", this::resetTerm).askFirst());
@@ -242,7 +244,7 @@ public class DianaTrackerFeature extends Feature {
     }
 
     public record Summary(String label, boolean started, long activeMs, long burrows,
-                          long crownCoins, long burrowCoins, double itemValue, double profit,
+                          long crownCoins, long burrowCoins, long bonusCoins, double itemValue, double profit,
                           List<ItemLine> items, int crownsUsed, List<CrownLine> crowns, long mobsDug,
                           List<MobLine> mobs, Treasures treasures) {
         public double perHour(double v) { return DianaStats.perHour(v, activeMs); }
@@ -307,7 +309,7 @@ public class DianaTrackerFeature extends Feature {
         lines.sort(Comparator.comparing((ItemLine l) -> l.priced() || !prices.isRareDrop(l.name()))
                 .thenComparing(BY_COUNT.equals(lootSort.get()) ? Comparator.comparingLong(ItemLine::count).reversed()
                         : Comparator.comparingDouble(ItemLine::value).reversed()).thenComparing(ItemLine::name));
-        double profit = itemValue + s.burrowCoins + (crownAsProfit.get() ? s.crownCoins : 0);
+        double profit = itemValue + s.burrowCoins + s.bonusCoins + (crownAsProfit.get() ? s.crownCoins : 0);
         List<CrownLine> crowns = new ArrayList<>();
         java.util.Set<String> ids = new java.util.LinkedHashSet<>(s.crownGains.keySet());
         ids.addAll(s.crownTotals.keySet());
@@ -317,7 +319,7 @@ public class DianaTrackerFeature extends Feature {
                     s.crownGains.getOrDefault(id, 0L), s.crownMs.getOrDefault(id, 0L), id.equals(worn),
                     s.crownSources.getOrDefault(id, Map.of()), s.crownSourceCounts.getOrDefault(id, Map.of())));
         }
-        return new Summary(label, s.started(), s.activeMs + (s.started() ? pendingMs : 0), s.burrows, s.crownCoins, s.burrowCoins,
+        return new Summary(label, s.started(), s.activeMs + (s.started() ? pendingMs : 0), s.burrows, s.crownCoins, s.burrowCoins, s.bonusCoins,
                 itemValue, profit, lines, s.crownGains.size(), crowns, s.mobTotal(), mobLines(s),
                 treasures(s, s.treasureMs + (s.treasureTotal() > 0 ? pendingMs : 0), offer, taxF));
     }
@@ -328,7 +330,10 @@ public class DianaTrackerFeature extends Feature {
         for (DianaSince.Counter c : DianaSince.COUNTERS) {
             if (c.resetDrop() == null || !n.contains(c.resetDrop())) continue;
             long mobs = s.mobs.getOrDefault(c.counts(), 0L);
-            return mobs > 0 ? (double) count / mobs : -1;
+            // a drop from someone else's mob says nothing about yours
+            long own = count - s.lootShared.entrySet().stream().filter(e -> e.getKey().toLowerCase(Locale.ROOT).contains(c.resetDrop()))
+                    .mapToLong(Map.Entry::getValue).sum();
+            return mobs > 0 ? (double) Math.max(0, own) / mobs : -1;
         }
         return -1;
     }
@@ -421,18 +426,73 @@ public class DianaTrackerFeature extends Feature {
 
     public void refreshPrices() { prices.refreshNow(); }
 
-    public void printHistory() {
-        Map<Integer, DianaStats> terms = new TreeMap<>(tracker.terms());
-        if (terms.values().stream().noneMatch(DianaStats::started)) { Chat.say("No Diana terms recorded yet."); return; }
-        for (var e : terms.entrySet()) {
-            DianaStats s = e.getValue();
-            if (!s.started()) continue;
-            Summary sum = summarize("Year " + e.getKey(), s, 0);
-            Chat.say(String.format(Locale.ROOT, "§eYear %d§r: %s active, %,d burrows, crown %s (%s/h), profit %s (%s/h)",
-                    e.getKey(), duration(sum.activeMs()), sum.burrows(),
-                    coins(sum.crownCoins()), coins(sum.perHour(sum.crownCoins())),
-                    coins(sum.profit()), coins(sum.perHour(sum.profit()))));
+    // ---- past events and the SBO import ----------------------------------------------------
+
+    /** One mayor term for the Past Diana Events screen. */
+    public record PastEvent(int year, boolean current, long startMs, long endMs, String source, Summary summary) {}
+
+    private List<PastEvent> pastEvents = List.of();
+    private long pastEventsAt;
+
+    /** Every term with Diana in it, newest first. Worked out once a second, as it prices every drop again. */
+    public List<PastEvent> pastEvents() {
+        long now = System.currentTimeMillis();
+        if (now - pastEventsAt < 1000) return pastEvents;
+        pastEventsAt = now;
+        int current = SkyBlockTime.electionYear(now);
+        List<PastEvent> out = new ArrayList<>();
+        synchronized (tracker) {
+            for (var e : new TreeMap<>(tracker.terms()).descendingMap().entrySet()) {
+                DianaStats s = e.getValue();
+                int year = e.getKey();
+                if (!s.started()) continue;
+                out.add(new PastEvent(year, year == current, SkyBlockTime.termEndMs(year - 1), SkyBlockTime.termEndMs(year),
+                        !s.sbo ? "Mod by Vi" : s.sboOnly && year != current ? "SBO" : "Mod by Vi + SBO",
+                        summarize("Year " + year, s, year == current ? tracker.pendingMs(now) : 0)));
+            }
         }
+        return pastEvents = out;
+    }
+
+    /**
+     * Merges the Diana events SBO saved for this account into ours (see SboImport).
+     * @return one line that says what happened, for the screen
+     */
+    public String importSbo(String accountUuid) {
+        if (file == null) return "The Diana Tracker isn't ready yet.";
+        Path dir = SboImport.folder(file.getParent(), accountUuid);
+        if (dir == null) return "No SBO Diana data found for this account.";
+        SboImport.Found found;
+        try {
+            found = SboImport.read(dir, System.currentTimeMillis());
+        } catch (Exception e) {
+            LOGGER.warn("Could not read SBO's Diana files in {}", dir, e);
+            return "SBO's files couldn't be read, so nothing was changed.";
+        }
+        if (found.events().isEmpty()) return "SBO has no Diana events saved for this account.";
+        save();
+        try {
+            // the numbers from before the first import, in case you want them back
+            Path before = file.resolveSibling("skyhub_diana.before-sbo.json");
+            if (Files.exists(file) && !Files.exists(before)) Files.copy(file, before);
+        } catch (java.io.IOException e) {
+            LOGGER.warn("Could not back up {}", file, e);
+            return "Your own numbers couldn't be backed up, so nothing was changed.";
+        }
+        synchronized (tracker) {
+            // SBO's streaks are only the better ones if it saw at least as much of your latest event
+            int latest = found.events().lastKey();
+            int ourLatest = tracker.terms().entrySet().stream().filter(e -> e.getValue().burrows > 0)
+                    .mapToInt(Map.Entry::getKey).max().orElse(0);
+            DianaStats ours = tracker.terms().get(latest);
+            if (latest >= ourLatest && (ours == null || found.events().get(latest).burrows >= ours.burrows)) since.take(found.since());
+            tracker.importSbo(found.events(), prices::lookupName);
+        }
+        save();
+        pastEventsAt = 0;
+        termCache.stats = totalCache.stats = null;
+        int n = found.events().size();
+        return "Imported " + n + (n == 1 ? " event" : " events") + " from SBO. Nothing is counted twice.";
     }
 
     public static String coins(double v) {

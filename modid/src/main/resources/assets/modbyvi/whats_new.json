@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.28.0",
+    "title": "Past Diana events",
+    "lines": [
+      "New Past Diana Events screen in the Diana Tracker settings. It lists every event with its burrows, time and profit. Click one to see its drops and mobs.",
+      "If you use SBO, press Import from SBO to bring in the events it saved, and catch up the current one. It keeps the higher number of the two mods, so nothing is counted twice, and you can press it again later.",
+      "It only reads the SBO files on your own computer, for the account you are playing on."
+    ]
+  },
+  {
     "version": "0.27.0",
     "title": "More burrows per hour",
     "lines": [

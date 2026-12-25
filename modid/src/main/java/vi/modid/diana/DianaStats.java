@@ -12,6 +12,9 @@ public final class DianaStats {
     public long burrows;         // griffin burrows dug
     public long crownCoins;      // coins eaten by Crown(s) of Avarice
     public long burrowCoins;     // "Wow! You dug out X coins!" coins that went to your purse
+    public long bonusCoins;      // Scavenger and Four-Eyed Fish coins, only known from an SBO import
+    public boolean sbo, sboOnly; // some / all of this came from an SBO import
+    public Map<String, Long> lootShared = new LinkedHashMap<>();  // of the items: how many came from someone else's mob
     public Map<String, Long> items = new LinkedHashMap<>();       // item name -> count
     public Map<String, Long> mobs = new LinkedHashMap<>();        // mob name -> times dug out
     public Map<String, Long> treasures = new LinkedHashMap<>();   // item dug out of a treasure burrow -> times
@@ -47,6 +50,9 @@ public final class DianaStats {
     /** Adds another pile into this one (Total is every mayor term together). */
     public void addAll(DianaStats o) {
         activeMs += o.activeMs; treasureMs += o.treasureMs; burrows += o.burrows; crownCoins += o.crownCoins; burrowCoins += o.burrowCoins;
+        bonusCoins += o.bonusCoins;
+        sbo |= o.sbo;
+        o.lootShared.forEach((k, v) -> lootShared.merge(k, v, Long::sum));
         o.items.forEach((k, v) -> items.merge(k, v, Long::sum));
         o.mobs.forEach((k, v) -> mobs.merge(k, v, Long::sum));
         o.treasures.forEach((k, v) -> treasures.merge(k, v, Long::sum));
@@ -71,6 +77,7 @@ public final class DianaStats {
 
     /** Gson leaves maps null when an older save file didn't have them. */
     public void fixNulls() {
+        if (lootShared == null) lootShared = new LinkedHashMap<>();
         if (items == null) items = new LinkedHashMap<>();
         if (mobs == null) mobs = new LinkedHashMap<>();
         if (treasures == null) treasures = new LinkedHashMap<>();
@@ -81,7 +88,7 @@ public final class DianaStats {
         if (crownTotals == null) crownTotals = new LinkedHashMap<>();
         if (crownSources == null) crownSources = new LinkedHashMap<>();
         if (crownSourceCounts == null) crownSourceCounts = new LinkedHashMap<>();
-        for (Map<String, ?> m : java.util.List.of(items, mobs, treasures, coinFinds, crownGains, crownMs, crownTotals, crownSources, crownSourceCounts)) {
+        for (Map<String, ?> m : java.util.List.of(lootShared, items, mobs, treasures, coinFinds, crownGains, crownMs, crownTotals, crownSources, crownSourceCounts)) {
             m.values().removeIf(java.util.Objects::isNull);
         }
     }

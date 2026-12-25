@@ -181,6 +181,13 @@ public final class DianaTracker {
 
     public synchronized DianaStats term(long now) { return terms.computeIfAbsent(SkyBlockTime.electionYear(now), k -> new DianaStats()); }
     public synchronized Map<Integer, DianaStats> terms() { return terms; }
+
+    /** Merges what SBO saved into the mayor terms. Session and Daily stay as they are. */
+    public synchronized void importSbo(Map<Integer, DianaStats> events, java.util.function.UnaryOperator<String> sameItem) {
+        events.forEach((year, sbo) -> SboImport.merge(terms.computeIfAbsent(year, k -> new DianaStats()), sbo, sameItem));
+        dirty = true;
+    }
+
     public synchronized String currentCrown() { return currentCrown; }
     public synchronized long currentCrownCoins() { return currentCrownCoins; }
     public synchronized boolean crownConsuming() { return currentCrown != null && currentCrownCoins < CROWN_MAX; }
