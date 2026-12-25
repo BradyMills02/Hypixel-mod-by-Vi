@@ -72,6 +72,8 @@ Every "Log ... (debug)" switch and test tool is on the **Dev** tab at the bottom
 feature is on. Click a group to open it. Wherever these notes say to turn on a "Log ..." switch, look there.
 The lines go to `logs/latest.log`.
 
+"Show All Hidden Particles" (Dev > Mod Settings) brings back every particle this mod hides, straight away.
+
 ## What's new in this version
 
 - **Mod Settings tab** (top of the sidebar, opens by default): "Edit HUD" opens a screen where you drag overlays

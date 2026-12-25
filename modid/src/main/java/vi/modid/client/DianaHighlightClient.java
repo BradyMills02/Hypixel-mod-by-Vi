@@ -2,6 +2,7 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -10,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import vi.modid.core.Features;
 import vi.modid.diana.DianaChat;
 import vi.modid.diana.DianaHighlightFeature;
+import vi.modid.render.HiddenParticles;
 import vi.modid.render.WorldRender;
 import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.SkyBlockLocation;
@@ -65,6 +67,8 @@ public final class DianaHighlightClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(DianaHighlightClient::tick);
         WorldRender.register(DianaHighlightClient::render);
+        HiddenParticles.register((particle, x, y, z) ->
+                particle.getType() == ParticleTypes.ANGRY_VILLAGER && hidesAngryParticle(x, y, z));
     }
 
     private static void tick(Minecraft mc) {
@@ -166,7 +170,7 @@ public final class DianaHighlightClient {
      * True for an angry particle that says nothing the glow doesn't already show: it is over the lynx we know is the
      * one to hit, and that pair is glowing. Any other angry particle stays visible, so the sign is never lost.
      */
-    public static boolean hidesAngryParticle(double x, double y, double z) {
+    private static boolean hidesAngryParticle(double x, double y, double z) {
         if (lynxes.isEmpty() || !feature.isEnabled() || !feature.hideLynxParticles.get()) return false;
         Entity lynx = lynxUnder(x, y, z);
         if (lynx == null || !hittable.contains(lynx.getId())) return false;
