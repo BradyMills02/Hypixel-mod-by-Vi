@@ -73,7 +73,9 @@ public final class DeathSaveClient {
             cd = feature.phoenixCd.get();
         }
         if (name == null) {
-            if (DungeonRun.inDungeon()) SkyHubClient.LOGGER.debug("[dungeon] death-save not matched '{}'", s);
+            // REMOVE AT FIRST RELEASE: the TestMode branch (keep the debug line)
+            if (DungeonRun.inDungeon() && vi.modid.core.TestMode.on()) SkyHubClient.LOGGER.info("[dungeon] death-save not matched '{}'", s);
+            else if (DungeonRun.inDungeon()) SkyHubClient.LOGGER.debug("[dungeon] death-save not matched '{}'", s);
             return;
         }
         readyAt.put(name, now + (long) (cd * 1000));

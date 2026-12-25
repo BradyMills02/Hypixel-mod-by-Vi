@@ -167,6 +167,7 @@ public class SkyHubClient implements ClientModInitializer {
 
     /** Dungeon run state (shared) and every dungeon feature. */
     private static void registerDungeons() {
+        vi.modid.core.TestMode.register(); // REMOVE AT FIRST RELEASE
         vi.modid.dungeons.DungeonRun.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc ->
                 vi.modid.dungeons.DungeonRun.setDebug(Features.DUNGEON_DEBUG.debug.get()));

@@ -268,7 +268,7 @@ public class SkyHubScreen extends Screen {
 
         if (s instanceof Setting.Bool b) {
             controlX = x1 - TOGGLE_W - 8;
-            drawToggle(g, mx, my, controlX, y + (ROW_H - TOGGLE_H) / 2, b.get(), b::toggle);
+            drawToggle(g, mx, my, controlX, y + (ROW_H - TOGGLE_H) / 2, b.saved(), b::toggle); // REMOVE AT FIRST RELEASE: back to b.get()
         } else if (s instanceof Setting.Slider sl) {
             int bx1 = x1 - 10, bx0 = bx1 - Math.min(100, (x1 - x0) / 3);
             boolean over = dragging != null ? dragging.slider() == sl

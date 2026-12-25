@@ -16,6 +16,10 @@ public class ModSettingsFeature extends Feature {
     public final Setting.Bool peek = add(new Setting.Bool("peek_mode",
             "Tracker Panels Only Show With Inventory Open", false));
     public final Setting.Bool debug = add(new Setting.Bool("debug_all", "Extra Debug Logs (items, Hollows, minions)", false));
+    // REMOVE AT FIRST RELEASE (testMode and testChecklist)
+    public final Setting.Bool testMode = add(new Setting.Bool("test_mode", "Test Mode (turns on every debug log)", false));
+    public final Setting.Action testChecklist = add(new Setting.Action("test_checklist", "Test Checklist", "Show",
+            vi.modid.client.gui.TestChecklistScreen::open));
 
     public ModSettingsFeature() {
         super("mod_settings", "Lodestone Settings",
