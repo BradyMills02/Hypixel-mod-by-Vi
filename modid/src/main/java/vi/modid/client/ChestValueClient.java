@@ -95,7 +95,10 @@ public final class ChestValueClient {
         return each * count;
     }
 
-    private static double bazaar(String id) { return ItemPricer.bazaar().price(id, feature.sellOffer.get()); }
+    /** What selling one on the Bazaar brings in, after tax. */
+    private static double bazaar(String id) {
+        return ItemPricer.bazaar().price(id, feature.sellOffer.get()) * (1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction());
+    }
 
     private static double cost(AbstractContainerScreen<?> cs) {
         for (Slot s : cs.getMenu().slots) {

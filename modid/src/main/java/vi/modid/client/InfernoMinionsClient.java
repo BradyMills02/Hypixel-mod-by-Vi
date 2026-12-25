@@ -175,9 +175,9 @@ public final class InfernoMinionsClient {
 		}
 
 		var mode = feature.mode();
-		double revenue = 0;
+		double revenue = 0, keep = 1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction();
 		for (var e : feature.confirmed.items(mode).entrySet()) {
-			double value = e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey()));
+			double value = e.getValue().count * feature.prices.instantBuy(bazaarIdFor(e.getKey())) * keep;
 			revenue += value;
 			p.line(e.getKey(), Panel.WHITE, "x" + Text.count((long) e.getValue().count), Panel.AQUA, Text.coins(value), Panel.GOLD);
 		}

@@ -122,7 +122,7 @@ public class SlayerLootFeature extends Feature {
     }
 
     private double value(String name, long n) {
-        ItemPricer.Price p = pricer.price(name, true, 0, true);
+        ItemPricer.Price p = pricer.price(name, true, vi.modid.core.Features.MOD_SETTINGS.taxFraction(), true);
         return p.known() ? p.each() * n : 0;
     }
 

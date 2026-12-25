@@ -48,7 +48,6 @@ public class DianaTrackerFeature extends Feature {
     public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
-    public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Bool auctionPrices = add(new Setting.Bool("auction_prices", "Use Auction Prices (Lowest BIN)", true));
     /** Drops you can switch to NPC sell price. Pet items and the Hilt start on. */
     private static final String[][] NPC_DROPS = {
@@ -265,7 +264,7 @@ public class DianaTrackerFeature extends Feature {
 
     private Summary summarize(String label, DianaStats s, long pendingMs) {
         boolean offer = "Sell Offer".equals(priceMode.get());
-        double taxF = tax.get() / 100.0, itemValue = 0;
+        double taxF = vi.modid.core.Features.MOD_SETTINGS.taxFraction(), itemValue = 0;
         List<ItemLine> lines = new ArrayList<>();
         for (var e : s.items.entrySet()) {
             DianaPrices.Price p = prices.price(e.getKey(), this::usesNpcPrice, offer, taxF, auctionPrices.get());

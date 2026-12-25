@@ -227,6 +227,7 @@ public final class GlaciteTunnelsClient {
 		}
 
 		Map<String, Double> values = new HashMap<>();
+		double tax = vi.modid.core.Features.MOD_SETTINGS.taxFraction();
 		double oreTotal = 0, corpseTotal = 0, keySpent = 0;
 		boolean oreStarted = !feature.ore.items(mode).isEmpty();
 		boolean corpseStarted = !feature.corpse.items(mode).isEmpty();
@@ -242,7 +243,7 @@ public final class GlaciteTunnelsClient {
 		for (Map.Entry<String, Long> e : cascaded.entrySet()) {
 			String id = GlaciteItems.bazaarId(e.getKey());
 			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue() * price * (1 - feature.tax.get() / 100.0);
+			double value = e.getValue() * price * (1 - tax);
 			values.put(e.getKey(), value);
 			oreTotal += value;
 		}
@@ -253,7 +254,7 @@ public final class GlaciteTunnelsClient {
 			}
 			String id = GlaciteItems.bazaarId(e.getKey());
 			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue().count * price * (1 - feature.tax.get() / 100.0);
+			double value = e.getValue().count * price * (1 - tax);
 			values.merge(e.getKey(), value, Double::sum);
 			corpseTotal += value;
 		}

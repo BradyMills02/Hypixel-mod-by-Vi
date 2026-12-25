@@ -21,7 +21,6 @@ public class MiningProfitFeature extends Feature {
     public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
     public final Setting.Choice priceMode = add(new Setting.Choice("price_mode", "Price Mode",
             List.of("Instant Sell", "Sell Offer"), "Sell Offer"));
-    public final Setting.Slider tax = add(new Setting.Slider("tax", "Bazaar Tax (%)", 1.25, 0, 5, 0.25));
     public final Setting.Slider idle = add(TrackerUi.idleSlider());
     public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
     public final ResetArm resetArm = new ResetArm();
@@ -57,7 +56,7 @@ public class MiningProfitFeature extends Feature {
     }
 
     public MiningSession.Snapshot snapshot() {
-        return session.snapshot(view.get(), prices, "Sell Offer".equals(priceMode.get()), tax.get() / 100.0,
+        return session.snapshot(view.get(), prices, "Sell Offer".equals(priceMode.get()), vi.modid.core.Features.MOD_SETTINGS.taxFraction(),
                 System.currentTimeMillis());
     }
 

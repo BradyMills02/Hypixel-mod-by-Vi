@@ -40,6 +40,8 @@ public class SkyHubScreen extends Screen {
 
     private boolean searchFocused;
     private Setting.Keybind listening; // a key button waiting for the next press
+    private Setting.Number editing; // a number box being typed in
+    private String editText = "";
     private boolean swallowChar; // the letter typed by the key just bound must not start a search
 
     private int scroll, contentHeight, areaTop, areaBottom;
@@ -62,6 +64,7 @@ public class SkyHubScreen extends Screen {
     @Override
     public void removed() {
         minecraft.textInputManager().stopTextInput(this);
+        finishEditing();
         ConfigManager.save();
     }
 
@@ -282,6 +285,16 @@ public class SkyHubScreen extends Screen {
             controlX = bx0 - 6 - ui.width(v);
             ui.text(g, v, controlX, textY(y), Ui.WHITE);
             sliderHits.add(new SliderHit(bx0 - 2, y, bx1 + 2, y + ROW_H, bx0, bx1, sl));
+        } else if (s instanceof Setting.Number n) {
+            controlX = x1 - 6 - 70;
+            boolean typing = editing == n;
+            int boxY = y + (ROW_H - Ui.CHIP_H) / 2;
+            TextBox.draw(g, font, controlX, boxY, x1 - 6, boxY + Ui.CHIP_H, typing ? editText : n.display(), "",
+                    typing, mx, my);
+            clickable(controlX, boxY, 70, Ui.CHIP_H, () -> {
+                editing = n;
+                editText = n.display();
+            });
         } else if (s instanceof Setting.Choice c) {
             controlX = button(g, mx, my, x0, x1, y, c.get(), false, c::cycle);
         } else if (s instanceof Setting.Keybind k) {
@@ -350,6 +363,14 @@ public class SkyHubScreen extends Screen {
     private Setting.Action confirming; // clicked once, waiting for the second click
     private long confirmUntil;
 
+    /** Keeps what was typed in a number box. */
+    private void finishEditing() {
+        if (editing == null) return;
+        editing.parse(editText);
+        editing = null;
+        ConfigManager.save();
+    }
+
     private boolean inContent(double my) { return my >= areaTop && my < areaBottom; }
 
     @Override
@@ -360,6 +381,7 @@ public class SkyHubScreen extends Screen {
             listening = null;
             return true;
         }
+        finishEditing(); // clicking anywhere else keeps the number
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
             searchFocused = false;
@@ -401,6 +423,12 @@ public class SkyHubScreen extends Screen {
             listening = null;
             return true;
         }
+        if (editing != null) {
+            if (key == InputConstants.KEY_ESCAPE) editing = null; // leaves the old number
+            else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) finishEditing();
+            else if (key == InputConstants.KEY_BACKSPACE && !editText.isEmpty()) editText = editText.substring(0, editText.length() - 1);
+            return true;
+        }
         if (key == InputConstants.KEY_ESCAPE && (searchFocused || searching())) {
             query = "";
             searchFocused = false;
@@ -420,7 +448,11 @@ public class SkyHubScreen extends Screen {
         if (swallowChar) { swallowChar = false; return true; }
         int cp = event.codepoint();
         if (cp < 32 || cp == 127) return super.charTyped(event);
-        // the menu has no other text fields, so typing anywhere starts a search
+        if (editing != null) {
+            if ((cp >= '0' && cp <= '9' || cp == '.' || cp == ',') && editText.length() < 8) editText += (char) cp;
+            return true;
+        }
+        // typing anywhere else starts a search
         searchFocused = true;
         if (query.length() < 40) { query += new String(Character.toChars(cp)); scroll = 0; }
         return true;
