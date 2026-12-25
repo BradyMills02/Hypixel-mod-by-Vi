@@ -21,6 +21,11 @@ public final class SackMessages {
 	private static final Pattern ADDED_LINE = Pattern.compile("^\\s*\\+\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
 	private static final Pattern REMOVED_LINE = Pattern.compile("^\\s*-\\s*([\\d,]+)\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
 	private static final Pattern SUPERCRAFT = Pattern.compile("^You Supercrafted (.+?)(?: x([\\d,]+))?!$"); // no "x1" when it is one
+	/** Items the Bazaar hands over: a filled buy order, an instant buy, or your own items back from a cancelled sell offer. */
+	private static final List<Pattern> FROM_BAZAAR = List.of(
+			Pattern.compile("^\\[Bazaar] Claimed ([\\d,]+)x (.+) worth [\\d,.]+[kMB]? coins bought for .+$"),
+			Pattern.compile("^\\[Bazaar] Bought ([\\d,]+)x (.+) for [\\d,.]+[kMB]? coins!$"),
+			Pattern.compile("^\\[Bazaar] Cancelled! Refunded ([\\d,]+)x (.+) from cancelling Sell Offer!$"));
 	private static final Pattern LEADING_NON_LETTER = Pattern.compile("^[^\\p{L}]+");
 	private static final Pattern TRAILING_NON_LETTER = Pattern.compile("[^\\p{L}]+$");
 
@@ -61,6 +66,24 @@ public final class SackMessages {
 				long amount = Long.parseLong(m.group(1).replace(",", ""));
 				consumer.accept(normalizeName(m.group(2)), amount);
 			} catch (NumberFormatException ignored) {
+			}
+		}
+	}
+
+	/** If this plain chat line says the Bazaar gave you items (which can go straight into your sacks), calls back with (displayName, amount). */
+	public static void ifBazaarItems(String plainText, BiConsumer<String, Long> consumer) {
+		String line = Text.strip(plainText);
+		if (!line.startsWith("[Bazaar]")) {
+			return;
+		}
+		for (Pattern p : FROM_BAZAAR) {
+			Matcher m = p.matcher(line);
+			if (m.matches()) {
+				try {
+					consumer.accept(normalizeName(m.group(2)), Long.parseLong(m.group(1).replace(",", "")));
+				} catch (NumberFormatException ignored) {
+				}
+				return;
 			}
 		}
 	}

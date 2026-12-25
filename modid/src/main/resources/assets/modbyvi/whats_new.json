@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.32.2",
+    "title": "Bazaar items no longer count as profit",
+    "lines": [
+      "Items you collect or buy from the Bazaar no longer count in Mining Profit when they go into your sacks.",
+      "The same goes for items you get back from a cancelled sell offer.",
+      "Glacite Tunnels, Diana, Fishing, Foraging and Inferno Minion Profit ignore them too."
+    ]
+  },
+  {
     "version": "0.32.0",
     "title": "Taken secrets hide their waypoint",
     "lines": [

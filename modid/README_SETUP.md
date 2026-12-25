@@ -28,6 +28,7 @@ Drag the HUD around with the HUD X / HUD Y sliders. "Reset" starts a new session
 How it works
 - Reads Hypixel's "[Sacks] +X items" chat messages (the hover text lists each item). Only items
   that go into sacks are counted. Items that land in your inventory are NOT counted yet.
+- Items from the Bazaar (claimed, bought or refunded, read from the `[Bazaar]` chat lines) are left out for a minute after.
 - Every item is converted to raw units, then re-packed into the most compact sack-safe form:
   the first enchanted tier (Enchanted Coal, etc.) for normal items, Flawless for gemstones
   (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.

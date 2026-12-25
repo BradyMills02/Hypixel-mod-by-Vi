@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.client.SkyHubClient;
 import vi.modid.lodestone.sacks.SackLedger;
-import vi.modid.lodestone.sacks.SackMessages;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -83,7 +82,7 @@ public final class ItemFeed {
     // ------------------------------------------------------------------ chat
 
     public static void onChat(Component message, String plain) {
-        SackMessages.ifSupercraftMessage(plain, LEDGER::crafted);
+        LEDGER.onChat(plain);
         // items that came from storage, a shop, a trade or a craft - not from the world
         if (isNotADrop(plain)) {
             log("pause: " + plain);

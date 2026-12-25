@@ -19,9 +19,11 @@ import vi.modid.skyblock.Text;
  * taken back if it already was. A loss only counts as compacted once as much of the higher form came in as it makes, so
  * selling a big pile does not swallow the next few finds.</li>
  * <li><b>Supercrafted</b>: the chat line comes first and says what is about to come in. Neither side is passed on.</li>
+ * <li><b>From the Bazaar</b>: the chat line comes first, and the items show up in a [Sacks] message up to 30 seconds
+ * later, sometimes mixed with items you found. That many are not passed on.</li>
  * <li>Any other loss was sold or taken out, and is not passed on.</li>
  * </ul>
- * Each tracker has its own ledger and gives it every supercraft line and [Sacks] message once.
+ * Each tracker has its own ledger and gives it every other chat line ({@link #onChat}) and [Sacks] message once.
  */
 public final class SackLedger {
 	/** amount is negative for items that were turned into something else. */
@@ -45,6 +47,7 @@ public final class SackLedger {
 
 	private final boolean onlyNew;
 	private final List<Open> crafted = new ArrayList<>();
+	private final List<Open> bought = new ArrayList<>();
 	private final List<Open> gained = new ArrayList<>(); // higher forms that nothing was seen to turn into
 	private final List<Open> lost = new ArrayList<>();
 
@@ -52,15 +55,26 @@ public final class SackLedger {
 		this.onlyNew = onlyNew;
 	}
 
-	/** From the "You Supercrafted X xN!" line, see {@link SackMessages#ifSupercraftMessage}. */
-	public void crafted(String name, long amount) {
+	/** Notes chat lines about items that are about to reach the sacks without being found: supercrafts and the Bazaar. */
+	public void onChat(String plain) {
+		SackMessages.ifSupercraftMessage(plain, this::crafted);
+		SackMessages.ifBazaarItems(plain, this::bought);
+	}
+
+	private void bought(String name, long amount) {
+		long now = System.currentTimeMillis();
+		forgetOld(now);
+		bought.add(new Open(name, amount, now));
+	}
+
+	private void crafted(String name, long amount) {
 		long now = System.currentTimeMillis();
 		forgetOld(now);
 		crafted.add(new Open(name, amount, now));
 	}
 
 	private void forgetOld(long now) {
-		for (List<Open> list : List.of(crafted, gained, lost)) {
+		for (List<Open> list : List.of(crafted, bought, gained, lost)) {
 			list.removeIf(o -> now - o.at > KEEP_MS);
 		}
 	}
@@ -73,6 +87,8 @@ public final class SackLedger {
 		Map<String, Long> out = new LinkedHashMap<>();
 		SackMessages.forEachAddedItem(Text.strip(hover), (name, amount) -> in.merge(name, amount, Long::sum));
 		SackMessages.forEachRemovedItem(Text.strip(hover), (name, amount) -> out.merge(name, amount, Long::sum));
+
+		in.replaceAll((name, amount) -> amount - take(bought, name, amount));
 
 		// supercrafted items and what they were made of cancel out
 		for (Map.Entry<String, Long> e : in.entrySet()) {
