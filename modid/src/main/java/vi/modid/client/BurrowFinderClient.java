@@ -289,7 +289,9 @@ public final class BurrowFinderClient {
         }
 
         Vec3 me = mc.player.position();
-        book.tick(me.x, me.y, me.z, isSpade(mc.player.getMainHandItem()), BurrowFinderClient::ground, now);
+        for (Target t : book.tick(me.x, me.y, me.z, isSpade(mc.player.getMainHandItem()), BurrowFinderClient::ground, now))
+            log("dropped {} from {}, type {}, {} blocks away, block fits: {}", t.spot, t.source, t.type,
+                    Math.round(t.spot.distance(me.x, me.y, me.z)), ground(t.spot));
         Target next = book.next();
         if (next != null) warp = HubWarp.best(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get(), WARP_AWAY);
     }

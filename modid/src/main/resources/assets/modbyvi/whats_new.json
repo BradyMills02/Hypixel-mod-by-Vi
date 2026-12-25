@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.26.1",
+    "title": "Burrow markers stay up close",
+    "lines": [
+      "Fixed Diana burrow markers that could disappear when you got close, mostly when you switch between your spade and a weapon.",
+      "A burrow whose mob you are still fighting keeps its marker."
+    ]
+  },
+  {
     "version": "0.26.0",
     "title": "Century Cake reminder",
     "lines": [
