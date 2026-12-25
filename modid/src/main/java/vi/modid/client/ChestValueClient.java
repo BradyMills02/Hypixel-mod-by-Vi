@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import vi.modid.dungeons.ChestValueFeature;
+import vi.modid.dungeons.DungeonProfitLogic;
 import vi.modid.dungeons.DungeonRun;
 import vi.modid.dungeons.KismetLog;
 import vi.modid.hunting.ShardData;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.DoubleConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,6 +56,39 @@ public final class ChestValueClient {
     /** Title of the open chest while it can still be rerolled, else null. */
     private static String freshChest;
 
+    /** Told the Kismet Feather price (0 = unknown) each time a reward chest is rerolled. */
+    private static final List<DoubleConsumer> rerollListeners = new ArrayList<>();
+
+    public static void onReroll(DoubleConsumer l) { rerollListeners.add(l); }
+
+    /** True for a reward chest's title, also while its buttons have not arrived yet. */
+    public static boolean isChestTitle(String title) { return CHEST_TITLE.matcher(title).matches(); }
+
+    /**
+     * The open reward chest if it can still be bought, for Dungeon Profit; null otherwise. The cost includes the
+     * Dungeon Chest Key when the open button asks for one.
+     */
+    public static DungeonProfitLogic.Chest openChest() {
+        AbstractContainerScreen<?> cs = chestMenu();
+        if (cs == null) return null;
+        double cost = cost(cs);
+        if (cost < 0) return null;
+        List<Priced> items = items(cs);
+        if (items.isEmpty()) return null;
+        double total = 0;
+        int unpriced = 0;
+        for (Priced it : items) {
+            total += it.value();
+            if (it.value() <= 0) unpriced++;
+        }
+        ItemStack open = button(cs, "Open Reward Chest");
+        if (Text.lore(open).stream().anyMatch(l -> DungeonRun.clean(l).equalsIgnoreCase("Dungeon Chest Key"))) {
+            double key = ItemPricer.bazaar().price("DUNGEON_CHEST_KEY", false); // bought, so no Bazaar tax
+            if (key > 0) cost += key; else unpriced++;
+        }
+        return new DungeonProfitLogic.Chest(title(cs).replace(" Chest", ""), total, unpriced, cost, System.currentTimeMillis());
+    }
+
     private record Priced(String name, int count, double value) {}
 
     private ChestValueClient() {}
@@ -62,7 +97,7 @@ public final class ChestValueClient {
         feature = f;
         f.kismetLog.load(FabricLoader.getInstance().getConfigDir());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (feature.isEnabled()) watchReroll(mc);
+            watchReroll(mc);
             if (feature.isEnabled() && chestMenu() != null) {
                 ItemPricer.tickShared();
                 if (feature.lowestBin.get()) LowestBinPrices.SHARED.tick();
@@ -80,10 +115,6 @@ public final class ChestValueClient {
      * rerolled earlier never counts.
      */
     private static void watchReroll(Minecraft mc) {
-        if (!feature.kismet.get()) {
-            freshChest = null;
-            return;
-        }
         AbstractContainerScreen<?> cs = chestMenu();
         if (cs == null) {
             // a menu whose items haven't arrived yet isn't "closed": the button may still be on its way
@@ -98,10 +129,11 @@ public final class ChestValueClient {
         if (!used) {
             freshChest = title;
         } else {
-            if (title.equals(freshChest) && feature.kismet.get()) {
+            if (title.equals(freshChest)) {
                 double price = ItemPricer.bazaar().price("KISMET_FEATHER", false);
                 if (price <= 0) price = LowestBinPrices.SHARED.price("KISMET_FEATHER");
-                feature.kismetLog.reroll(price);
+                if (feature.isEnabled() && feature.kismet.get()) feature.kismetLog.reroll(price);
+                for (DoubleConsumer l : rerollListeners) l.accept(price);
             }
             freshChest = null;
         }

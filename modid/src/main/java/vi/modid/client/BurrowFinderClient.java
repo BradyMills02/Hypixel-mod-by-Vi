@@ -40,6 +40,8 @@ import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -313,10 +315,10 @@ public final class BurrowFinderClient {
         Vec3 cam = f.cameraPos();
         float width = feature.lineWidth.get().floatValue();
         Target next = book.next();
-        for (Target t : book.targets()) {
-            draw(f, cam, mc.player.position(), t, t == next, width);
-            if (feature.others.get()) for (Spot s : t.others) box(f, cam, s, OTHER_SPOT, 2f);
-        }
+        List<Target> farFirst = new ArrayList<>(book.targets()); // so a near burrow covers the ones behind it
+        farFirst.sort(Comparator.comparingDouble((Target t) -> t.spot.distance(cam.x, cam.y, cam.z)).reversed());
+        if (feature.others.get()) for (Target t : farFirst) for (Spot s : t.others) box(f, cam, s, OTHER_SPOT);
+        for (Target t : farFirst) draw(f, cam, mc.player.position(), t, t == next, width);
         if (next == null) return;
         if (feature.line.get())
             f.line(cam.add(mc.player.getLookAngle()), closeBy(cam, top(next.spot)), feature.colorOf(next, true), width);
@@ -330,7 +332,7 @@ public final class BurrowFinderClient {
     private static void draw(WorldRender.Frame f, Vec3 cam, Vec3 me, Target t, boolean isNext, float width) {
         int color = feature.colorOf(t, isNext);
         double dist = t.spot.distance(me.x, me.y, me.z);
-        double k = box(f, cam, t.spot, color, width);
+        double k = box(f, cam, t.spot, color);
         Vec3 d = closeBy(cam, top(t.spot));
         if (feature.beam.get() && dist >= feature.beamFrom.get()) f.line(d, new Vec3(d.x, d.y + 80, d.z), color, width);
         if (!feature.text.get()) return;
@@ -346,11 +348,11 @@ public final class BurrowFinderClient {
         return t.dug > 0 ? kind + ", dig again" : kind;
     }
 
-    /** Outlines the block, and returns how much closer to you than the real one it was drawn. */
-    private static double box(WorldRender.Frame f, Vec3 cam, Spot s, int color, float width) {
+    /** Fills the block with one color, and returns how much closer to you than the real one it was drawn. */
+    private static double box(WorldRender.Frame f, Vec3 cam, Spot s, int color) {
         Vec3 real = top(s), d = closeBy(cam, real);
         double k = real.distanceTo(cam) > DRAW_RANGE ? DRAW_RANGE / real.distanceTo(cam) : 1, h = 0.502 * k;
-        f.box(new AABB(d.x - h, d.y - 1.002 * k, d.z - h, d.x + h, d.y + 0.002 * k, d.z + h), color, width);
+        f.solidBox(new AABB(d.x - h, d.y - 1.002 * k, d.z - h, d.x + h, d.y + 0.002 * k, d.z + h), color);
         return k;
     }
 

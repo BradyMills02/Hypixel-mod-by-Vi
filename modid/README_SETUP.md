@@ -146,6 +146,7 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
 - **Tell Me When To Use My Spade**: when a chain is done with no burrow within 90 blocks, or when an arrow wasn't read.
 - **Warps**: shows the Hub warp that gets you closest, if you are over 60 blocks away and it saves enough. The **Warp Key**
   has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
+- Each burrow is a block of solid color that shows through walls. Colors are under **Colors**.
 - Burrows are kept for 30 minutes, also when you leave the Hub, unless **Forget Burrows When I Leave** is on.
 
 It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or
@@ -513,6 +514,9 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - **F7 / M7 Terminals** (Boss): progress of each Goldor section, time per section, and terminals per teammate.
 - **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
   and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
+- **Dungeon Profit** (Loot): runs, chests opened, loot, chest and Kismet Feather cost, profit per hour and per floor.
+  A chest counts when the "CHEST REWARDS" chat line appears. Saved in `config/skyhub_dungeon_profit.json`; turn on
+  "Log Dungeon Profit" if a chest is not counted.
 
 **Dungeon Map (beta, Map)**
 - Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).

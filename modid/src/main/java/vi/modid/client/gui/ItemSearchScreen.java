@@ -89,8 +89,8 @@ public class ItemSearchScreen extends Screen {
 
     @Override
     protected void init() {
-        w = Math.max(width / 3, 100) + 50;
-        h = Math.max(height / 3, 100) + 50;
+        w = Math.min(Math.max(width / 3, 100) + 50 + CELL, width - 2 * TAB - 8); // one slot wider than SkyOcean
+        h = Math.min(Math.max(height / 3, 100) + 50 + CELL, height - 8); // and one taller
         wx = (width - w) / 2;
         wy = (height - h) / 2;
         cols = (w - 18) / CELL;
