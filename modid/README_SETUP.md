@@ -130,8 +130,17 @@ Panels (each has its own Show switch, and Edit HUD moves them):
 - "Dark Box Behind Diana Panels" turns the box behind all of them on or off.
 
 Session totals reset with the Session > Reset button or when you restart the game. Mayor-term totals are saved in
-`config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Mayor Terms > Print to Chat"
-lists every term you've tracked.
+`config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Diana Events > Open"
+lists every term, and a click on one shows its drops, mobs and treasures.
+
+**Import from SBO** (in the Diana Tracker settings and on the Past Diana Events screen) reads the events SkyblockOverhaul
+saved in `config/sbo/<your account>` on this computer. SBO's files are never changed.
+- Both mods count the same digs, so nothing is added up: of each number the higher one is kept. You can import again any time.
+- Also imported: Scavenger and Four-Eyed Fish coins, shards and loot shared drops, which Mod by Vi doesn't count itself, and
+  the "mobs since" numbers when SBO saw at least as much of the latest event.
+- SBO doesn't save which treasures a burrow gave, so Diana Treasures stays as it was. Session and Daily also stay.
+- Your numbers from before the first import are kept in `config/skyhub_diana.before-sbo.json`. To go back, close the game and
+  rename it to `skyhub_diana.json`.
 
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.

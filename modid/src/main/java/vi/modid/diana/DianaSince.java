@@ -65,6 +65,9 @@ public final class DianaSince {
     /** -1 when the counter has never reset. */
     public synchronized long last(String id) { return data.last.getOrDefault(id, -1L); }
 
+    /** Takes over the streaks another tracker saved. */
+    public synchronized void take(Map<String, Long> streaks) { data.current.putAll(streaks); }
+
     public synchronized void resetAll() { data = new Data(); }
 
     private void reset(String id) {

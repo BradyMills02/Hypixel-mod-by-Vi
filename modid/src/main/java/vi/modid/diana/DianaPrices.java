@@ -151,6 +151,7 @@ public final class DianaPrices {
         String id = IDS.get(n);
         if (id != null) return id;
         SkyBlockItems.Info info = items.find(name);
+        if (info == null && n.endsWith(" shard")) return "SHARD_" + n.substring(0, n.length() - 6).toUpperCase(Locale.ROOT).replace(' ', '_');
         return info != null ? info.id() : n.toUpperCase(Locale.ROOT).replace(' ', '_');
     }
 

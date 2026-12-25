@@ -71,6 +71,7 @@ public final class DianaHud {
         total(p, "Burrows", count(s.burrows()), WHITE, rate(s, s.burrows(), false));
         if (s.mobsDug() > 0) total(p, "Mobs", count(s.mobsDug()), WHITE, rate(s, s.mobsDug(), false));
         if (s.burrowCoins() > 0) total(p, "Coins", coins(s.burrowCoins()), ORANGE, rate(s, s.burrowCoins(), true));
+        if (s.bonusCoins() > 0) total(p, "Bonus Coins", coins(s.bonusCoins()), ORANGE, rate(s, s.bonusCoins(), true));
         if (s.crownCoins() > 0) total(p, "Crown", coins(s.crownCoins()), ORANGE, rate(s, s.crownCoins(), true));
         total(p, "Profit", coins(s.profit()), GREEN, rate(s, s.profit(), true));
         if (s.burrows() > 0) total(p, "Per Burrow", coins(s.profit() / s.burrows()), GREEN, "");
