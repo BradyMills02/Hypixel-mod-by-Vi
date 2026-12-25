@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.22.0",
+    "title": "Fixes, speed and Test Mode",
+    "lines": [
+      "Fixed things Hypixel's new icons broke: your area from the sidebar, low health hints, Sven and Diana mob health, fishing coin and treasure catches, and the empty quiver alert.",
+      "Fixed Kuudra key cost missing the Nether Star price, and some chests or rerolls not counting.",
+      "Chest profit now waits for prices instead of counting loot as 0. Failed dungeon runs no longer count.",
+      "Books with several enchants are priced by their best one.",
+      "Item Search, the shopping list and other menus run much smoother.",
+      "New Test Mode and Test Checklist in Lodestone Settings."
+    ]
+  },
+  {
     "version": "0.21.0",
     "title": "Dungeon Profit",
     "lines": [
