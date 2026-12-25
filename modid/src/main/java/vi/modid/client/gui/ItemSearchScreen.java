@@ -8,10 +8,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,17 +31,12 @@ import java.util.Locale;
  * Every item the mod has seen, as a grid of slots with tabs, sorting and search.
  *
  * <p>Layout and behaviour adapted from SkyOcean's ItemSearchScreen.kt, SortModes.kt and SearchCategory.kt (MIT licence,
- * see assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt), drawn with vanilla sprites. Unlike SkyOcean it never runs a
- * command: clicking only lights the item up, the player opens the place. Everything is greys and white, names included.
+ * see assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt), drawn in the mod's own look ({@link Ui}). Unlike SkyOcean it
+ * never runs a command: clicking only lights the item up, the player opens the place. Item names show in white.
  */
 public class ItemSearchScreen extends Screen {
     private static final int HEADER = 26, CELL = 20, TAB = 20, MENU_ROW = 12, MAX_PLACES = 8;
     private static final long OLD_MS = 30 * 60_000;
-    private static final Identifier PANEL = Identifier.withDefaultNamespace("recipe_book/overlay_recipe"),
-            DARK = Identifier.withDefaultNamespace("popup/background"),
-            BUTTON = Identifier.withDefaultNamespace("widget/button"),
-            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
-
     private enum Category {
         ALL("All", new ItemStack(Items.COMPASS)),
         STORAGE("Storage", new ItemStack(Items.ENDER_CHEST), ItemIndex.Kind.ENDER_CHEST, ItemIndex.Kind.BACKPACK),
@@ -79,7 +72,9 @@ public class ItemSearchScreen extends Screen {
     private double totalValue;
     private long builtAt, builtFor = -1;
 
+    private final Ui ui = new Ui();
     private EditBox search;
+    private int boxX, boxW; // the search box's card; the text field sits inside it
     private boolean sortOpen, dragging;
     private List<Option> menu;
     private int menuX, menuY, menuW;
@@ -104,8 +99,10 @@ public class ItemSearchScreen extends Screen {
         rows = (viewH - 8) / CELL;
         gridX = wx + 4 + (w - 10 - (cols * CELL + 8)) / 2 + 4;
         gridY = viewY + (viewH - rows * CELL) / 2;
-        int boxW = Math.min(100, w - 134);
-        search = new EditBox(font, wx + w - 3 - boxW, wy + 3, boxW, 20, Component.literal("Search"));
+        boxW = Math.min(100, w - 134);
+        boxX = wx + w - 3 - boxW;
+        search = new EditBox(font, boxX + 6, wy + 9, boxW - 10, 10, Component.literal("Search"));
+        search.setBordered(false);
         search.setMaxLength(40);
         search.setValue(query);
         search.setResponder(q -> {
@@ -182,8 +179,15 @@ public class ItemSearchScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractBackground(g, mx, my, partialTick);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, wx, wy, w, h);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, DARK, wx, wy, w, HEADER);
+        ui.panel(g, wx, wy, w, h);
+        g.fill(wx + 2, viewY - 1, wx + w - 2, viewY, Ui.DIVIDER);
+        card(g, boxX, wy + 3, boxW, 20, Ui.CARD, true); // always the one you type in
+    }
+
+    /** A rounded card, with a blue edge when it is pointed at or typed in. */
+    private static void card(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, boolean edge) {
+        if (edge) Rounded.fill(g, x, y, w, h, 5, Ui.ACCENT);
+        Rounded.fill(g, edge ? x + 1 : x, edge ? y + 1 : y, edge ? w - 2 : w, edge ? h - 2 : h, 4, fill);
     }
 
     @Override
@@ -191,7 +195,7 @@ public class ItemSearchScreen extends Screen {
         refresh();
         super.extractRenderState(g, mx, my, partialTick); // background and search box
         // drawn here because the box's own hint hides while you can type, which is always
-        if (query.isEmpty()) g.text(font, "Search...", search.getX() + 10, search.getY() + 6, 0xFF808080);
+        if (query.isEmpty()) g.text(font, "Search...", search.getX() + 6, search.getY(), Ui.GRAY);
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         boolean popup = menu != null || sortOpen;
         int hx = popup ? -1 : mx, hy = popup ? -1 : my; // nothing under a popup lights up
@@ -199,12 +203,12 @@ public class ItemSearchScreen extends Screen {
 
         // sort: which order, and which way round
         button(g, wx + 3, wy + 3, 80, sort.label, hx, hy, false);
-        button(g, wx + 83, wy + 3, 20, "", hx, hy, false);
-        chevron(g, wx + 93, wy + 13, ascending);
+        button(g, wx + 85, wy + 3, 20, "", hx, hy, false);
+        chevron(g, wx + 95, wy + 13, ascending);
 
         // total value
-        int px = search.getX() - 22;
-        if (px >= wx + 104) {
+        int px = boxX - 22;
+        if (px >= wx + 106) {
             button(g, px, wy + 3, 20, "$", hx, hy, false);
             if (in(hx, hy, px, wy + 3, 20, 20)) {
                 tip = List.of(grey("Total Value: (" + priceSource().get() + ")"), white(Text.coins(totalValue)),
@@ -213,24 +217,24 @@ public class ItemSearchScreen extends Screen {
         }
 
         // tabs down the left side
+        ui.panel(g, wx - TAB - 3, viewY, TAB + 2, Category.values().length * TAB + 2);
         for (Category c : Category.values()) {
-            int y = viewY + c.ordinal() * TAB;
-            button(g, wx - TAB, y, TAB, "", hx, hy, c == category);
-            g.item(c.icon, wx - TAB + 2, y + 2);
-            if (in(hx, hy, wx - TAB, y, TAB, TAB)) tip = List.of(Component.literal(c.label));
+            int y = viewY + 1 + c.ordinal() * TAB;
+            button(g, wx - TAB - 2, y, TAB, "", hx, hy, c == category);
+            g.item(c.icon, wx - TAB, y + 2);
+            if (in(hx, hy, wx - TAB - 2, y, TAB, TAB)) tip = List.of(Component.literal(c.label));
         }
 
         // the grid
         g.enableScissor(wx + 2, viewY, wx + w - 2, viewY + viewH);
         int gw = cols * CELL, gh = totalRows() * CELL, top = gridY - scroll;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, gridX - 4, top - 4, gw + 8, gh + 8);
         int hovered = -1;
         boolean overView = in(hx, hy, wx, viewY, w, viewH);
         for (int i = 0, n = totalRows() * cols; i < n; i++) {
             int x = gridX + i % cols * CELL, y = top + i / cols * CELL;
             if (y + CELL <= viewY || y >= viewY + viewH) continue;
-            slot(g, x, y);
             boolean over = overView && in(hx, hy, x, y, CELL, CELL);
+            card(g, x + 1, y + 1, CELL - 2, CELL - 2, over ? Ui.CARD_HOVER : Ui.CARD, over);
             if (i < cells.size()) {
                 Cell c = cells.get(i);
                 g.item(c.icon(), x + 2, y + 2);
@@ -238,21 +242,21 @@ public class ItemSearchScreen extends Screen {
                 if (count > 1) g.itemDecorations(font, c.icon(), x + 2, y + 2, SearchSorting.shortCount(count));
                 if (over) hovered = i;
             }
-            if (over) g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 0x80FFFFFF);
         }
         g.disableScissor();
         if (cells.isEmpty()) {
             String text = !query.isBlank() ? "Nothing matches" : "Open your storage and sacks once";
             g.nextStratum();
-            g.centeredText(font, text, gridX + gw / 2, gridY + rows * CELL / 2 - 4, 0xFFFFFFFF);
+            g.centeredText(font, text, gridX + gw / 2, gridY + rows * CELL / 2 - 4, Ui.LIGHT);
         }
         scrollbar(g);
         if (hovered >= 0) tip = tooltip(cells.get(hovered));
 
         if (sortOpen) {
             g.nextStratum();
+            ui.panel(g, wx + 3, wy + 24, 80, SearchSorting.Mode.values().length * 20);
             for (SearchSorting.Mode m : SearchSorting.Mode.values()) {
-                button(g, wx + 3, wy + 23 + m.ordinal() * 20, 80, m.label, mx, my, m == sort);
+                button(g, wx + 3, wy + 24 + m.ordinal() * 20, 80, m.label, mx, my, m == sort);
             }
         }
         if (menu != null) drawMenu(g, mx, my);
@@ -260,36 +264,28 @@ public class ItemSearchScreen extends Screen {
     }
 
     private void button(GuiGraphicsExtractor g, int x, int y, int bw, String label, int mx, int my, boolean selected) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, selected || in(mx, my, x, y, bw, 20) ? BUTTON_HOVER : BUTTON, x, y, bw, 20);
-        if (!label.isEmpty()) g.centeredText(font, label, x + bw / 2, y + 6, 0xFFFFFFFF);
+        boolean over = in(mx, my, x, y, bw, 20);
+        card(g, x, y, bw, 20, selected ? Ui.TAB_SEL : over ? Ui.CARD_HOVER : Ui.BTN, over);
+        if (selected) Rounded.fill(g, x + 5, y + 18, bw - 10, 2, 1, Ui.ACCENT);
+        if (!label.isEmpty()) g.centeredText(font, label, x + bw / 2, y + 6, Ui.WHITE);
     }
 
     /** A small arrow head centred on x, y: up for ascending. */
     private static void chevron(GuiGraphicsExtractor g, int x, int y, boolean up) {
         for (int i = 0; i < 4; i++) {
             int row = up ? y - 3 + i : y + 2 - i;
-            g.fill(x - i - 1, row, x - i + 1, row + 2, 0xFFFFFFFF);
-            g.fill(x + i - 1, row, x + i + 1, row + 2, 0xFFFFFFFF);
+            g.fill(x - i - 1, row, x - i + 1, row + 2, Ui.WHITE);
+            g.fill(x + i - 1, row, x + i + 1, row + 2, Ui.WHITE);
         }
     }
 
-    /** A vanilla inventory slot, a touch bigger. */
-    private static void slot(GuiGraphicsExtractor g, int x, int y) {
-        g.fill(x, y, x + CELL, y + CELL, 0xFF8B8B8B);
-        g.fill(x, y, x + CELL - 1, y + 1, 0xFF373737);
-        g.fill(x, y, x + 1, y + CELL - 1, 0xFF373737);
-        g.fill(x + 1, y + CELL - 1, x + CELL, y + CELL, 0xFFFFFFFF);
-        g.fill(x + CELL - 1, y + 1, x + CELL, y + CELL, 0xFFFFFFFF);
-    }
-
-    /** Always shown: a sunken track with a raised grip, in the inventory's greys. */
+    /** Always shown, like SkyOcean's: full height when everything fits. */
     private void scrollbar(GuiGraphicsExtractor g) {
-        int x = wx + w - 9, thumb = thumbHeight();
+        int x = wx + w - 8, thumb = thumbHeight();
         int y = maxScroll() == 0 ? viewY : viewY + (viewH - thumb) * scroll / maxScroll();
-        g.fill(x, viewY, x + 6, viewY + viewH, 0xFF373737);
-        g.fill(x, y, x + 6, y + thumb, 0xFF555555);
-        g.fill(x, y, x + 5, y + thumb - 1, 0xFFFFFFFF);
-        g.fill(x + 1, y + 1, x + 5, y + thumb - 1, 0xFFC6C6C6);
+        Rounded.fill(g, x, viewY, 4, viewH, 2, Ui.DIVIDER);
+        // blue only when there is something to scroll to
+        Rounded.fill(g, x, y, 4, thumb, 2, maxScroll() == 0 ? Ui.BTN : Ui.ACCENT);
     }
 
     private int thumbHeight() { return Math.max(12, viewH * rows / totalRows()); }
@@ -396,14 +392,14 @@ public class ItemSearchScreen extends Screen {
 
     private void drawMenu(GuiGraphicsExtractor g, int mx, int my) {
         g.nextStratum();
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, DARK, menuX, menuY, menuW, menu.size() * MENU_ROW + 6);
+        ui.panel(g, menuX, menuY, menuW, menu.size() * MENU_ROW + 6);
         for (int i = 0; i < menu.size(); i++) {
             Option o = menu.get(i);
             int y = menuY + 3 + i * MENU_ROW;
             if (o.run() != null && in(mx, my, menuX + 2, y, menuW - 4, MENU_ROW)) {
-                g.fill(menuX + 2, y, menuX + menuW - 2, y + MENU_ROW, 0x50FFFFFF);
+                Rounded.fill(g, menuX + 2, y, menuW - 4, MENU_ROW, 3, Ui.BTN_HOVER);
             }
-            g.text(font, o.label(), menuX + 5, y + 2, o.run() == null ? 0xFFFFFFFF : 0xFFD0D0D0);
+            g.text(font, o.label(), menuX + 5, y + 2, o.run() == null ? Ui.GRAY : Ui.WHITE);
         }
     }
 
@@ -427,7 +423,7 @@ public class ItemSearchScreen extends Screen {
         if (sortOpen) {
             sortOpen = false;
             for (SearchSorting.Mode m : SearchSorting.Mode.values()) {
-                if (left && in(mx, my, wx + 3, wy + 23 + m.ordinal() * 20, 80, 20)) {
+                if (left && in(mx, my, wx + 3, wy + 24 + m.ordinal() * 20, 80, 20)) {
                     click();
                     sort = m;
                     rebuild();
@@ -435,7 +431,7 @@ public class ItemSearchScreen extends Screen {
             }
             return true;
         }
-        if (right && search.isMouseOver(mx, my)) {
+        if (right && in(mx, my, boxX, wy + 3, boxW, 20)) {
             search.setValue("");
             setFocused(search);
             return true;
@@ -445,13 +441,13 @@ public class ItemSearchScreen extends Screen {
             sortOpen = true;
             return true;
         }
-        if (left && in(mx, my, wx + 83, wy + 3, 20, 20)) {
+        if (left && in(mx, my, wx + 85, wy + 3, 20, 20)) {
             click();
             ascending = !ascending;
             rebuild();
             return true;
         }
-        if (left && search.getX() - 22 >= wx + 104 && in(mx, my, search.getX() - 22, wy + 3, 20, 20)) {
+        if (left && boxX - 22 >= wx + 106 && in(mx, my, boxX - 22, wy + 3, 20, 20)) {
             click();
             priceSource().cycle();
             ConfigManager.save();
@@ -459,7 +455,7 @@ public class ItemSearchScreen extends Screen {
             return true;
         }
         for (Category c : Category.values()) {
-            if (left && in(mx, my, wx - TAB, viewY + c.ordinal() * TAB, TAB, TAB)) {
+            if (left && in(mx, my, wx - TAB - 2, viewY + 1 + c.ordinal() * TAB, TAB, TAB)) {
                 click();
                 category = c;
                 rebuild();
