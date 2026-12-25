@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.0",
+    "title": "Sack counts stay up to date",
+    "lines": [
+      "Item Search and Shopping List update your sack counts from sack messages, so you do not need to reopen your sacks. Keep Sack Notifications on.",
+      "Sacks you have not opened yet are marked as partial. Each SkyBlock profile has its own remembered items."
+    ]
+  },
+  {
     "version": "0.21.0",
     "title": "Diana Burrow Finder",
     "lines": [

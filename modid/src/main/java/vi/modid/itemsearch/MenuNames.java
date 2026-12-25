@@ -26,6 +26,8 @@ public final class MenuNames {
     private static final Pattern SACK = Pattern.compile("^.* Sack$");
     private static final Pattern STORED = Pattern.compile("^\\s*Stored: ([\\d,.]+[kKmM]?)\\s*/.*$");
     private static final Pattern GEMS = Pattern.compile("^\\s*(Rough|Flawed|Fine): ([\\d,]+).*$");
+    private static final Pattern AMOUNT = Pattern.compile("^\\s*Amount: ([\\d,]+).*$");
+    private static final Pattern FILTER = Pattern.compile("^\\s*▶ (Rough|Flawed|Fine)\\s*$");
     private static final Pattern EQUIPPED = Pattern.compile("^Slot \\d+: Equipped$");
 
     private MenuNames() {}
@@ -83,6 +85,24 @@ public final class MenuNames {
             if (m.matches()) out.put(m.group(1), number(m.group(2)));
         }
         return out;
+    }
+
+    /** A filtered gemstone sack item shows just "Amount: 12". -1 if there is no such line. */
+    public static long amount(List<String> lore) {
+        for (String line : lore) {
+            Matcher m = AMOUNT.matcher(clean(line));
+            if (m.matches()) return number(m.group(1));
+        }
+        return -1;
+    }
+
+    /** The quality the gemstone sack's filter button has picked, or null for no filter. */
+    public static String gemFilter(List<String> lore) {
+        for (String line : lore) {
+            Matcher m = FILTER.matcher(clean(line));
+            if (m.matches()) return m.group(1);
+        }
+        return null;
     }
 
     static long number(String s) {

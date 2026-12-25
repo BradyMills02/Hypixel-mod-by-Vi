@@ -20,6 +20,7 @@ import java.util.List;
 /** Every item the mod has seen: how many in total, and under it the places it is in. */
 public class ItemSearchScreen extends Screen {
     private static final int ITEM_H = 20;
+    private static final long OLD_MS = 30 * 60_000;
 
     /** One line of the list: an item, or (hit set) one of its places. */
     private record Row(ItemIndex.Found found, ItemIndex.Hit hit) {}
@@ -117,7 +118,9 @@ public class ItemSearchScreen extends Screen {
                     String n = "x" + Text.count(hit.count());
                     int nx = end - 62 - ui.width(n);
                     ui.text(g, n, nx, ty, Ui.LIGHT);
-                    ui.whole(g, hit.place().label, left + 20, ty, nx - left - 26, hover ? Ui.ACCENT : Ui.LIGHT);
+                    String label = hit.place().label
+                            + (hit.place().partial ? " (partial)" : hit.place().unsure ? " (may be off)" : "");
+                    ui.whole(g, label, left + 20, ty, nx - left - 26, hover ? Ui.ACCENT : Ui.LIGHT);
                 }
             }
             y += h;
@@ -130,8 +133,21 @@ public class ItemSearchScreen extends Screen {
             ui.whole(g, query.isBlank() ? "Nothing yet. Open your storage, sacks and chests once." : "Nothing matches your search.",
                     left + 4, listTop + 6, right - left - 8, Ui.LIGHT);
         }
-        ui.whole(g, "Click a place to light it up. Counts are from when you last opened it.",
-                left + 2, listTop + listH + 3, right - left - 4, Ui.GRAY);
+        ui.whole(g, footer(now), left + 2, listTop + listH + 3, right - left - 4, Ui.GRAY);
+    }
+
+    /** The line under the list: what to know about the sack counts shown, else how the list works. */
+    private String footer(long now) {
+        boolean partial = false, old = false;
+        long silent = now - ItemSearchClient.INDEX.lastSackMessage();
+        for (Row r : rows) {
+            if (r.hit() == null || r.hit().place().kind != ItemIndex.Kind.SACK) continue;
+            partial |= r.hit().place().partial || r.hit().place().unsure;
+            old |= silent > OLD_MS && now - r.hit().place().seen > OLD_MS;
+        }
+        if (old) return "Old sack counts? Turn on Sack Notifications in SkyBlock settings.";
+        if (partial) return "Partial: open the sack once for the full count.";
+        return "Click a place to light it up. Counts are from when last seen.";
     }
 
     private void show(ItemIndex.Item item, ItemIndex.Hit hit) {
