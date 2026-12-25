@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.alerts.Alerts;
 import vi.modid.core.Features;
+import vi.modid.dungeons.DungeonRun;
 import vi.modid.dungeons.PartyFinderFeature;
 import vi.modid.skyblock.Text;
 
@@ -47,7 +48,7 @@ public final class PartyFinderClient {
         feature = f;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
-            if (!overlay && feature.isEnabled()) onChat(Text.strip(message.getString()));
+            if (!overlay && feature.isEnabled()) onChat(DungeonRun.clean(Text.strip(message.getString())));
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommands.literal("viavoid")
@@ -101,7 +102,7 @@ public final class PartyFinderClient {
         List<String> avoided = new ArrayList<>();
         int members = 0;
         for (String l : lore) {
-            Matcher m = MEMBER.matcher(l.trim());
+            Matcher m = MEMBER.matcher(DungeonRun.clean(l));
             if (!m.matches()) continue;
             members++;
             classes.add(m.group(2));

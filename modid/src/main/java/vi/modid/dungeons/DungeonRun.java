@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import vi.modid.client.SkyHubClient;
+import vi.modid.lodestone.HypixelLocation;
 import vi.modid.skyblock.Sidebar;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.TabList;
@@ -34,6 +35,8 @@ import java.util.regex.Pattern;
  */
 public final class DungeonRun {
     private DungeonRun() {}
+
+    private static final Pattern ICONS = Pattern.compile("[\\uE000-\\uF8FF] ?");
 
     // ---- patterns (wording from memory of the game; the Dungeon Debug toggle logs the real lines) ----
     private static final Pattern FLOOR = Pattern.compile("\\((E|F[1-7]|M[1-7])\\)");
@@ -109,7 +112,7 @@ public final class DungeonRun {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (!overlay) {
-                try { chat(Text.strip(message.getString())); }
+                try { chat(clean(Text.strip(message.getString()))); }
                 catch (RuntimeException e) { SkyHubClient.LOGGER.warn("[dungeon] chat handler failed", e); }
             }
             return true;
@@ -117,10 +120,13 @@ public final class DungeonRun {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonRun::tick);
     }
 
-    /** True while the tab list says you are in the Catacombs. */
+    /** True in the Catacombs: the tab list says so, or Hypixel's own location info does (some setups show no location in tab). */
     public static boolean inDungeon() {
-        return SkyBlockLocation.island().toLowerCase(Locale.ROOT).contains("catacombs");
+        return HypixelLocation.isInDungeon() || SkyBlockLocation.island().toLowerCase(Locale.ROOT).contains("catacombs");
     }
+
+    /** Takes out Hypixel's private-use icon characters (U+E0xx) so patterns still match lines, names and lore. */
+    public static String clean(String s) { return ICONS.matcher(s).replaceAll("").trim(); }
 
     public static boolean isFloor7() { return floor.equals("F7") || floor.equals("M7"); }
 
@@ -280,7 +286,7 @@ public final class DungeonRun {
         boolean inPuzzles = false;
         List<String> logged = debug ? new ArrayList<>() : null;
         for (String raw : lines) {
-            String l = raw.trim();
+            String l = clean(raw);
             if (l.isEmpty()) { inPuzzles = false; continue; }
             Matcher m;
             if ((m = TAB_SECRETS.matcher(l)).matches()) { secretsPct = parse(m.group(1)); log(logged, l); }

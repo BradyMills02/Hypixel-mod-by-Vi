@@ -53,7 +53,7 @@ public final class LeapHelperClient {
     }
 
     private static DungeonRun.Member member(String headName) {
-        String n = Text.strip(headName);
+        String n = DungeonRun.clean(Text.strip(headName));
         int sp = n.lastIndexOf(' ');
         String last = sp >= 0 ? n.substring(sp + 1) : n; // heads may carry a rank prefix
         for (DungeonRun.Member m : DungeonRun.party.values())
