@@ -94,6 +94,13 @@ public final class Deployables {
         return m.find() ? seconds(m.group(1), m.group(2)) : -1;
     }
 
+    private static final Pattern USE_FAILED = Pattern.compile(
+            "^(?:This (?:ability|item) is (?:currently )?on cooldown|You do not have enough mana|Not enough mana).*",
+            Pattern.CASE_INSENSITIVE);
+
+    /** True for Hypixel's answer to a use that did nothing (cooldown, no mana). */
+    public static boolean useFailed(String line) { return USE_FAILED.matcher(line).matches(); }
+
     /** True if a totem's "Owner: name" line names this player. */
     public static boolean ownedBy(String text, String player) {
         Matcher m = OWNER.matcher(text);
@@ -145,7 +152,8 @@ public final class Deployables {
                 soonSaid = true;
                 out.add(Event.SOON);
             }
-            boolean far = distance > kind.range();
+            // once out, you have to come a little way back in, so standing on the edge warns only once
+            boolean far = distance > (away ? kind.range() - 2 : kind.range());
             if (far && !away) out.add(Event.OUT_OF_RANGE);
             away = far;
             return out;

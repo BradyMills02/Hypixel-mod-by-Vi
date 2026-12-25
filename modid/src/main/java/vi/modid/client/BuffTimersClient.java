@@ -77,7 +77,7 @@ public final class BuffTimersClient {
             if (!overlay) chat(Text.strip(message.getString()).trim());
         });
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
-            if (!(screen instanceof AbstractContainerScreen<?> menu)) return;
+            if (!feature.isEnabled() || !(screen instanceof AbstractContainerScreen<?> menu)) return;
             String title = menu.getTitle().getString();
             boolean effects = EFFECTS_MENU.matcher(title).matches();
             if (!effects && !title.equals("SkyBlock Menu") && !title.equals("Booster Cookie")
@@ -110,6 +110,7 @@ public final class BuffTimersClient {
                 if (unnamed != null) saved.profiles.putIfAbsent(id, unnamed);
                 saved.last = id;
                 cookieWarned = godWarned = false;
+                noEffects = 0;
                 save();
             }
             return;
@@ -164,6 +165,13 @@ public final class BuffTimersClient {
         }
         BuffTimers.Profile p = profile();
         BuffTimers.play(p, passed, island);
+        // switched off: keep counting, but do not read the tab list
+        if (!feature.isEnabled()) {
+            noEffects = 0;
+            warn(p, now);
+            if (ticks % 600 == 0) save();
+            return;
+        }
 
         Component footer = ((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).modbyvi$getFooter();
         String text = footer == null ? "" : footer.getString();

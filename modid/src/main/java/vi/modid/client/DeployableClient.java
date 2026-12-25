@@ -23,6 +23,7 @@ import vi.modid.combat.Deployables.Kind;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.Panel;
+import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
 
@@ -44,6 +45,8 @@ import static vi.modid.hud.Panel.*;
  */
 public final class DeployableClient {
     private static final long CLAIM_MS = 4000, GONE_MS = 3000;
+    /** Hypixel answers a failed use within this long. */
+    private static final long FAIL_MS = 1000;
     /** A new deployable appears at most this far (sideways) from where you stood. */
     private static final double CLAIM_BLOCKS = 8;
 
@@ -69,6 +72,8 @@ public final class DeployableClient {
     private static final Set<String> logged = new HashSet<>();
     private static Pending pending;
     private static Object level;
+    /** Armour stand of a totem we already said ran out: it can show "1s" a moment longer. */
+    private static int expiredTotem = -1;
     private static int ticks;
     private static ItemStack icon;
 
@@ -85,6 +90,11 @@ public final class DeployableClient {
             return InteractionResult.PASS;
         });
         ClientTickEvents.END_CLIENT_TICK.register(DeployableClient::tick);
+        ChatFeed.register((message, overlay) -> {
+            // the use did nothing, so a stand appearing now is someone else's
+            if (!overlay && pending != null && System.currentTimeMillis() - pending.at() < FAIL_MS
+                    && Deployables.useFailed(Text.strip(message.getString()))) pending = null;
+        });
         HudManager.register(new HudWidget("Deployable", f.x, f.y, f.scale,
                 () -> f.isEnabled() && f.panel.get() && !mine.isEmpty(), DeployableClient::panel)
                 .where(HudWidget.Where.ANYWHERE).when(HudWidget.When.POPUP));
@@ -100,6 +110,8 @@ public final class DeployableClient {
         Set<Integer> before = new HashSet<>();
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof ArmorStand stand && matches(stand, kind)) before.add(stand.getId());
+        // clicked again while still waiting: a stand that appeared since the first click is still new
+        if (pending != null && pending.kind() == kind && now - pending.at() < CLAIM_MS) before = pending.before();
         pending = new Pending(kind, now, player.position(), before);
         if (feature.debug.get()) {
             logged.clear();
@@ -109,7 +121,7 @@ public final class DeployableClient {
 
     private static void tick(Minecraft mc) {
         if (feature == null || ++ticks % 5 != 0) return;
-        if (mc.level != level) { level = mc.level; mine.clear(); pending = null; logged.clear(); } // other lobby or island
+        if (mc.level != level) { level = mc.level; mine.clear(); pending = null; logged.clear(); expiredTotem = -1; } // other lobby or island
         if (!feature.isEnabled() || mc.level == null || mc.player == null) { mine.clear(); pending = null; return; }
         long now = System.currentTimeMillis();
         if (pending != null) claim(mc, now);
@@ -137,6 +149,7 @@ public final class DeployableClient {
                     case OUT_OF_RANGE -> alert(feature.rangeAlert.get(), "Out of range: " + kind.name(), RED);
                     case EXPIRED -> {
                         alert(feature.expiredAlert.get(), kind.name() + " ran out!", RED);
+                        if (kind == Deployables.TOTEM) expiredTotem = m.stand;
                         it.remove();
                     }
                 }
@@ -207,6 +220,7 @@ public final class DeployableClient {
             }
         }
         for (ArmorStand name : names) {
+            if (name.getId() == expiredTotem) continue;
             if (owners.stream().noneMatch(o -> o.distanceTo(name) < 2 && Deployables.ownedBy(name(o), me))) continue;
             for (ArmorStand time : times) {
                 if (time.distanceTo(name) >= 2) continue;
