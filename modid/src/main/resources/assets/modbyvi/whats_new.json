@@ -13,7 +13,8 @@
       "Best splits are no longer saved after joining late. Party Finder and Spirit Leap handle more messages.",
       "New and off by default: Secret Chime, and a reroll and Kismet Feather counter on the chest panel.",
       "Enchanted books with one enchant, such as Chimera, show their Bazaar price.",
-      "Find Places By Their Blocks now marks a place only after you have seen some of its blocks yourself. It stays off unless you turn it on."
+      "Find Places By Their Blocks now marks a place only after you have seen some of its blocks yourself. It stays off unless you turn it on.",
+      "The angry particles over the Siamese Lynx you should hit are hidden while it glows. You can turn this off in Diana Mob Highlight."
     ]
   },
   {

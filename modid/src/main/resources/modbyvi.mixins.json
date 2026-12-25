@@ -8,6 +8,7 @@
     "ChatComponentMixin",
     "EntityTeamColorMixin",
     "FriendsKeyMixin",
+    "HideAngryParticleMixin",
     "HollowsPacketMixin",
     "MinecraftGlowMixin",
     "PetWheelHideChestMixin",
