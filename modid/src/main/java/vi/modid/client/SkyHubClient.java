@@ -55,6 +55,7 @@ public class SkyHubClient implements ClientModInitializer {
         WorldRender.init();
         MiningProfitClient.register(Features.MINING_PROFIT);
         DianaClient.register(Features.DIANA);
+        BurrowFinderClient.register(Features.BURROW_FINDER);
         CocoonMarkerClient.register(Features.COCOON_MARKER);
         DianaHighlightClient.register(Features.DIANA_HIGHLIGHT);
         HuntingClient.register(Features.SHARD_PLANNER, Features.HUNTING_TRACKER, Features.CHOCOLATE_SHOP);
@@ -103,6 +104,7 @@ public class SkyHubClient implements ClientModInitializer {
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         CrystalHollowsClient.register(category);
+        BurrowFinderClient.registerKey(category);
         vi.modid.crystalhollows.HollowsClient.register(configDir);
         PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
         openMenuKey = KeyMappingHelper.registerKeyMapping(

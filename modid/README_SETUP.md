@@ -135,6 +135,21 @@ lists every term you've tracked.
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.
 
+## Burrow Finder (Events > Diana, on by default)
+
+- **Mark Burrows Near You**: burrows within about 30 blocks, from their particles, while you hold your spade. Start is
+  green, Mob red, Treasure gold.
+- **Find Next Burrow From The Arrow**: reads the arrow above a burrow you dug. It points exactly at the next one.
+- **Find Burrow From Your Spade (Echo)**: works out the end of the spade's trail from its first drips.
+- A guess goes away or moves to the next block that fits once you are close, spade in hand, and see no burrow there.
+- **Tell Me When To Use My Spade**: when a chain is done with no burrow within 90 blocks, or when an arrow wasn't read.
+- **Warps**: shows the Hub warp that gets you closest, if you are over 60 blocks away and it saves enough. The **Warp Key**
+  has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
+- Burrows are kept for 30 minutes, also when you leave the Hub, unless **Forget Burrows When I Leave** is on.
+
+It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or
+missing: turn on Dev > Diana > "Log Burrow Finder (debug)" and send me the `[burrow finder]` lines from logs/latest.log.
+
 ## Diana Mob Highlight (Events > Diana, on by default)
 
 Your own Diana mobs get a glowing outline around the model while they're in view (never through walls). The color shows

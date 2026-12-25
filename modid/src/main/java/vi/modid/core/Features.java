@@ -78,6 +78,7 @@ public final class Features {
     public static DianaTrackerFeature DIANA;
     public static vi.modid.diana.CocoonMarkerFeature COCOON_MARKER;
     public static vi.modid.diana.DianaHighlightFeature DIANA_HIGHLIGHT;
+    public static vi.modid.diana.BurrowFinderFeature BURROW_FINDER;
     public static ShardPlannerFeature SHARD_PLANNER;
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
@@ -219,6 +220,7 @@ public final class Features {
                 vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
+        BURROW_FINDER = FeatureRegistry.register(new vi.modid.diana.BurrowFinderFeature());
         COCOON_MARKER = FeatureRegistry.register(new vi.modid.diana.CocoonMarkerFeature());
         DIANA_HIGHLIGHT = FeatureRegistry.register(new vi.modid.diana.DianaHighlightFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
