@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.feature.TextFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
@@ -131,6 +132,18 @@ public final class WorldRender {
             line(List.of(a, b, c, d, a), argb, width);
             line(List.of(e, f, g, h, e), argb, width);
             line(a, e, argb, width); line(b, f, argb, width); line(c, g, argb, width); line(d, h, argb, width);
+        }
+
+        /** A flat see-through sheet with these corners, in order around its edge. Always hidden behind blocks. */
+        public void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argb) {
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, RenderTypes.debugQuads(), (pose, buf) -> {
+                for (Vec3 v : new Vec3[]{a, b, c, d}) buf.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(argb);
+            });
+            ps.popPose();
         }
 
         /** Vertical beam straight up from the block, so it can be seen from far away. */
