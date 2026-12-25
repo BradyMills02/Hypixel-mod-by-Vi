@@ -138,7 +138,16 @@ public class Smoke implements FabricClientGameTest {
             c.waitTicks(3);
             s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
             parts(c, "highlight off: shown", true);
+            s.runCommand("tellraw @a \"Uh oh! You dug out Siamese Lynxes!\""); c.waitTicks(5);
             c.runOnClient(m -> vi.modid.core.Features.DIANA_HIGHLIGHT.setEnabled(true)); c.waitTicks(40);
+            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
+            parts(c, "on again: hidden", false); c.waitTicks(40);
+            c.runOnClient(m -> vi.modid.core.Features.MOD_SETTINGS.showParticles.set(true));
+            s.runCommand("particle minecraft:angry_villager 1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(3);
+            check(c, "right, dev switch on", 1, 1.5); parts(c, "dev switch on: shown", true); c.takeScreenshot("l5-dev-switch");
+            c.runOnClient(m -> { var sc = new SkyHubScreen(); m.setScreenAndShow(sc); }); c.waitTicks(5);
+            c.runOnClient(m -> { for (var f : vi.modid.core.FeatureRegistry.all()) for (var x : f.settings()) if (x.isDev() && x.id().contains("particles")) System.out.println("SMOKE dev setting: " + f.name() + " / " + x.name()); m.setScreenAndShow(null); });
+            c.waitTicks(40);
             s.runCommand("particle minecraft:angry_villager -1.5 -59 5 0 0 0 0 1 force"); c.waitTicks(5);
             s.runCommand("tp @e[tag=R] 9 -60 9"); s.runCommand("tp @e[tag=RT] 9 -58.8 9");
             c.waitTicks(10);
@@ -199,7 +208,7 @@ public class Smoke implements FabricClientGameTest {
 
     private static void parts(ClientGameTestContext c, String what, Boolean shown) {
         String n = c.computeOnClient(m -> m.particleEngine.countParticles());
-        System.out.println("SMOKE particles [" + what + "] " + (shown == null ? "" : shown == !n.equals("0") ? "PASS " : "WRONG ") + n);
+        System.out.println("SMOKE particles [" + what + "] " + (shown == null ? "" : shown == !n.matches("[^1-9]*") ? "PASS " : "WRONG ") + n);
     }
 
     private static void check(ClientGameTestContext c, String what, int count, Double x) {
