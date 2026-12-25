@@ -31,7 +31,8 @@ import java.util.Map;
  * <p>Nothing is added twice:
  * <ul>
  * <li>Glacite Tunnels and Mining Profit both count the same sack ore in the Dwarven Mines and Mineshafts. While
- *     Mining Profit has ore for a view, the Glacite row is only corpse loot minus keys, and their times overlap.</li>
+ *     Mining Profit has ore for a view, the Glacite row is only corpse loot minus keys, and their times overlap.
+ *     With Mining Profit off, the Glacite row also gets the ore it has beyond the saved Mining total.</li>
  * <li>Mining Profit already skips sack items while you fish, forage or dig Diana (see MiningProfitClient).</li>
  * <li>Inferno fuel is only taken off in the Inferno row, and key cost only in the Glacite row.</li>
  * </ul>
@@ -88,14 +89,15 @@ public final class ProfitSummaryClient {
         List<Row> out = new ArrayList<>();
 
         var mining = Features.MINING_PROFIT.snapshot(view);
-        boolean oreInMining = Features.MINING_PROFIT.isEnabled() && mining.started();
+        boolean oreInMining = mining.started(); // the Mining row shows saved ore even while that tracker is off
         add(out, "Mining", mining.total(), mining.activeMs(), Time.ACTIVE);
 
         double[] glacite = GlaciteTunnelsClient.summary(mode); // ore, corpses, keys, ms
-        double glaciteProfit = (oreInMining ? 0 : glacite[0]) + glacite[1] - glacite[2];
+        double ore = ProfitRows.glaciteOre(oreInMining, Features.MINING_PROFIT.isEnabled(), mining.total(), glacite[0]);
+        double glaciteProfit = ore + glacite[1] - glacite[2];
         // no corpses or keys and the ore is already under Mining: nothing to show
-        if (!oreInMining || glacite[1] != 0 || glacite[2] != 0) {
-            add(out, oreInMining ? "Glacite (corpses)" : "Glacite", glaciteProfit, (long) glacite[3],
+        if (!oreInMining || ore != 0 || glacite[1] != 0 || glacite[2] != 0) {
+            add(out, oreInMining && ore == 0 ? "Glacite (corpses)" : "Glacite", glaciteProfit, (long) glacite[3],
                     oreInMining ? Time.WITH_PREVIOUS : Time.ACTIVE);
         }
 

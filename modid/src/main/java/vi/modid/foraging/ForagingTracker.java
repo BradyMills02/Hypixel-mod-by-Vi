@@ -84,7 +84,7 @@ public final class ForagingTracker {
     private void addTime(long ms) {
         if (ms <= 0 || island.isEmpty()) return;
         session(island).activeMs += ms;
-        daily(island).activeMs += ms;
+        periods.daily.computeIfAbsent(island, k -> new ForagingStats()).activeMs += ms; // not daily(): it rolls the day
         total(island).activeMs += ms;
         dirty = true;
     }

@@ -33,6 +33,15 @@ public final class ProfitRows {
         return new Total(profit, perHour(played, time), time, positive);
     }
 
+    /**
+     * Glacite ore that is not already in the Mining row. Both count the same sack ore. While Mining Profit is on its
+     * row has all of it. While it is off the row keeps the saved ore, so only what Glacite has on top of that is new.
+     */
+    public static double glaciteOre(boolean miningStarted, boolean miningOn, double miningTotal, double glaciteOre) {
+        if (!miningStarted) return glaciteOre;
+        return miningOn ? 0 : Math.max(0, glaciteOre - miningTotal);
+    }
+
     /** 0 under a minute, so a single lucky drop does not read as billions an hour. */
     public static double perHour(double coins, long activeMs) {
         return activeMs < 60_000 ? 0 : coins * 3_600_000.0 / activeMs;

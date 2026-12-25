@@ -114,7 +114,7 @@ public final class FishingTracker {
     private void addTime(long ms) {
         if (ms <= 0) return;
         session(bucket).activeMs += ms;
-        daily(bucket).activeMs += ms;
+        periods.daily.computeIfAbsent(bucket, k -> new FishingStats()).activeMs += ms; // not daily(): it rolls the day
         total(bucket).activeMs += ms;
         dirty = true;
     }

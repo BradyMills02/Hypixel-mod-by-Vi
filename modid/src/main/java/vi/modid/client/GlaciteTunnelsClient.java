@@ -123,7 +123,7 @@ public final class GlaciteTunnelsClient {
 
 	private static void onSacksMessage(net.minecraft.network.chat.Component message, String plain) {
 		String hover = Text.allHoverText(message);
-		if (hover == null) {
+		if (hover == null || vi.modid.skyblock.ItemFeed.sackMenuRecently()) { // items put into sacks from their menu
 			return;
 		}
 		if (feature.debug.get()) {

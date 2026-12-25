@@ -69,6 +69,7 @@ public class SlayerLootFeature extends Feature {
     private final PeriodLog<Pile> log = new PeriodLog<>(Pile::new);
     private long lastKill;
     private boolean questOnSidebar;
+    private String progress = ""; // the quest's progress line on the sidebar
     private int ticks;
     private ItemStack icon;
 
@@ -93,8 +94,15 @@ public class SlayerLootFeature extends Feature {
             long now = System.currentTimeMillis();
             log.tick(now, TrackerUi.ms(idle), true);
             if (++ticks % 20 != 0) return;
+            List<String> lines = Sidebar.lines(mc);
+            int quest = -1;
+            for (int i = 0; i < lines.size(); i++) if (lines.get(i).equalsIgnoreCase("Slayer Quest")) { quest = i; break; }
             questOnSidebar = Sidebar.contains(mc, "Slayer Quest");
-            if (questOnSidebar && Sidebar.contains(mc, "Slay the boss")) log.activity(now); // a boss fight in progress
+            String status = quest >= 0 && quest + 2 < lines.size() ? lines.get(quest + 2) : "";
+            // farming towards the boss counts too, or that time is dropped and the per hour numbers come out far too high
+            boolean progressed = !status.isEmpty() && !progress.isEmpty() && !status.equals(progress);
+            if (!status.isEmpty()) progress = status;
+            if (questOnSidebar && (progressed || Sidebar.contains(mc, "Slay the boss"))) log.activity(now);
         });
         HudManager.register(new HudWidget("Slayer Loot", x, y, scale,
                 () -> isEnabled() && showPanel.get() && (questOnSidebar || System.currentTimeMillis() - lastKill < 300_000),
