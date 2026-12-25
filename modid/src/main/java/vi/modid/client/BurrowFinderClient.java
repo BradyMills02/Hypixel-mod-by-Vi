@@ -119,8 +119,9 @@ public final class BurrowFinderClient {
         arrowWanted = 0;
     }
 
+    /** Burrows are only in the Hub. Elsewhere they are kept, but nothing is drawn, read or recorded. */
     private static boolean active() {
-        return feature != null && feature.isEnabled() && (SkyBlockLocation.is("Hub") || Features.DIANA.diggingInHub());
+        return feature != null && feature.isEnabled() && SkyBlockLocation.inHub();
     }
 
     private static boolean isSpade(ItemStack s) { return SPADES.contains(Text.skyblockId(s)); }
@@ -285,7 +286,12 @@ public final class BurrowFinderClient {
             if (feature.forget.get()) clear();
         }
         warp = null;
-        if (mc.player == null || mc.level == null || !active()) return;
+        if (mc.player == null || mc.level == null || !active()) {
+            lastPos = null;
+            warpAsked = 0;
+            BurrowSpeedClient.TRAVEL.stop();
+            return;
+        }
 
         long now = System.currentTimeMillis();
         clicks.values().removeIf(at -> now - at > CLICK_MS);

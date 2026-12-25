@@ -63,7 +63,7 @@ public final class BurrowSpeedClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> save());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> save());
         HudManager.register(new HudWidget("Burrow Speed", f.x, f.y, f.scale,
-                () -> f.isEnabled() && SkyBlockLocation.is("Hub") && lastEvent != 0 && System.currentTimeMillis() - lastEvent < SHOW_MS,
+                () -> f.isEnabled() && SkyBlockLocation.inHub() && lastEvent != 0 && System.currentTimeMillis() - lastEvent < SHOW_MS,
                 BurrowSpeedClient::panel).interactive().where(HudWidget.Where.HUB).when(HudWidget.When.DIANA));
     }
 
@@ -99,8 +99,8 @@ public final class BurrowSpeedClient {
         if (now - lastSave > SAVE_EVERY_MS) { lastSave = now; save(); }
         if (feature == null || !feature.isEnabled() || mc.player == null) return;
         log.tick(now, 0, false); // only saves, the pace keeps its own time
-        if (!SkyBlockLocation.is("Hub")) {
-            if (!SkyBlockLocation.island().isEmpty()) pace.stop(); // empty for a moment while a warp loads
+        if (!SkyBlockLocation.inHub()) {
+            if (!SkyBlockLocation.islandNow().isEmpty()) pace.stop(); // empty for a moment while a warp loads
             return;
         }
         if (now - mobSince > LONGEST_FIGHT_MS) mobSince = 0;

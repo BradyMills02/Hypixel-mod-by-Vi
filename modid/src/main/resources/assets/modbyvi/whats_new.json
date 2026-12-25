@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.28.1",
+    "title": "Burrow markers only in the Hub",
+    "lines": [
+      "Diana burrow markers, lines and warp tips no longer show on your private island or anywhere else outside the Hub.",
+      "Your burrows are still there when you come back to the Hub."
+    ]
+  },
+  {
     "version": "0.28.0",
     "title": "Past Diana events",
     "lines": [

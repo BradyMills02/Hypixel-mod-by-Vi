@@ -26,6 +26,7 @@ public final class SkyBlockLocation {
     private static String island = "";
     private static String subArea = "";
     private static int ticks;
+    private static Object islandWorld; // the world the island was read in
 
     private SkyBlockLocation() {}
 
@@ -33,6 +34,7 @@ public final class SkyBlockLocation {
         if (mc.player == null || mc.getConnection() == null) { island = ""; subArea = ""; return; }
         if (++ticks % 20 != 0) return;
         island = readIsland(mc.getConnection());
+        islandWorld = mc.level;
         subArea = readSubArea(mc);
     }
 
@@ -64,6 +66,20 @@ public final class SkyBlockLocation {
     public static String island() { return island; }
 
     public static String subArea() { return subArea; }
+
+    /**
+     * The island of the world you are in right now, "" until it is known. island() can still name the last one for a
+     * moment after you change islands.
+     */
+    public static String islandNow() {
+        String map = vi.modid.lodestone.HypixelLocation.mapHere();
+        if (map != null) return map;
+        Object world = Minecraft.getInstance().level;
+        return world != null && world == islandWorld ? island : "";
+    }
+
+    /** True only while you are surely in the Hub. */
+    public static boolean inHub() { return islandNow().equalsIgnoreCase("Hub"); }
 
     /** Island name used for tracker buckets: Galatea's tab name changed to "Moonglade Marsh", both map to "Galatea". */
     public static String islandKey() {
