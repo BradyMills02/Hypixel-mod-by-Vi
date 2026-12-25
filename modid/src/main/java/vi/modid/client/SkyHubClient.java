@@ -161,6 +161,7 @@ public class SkyHubClient implements ClientModInitializer {
         LeapHelperClient.register(Features.LEAP_HELPER);
         TerminalsClient.register(Features.TERMINALS);
         ChestValueClient.register(Features.CHEST_VALUE);
+        DungeonSecretChimeClient.register(Features.SECRET_CHIME);
         GlaciteTunnelsClient.register(Features.GLACITE_TUNNELS);
         InfernoMinionsClient.register(Features.INFERNO_MINIONS);
         DungeonsRngMeterClient.register(Features.DUNGEONS_RNG_METER);

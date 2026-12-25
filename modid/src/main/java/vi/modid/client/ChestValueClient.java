@@ -2,6 +2,7 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import vi.modid.dungeons.ChestValueFeature;
 import vi.modid.dungeons.DungeonRun;
+import vi.modid.dungeons.KismetLog;
 import vi.modid.hunting.ShardData;
 import vi.modid.items.ItemBreakdown;
 import vi.modid.hud.HudManager;
@@ -49,6 +51,8 @@ public final class ChestValueClient {
     private static ChestValueFeature feature;
     private static ItemStack icon;
     private static String lastLogged = "";
+    /** Title of the open chest while it can still be rerolled, else null. */
+    private static String freshChest;
 
     private record Priced(String name, int count, double value) {}
 
@@ -56,7 +60,9 @@ public final class ChestValueClient {
 
     public static void register(ChestValueFeature f) {
         feature = f;
+        f.kismetLog.load(FabricLoader.getInstance().getConfigDir());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (feature.isEnabled()) watchReroll(mc);
             if (feature.isEnabled() && chestMenu() != null) {
                 ItemPricer.tickShared();
                 if (feature.lowestBin.get()) LowestBinPrices.SHARED.tick();
@@ -66,6 +72,35 @@ public final class ChestValueClient {
         HudManager.register(new HudWidget("Reward Chest Value", f.x, f.y, f.scale,
                 () -> f.isEnabled() && chestMenu() != null, ChestValueClient::panel)
                 .interactive().where(HudWidget.Where.DUNGEONS).when(HudWidget.When.DUNGEON));
+    }
+
+    /**
+     * A reroll is seen when the "Reroll Chest" button of the chest you are looking at starts saying "You already
+     * rerolled a chest!". The reading is dropped when the menu closes or changes, so opening a chest that was
+     * rerolled earlier never counts.
+     */
+    private static void watchReroll(Minecraft mc) {
+        AbstractContainerScreen<?> cs = chestMenu();
+        if (cs == null) {
+            // a menu whose items haven't arrived yet isn't "closed": the button may still be on its way
+            Screen s = mc.gui.screen();
+            if (!(s instanceof AbstractContainerScreen<?> other) || !title(other).equals(freshChest)) freshChest = null;
+            return;
+        }
+        ItemStack button = button(cs, "Reroll Chest");
+        if (button == null) return;
+        boolean used = String.join(" ", Text.lore(button)).contains("You already rerolled a chest!");
+        String title = title(cs);
+        if (!used) {
+            freshChest = title;
+        } else {
+            if (title.equals(freshChest) && feature.kismet.get()) {
+                double price = ItemPricer.bazaar().price("KISMET_FEATHER", false);
+                if (price <= 0) price = LowestBinPrices.SHARED.price("KISMET_FEATHER");
+                feature.kismetLog.reroll(price);
+            }
+            freshChest = null;
+        }
     }
 
     private static AbstractContainerScreen<?> chestMenu() {
@@ -178,6 +213,7 @@ public final class ChestValueClient {
             p.line("Total", LABEL, "", WHITE, "520.06M", GOLD);
             p.line("Cost", LABEL, "", WHITE, "4.00M", RED);
             p.line("Profit", LABEL, "", WHITE, "516.06M", GREEN);
+            if (feature.kismet.get()) rerollLines(p);
             return p.build();
         }
         AbstractContainerScreen<?> cs = chestMenu();
@@ -200,8 +236,20 @@ public final class ChestValueClient {
             boolean ready = ItemPricer.pricesLoaded();
             p.line("Profit", LABEL, "", WHITE, ready ? Text.coins(profit) : "...", !ready ? GRAY : profit >= 0 ? GREEN : RED);
         }
+        if (feature.kismet.get()) rerollLines(p);
         if (!ItemPricer.pricesLoaded()) p.note(ItemPricer.priceStatus(), GRAY);
         else if (feature.lowestBin.get() && !LowestBinPrices.SHARED.isLoaded()) p.note(LowestBinPrices.SHARED.status(), GRAY);
         return p.build();
+    }
+
+    private static void rerollLines(Panel p) {
+        p.divider();
+        rerollLine(p, "Rerolls (session)", feature.kismetLog.session);
+        rerollLine(p, "Rerolls (total)", feature.kismetLog.total());
+    }
+
+    private static void rerollLine(Panel p, String label, KismetLog.Totals t) {
+        String cost = t.rerolls == 0 ? "" : Text.coins(t.coins) + (t.unpriced > 0 ? "+" : "");
+        p.line(label, LABEL, t.rerolls + (t.rerolls == 1 ? " feather" : " feathers"), WHITE, cost, RED);
     }
 }
