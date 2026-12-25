@@ -13,6 +13,20 @@ public class Smoke implements FabricClientGameTest {
     public void runTest(ClientGameTestContext c) {
         c.waitTicks(40);
         c.takeScreenshot("s1-first-screen");
+        c.runOnClient(m -> {
+            try {
+                var f = vi.modid.core.Features.CRYSTAL_PATH;
+                System.out.println("SMOKE fresh install: search=" + f.blockSearch.get() + " test=" + f.ignoreHeld.get());
+                vi.modid.core.ConfigManager.save();
+                var file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("skyhub.json");
+                String old = java.nio.file.Files.readString(file);
+                String was = old.replace("\"block_search\": false", "\"find_by_blocks\": true");
+                System.out.println("SMOKE config edited=" + !was.equals(old));
+                java.nio.file.Files.writeString(file, was);
+                vi.modid.core.ConfigManager.load();
+                System.out.println("SMOKE config saved as on by 0.11.3: search=" + f.blockSearch.get());
+            } catch (Exception e) { throw new RuntimeException(e); }
+        });
         try (TestSingleplayerContext sp = c.worldBuilder().create()) {
             c.waitTicks(60);
             var s = sp.getServer();
