@@ -10,9 +10,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -72,12 +74,13 @@ public final class ItemIndex {
     }
 
     /** A sack count change seen by some other way than a [Sacks] message, which may repeat it. */
-    private record Seen(String name, long diff, long at) {}
+    private record Seen(String name, long diff, long at, boolean sure) {}
 
     // not saved: they only matter until the next [Sacks] message, at most half a minute or so away
     private final List<Seen> revealed = new ArrayList<>(); // changes noticed by reading an already known sack menu
     private final List<Seen> moved = new ArrayList<>();    // "Moved ... from your Sacks" lines already applied
     private final Map<String, Long> firstRead = new LinkedHashMap<>(); // sack -> when its menu was first read
+    private final Set<String> readHere = new HashSet<>(); // sacks read on this server, so their counts are current
 
     private Data data = new Data();
     private Path file;
@@ -142,6 +145,9 @@ public final class ItemIndex {
     // ------------------------------------------------------------ sacks
     // Hypixel keeps one count per item, however many sacks list it, so an item is only ever held by one sack place.
 
+    /** A new server or world: messages may have been lost, so saved counts are not taken as current any more. */
+    public void newServer() { readHere.clear(); }
+
     /** When the last [Sacks] chat message arrived, 0 if never. */
     public long lastSackMessage() { return data.lastSackMessage; }
 
@@ -157,6 +163,7 @@ public final class ItemIndex {
         Place old = oldId == null ? null : data.places.get(oldId);
         boolean first = old == null || old.partial;
         if (first) firstRead.put(sack, now);
+        boolean sure = !readHere.add(sack);
         List<Item> listed = fresh.items;
         for (Item i : listed) {
             long before = 0;
@@ -164,7 +171,7 @@ public final class ItemIndex {
                 if (p.kind != Kind.SACK) continue;
                 for (Item have : p.items) if (same(have, i.key, i.name)) before += have.count;
             }
-            if (!first && before != i.count) revealed.add(new Seen(norm(i.name), i.count - before, now));
+            if (!first && before != i.count) revealed.add(new Seen(norm(i.name), i.count - before, now, sure));
         }
         data.places.forEach((otherId, p) -> {
             if (p.kind == Kind.SACK && !otherId.equals(oldId)
@@ -193,8 +200,9 @@ public final class ItemIndex {
      *
      * A message covers the last windowMs, which can start before a change was already counted another way:
      * <ul>
-     * <li>A sack menu read inside the window showed some of it. That much is taken off the message (never more than
-     * the message itself says, and only in the same direction, so an old saved count cannot turn a gain into a loss).</li>
+     * <li>A sack menu read inside the window showed some of it, so that much is taken off the message. If the sack had
+     * not been read on this server before, the difference may be weeks old: then never take off more than the message
+     * says, and only in the same direction, so an old saved count cannot turn a gain into a loss.</li>
      * <li>A sack first opened inside the window: there is nothing to compare with, so its lines are skipped. A count
      * can then miss a few seconds until the sack is opened again, but is never counted twice.</li>
      * <li>A "Moved ... from your Sacks" line inside the window was already applied, so it is taken back out.</li>
@@ -221,8 +229,13 @@ public final class ItemIndex {
                 Long read = firstRead.get(sackName(s));
                 if (read != null && read >= start) return;
             }
-            long shown = 0;
-            for (Seen s : revealed) if (s.at >= start && s.name.equals(name)) shown += s.diff;
+            long shown = 0, exact = 0;
+            for (Seen s : revealed) {
+                if (s.at < start || !s.name.equals(name)) continue;
+                if (s.sure) exact += s.diff;
+                else shown += s.diff;
+            }
+            delta -= exact;
             if (Long.signum(shown) == Long.signum(delta)) {
                 delta -= Long.signum(delta) * Math.min(Math.abs(shown), Math.abs(delta));
             }
@@ -245,7 +258,7 @@ public final class ItemIndex {
         String holder = holder(key, c.name());
         if (holder == null) return;
         long taken = change(holder, key, c, c.delta(), now);
-        if (taken != 0) moved.add(new Seen(norm(c.name()), taken, now));
+        if (taken != 0) moved.add(new Seen(norm(c.name()), taken, now, true));
     }
 
     /** Changes one item's sack count, never below zero. Returns what really changed. */
@@ -305,6 +318,7 @@ public final class ItemIndex {
         revealed.clear();
         moved.clear();
         firstRead.clear();
+        readHere.clear();
     }
 
     /** "Large Enchanted Mining Sack" and "Mining Sack" are the same sack. */

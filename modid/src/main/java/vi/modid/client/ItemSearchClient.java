@@ -176,6 +176,7 @@ public final class ItemSearchClient {
             lastLevel = mc.level;
             levelTicks = 0;
             clickedChest = null;
+            INDEX.newServer();
         }
         levelTicks++;
         ticks++;
