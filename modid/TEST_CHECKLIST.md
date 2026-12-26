@@ -74,3 +74,4 @@
 - Sven T5 and slayer bosses are hidden behind walls, and the Sven pup to hit glows. [sven t5] [slayer highlight]
 - F7: a section time ends when its gate breaks. [dungeon]
 - Fishing: the hook timer counts down, offline pests alert. [hook timer] [pest alert]
+- Open the Pets menu page with your Kuudra pet: chat says the saved bonus. [kuudra pet]

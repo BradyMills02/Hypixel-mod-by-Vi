@@ -1,6 +1,15 @@
 package vi.modid.kuudra;
 
 import vi.modid.core.Profiles;
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.component.CustomData;
+import vi.modid.client.Chat;
+import vi.modid.core.SafeFiles;
+import vi.modid.pets.PetText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -26,6 +35,7 @@ import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
 import vi.modid.tracker.WhenPriced;
 
+import java.io.IOException;
 import java.util.List;
 
 import static vi.modid.hud.Panel.*;
@@ -44,7 +54,8 @@ public class KuudraProfitFeature extends Feature {
     public final Setting.Choice faction = add(new Setting.Choice("faction", "Your Faction (key cost)", List.of("Mage", "Barbarian"), "Mage"));
     // longer than other trackers: queueing and opening chests between runs is part of the job
     public final Setting.Slider discount = add(new Setting.Slider("key_discount", "Key Discount From Reputation (%)", 0, 0, 20, 1));
-    public final Setting.Slider petBonus = add(new Setting.Slider("kuudra_pet_bonus", "Kuudra Pet Extra Crimson Essence (%)", 0, 0, 20, 1));
+    public final Setting.Bool petFromMenu = add(new Setting.Bool("pet_from_menu", "Read Kuudra Pet From The Pets Menu", true));
+    public final Setting.Slider petBonus = add(new Setting.Slider("kuudra_pet_bonus", "Pet Essence Bonus By Hand (%)", 0, 0, 20, 0.1));
     public final Setting.Slider idle = add(new Setting.Slider("afk_after", "Pause When Idle (min)", 5, 0, 30, 1));
     public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
     private final ResetArm resetArm = new ResetArm();
@@ -58,6 +69,8 @@ public class KuudraProfitFeature extends Feature {
     private final PeriodLog<KuudraChestLogic.Pile> log = new PeriodLog<>(KuudraChestLogic.Pile::new);
     private final KuudraChestReader reader = new KuudraChestReader();
     private final WhenPriced pricing = new WhenPriced();
+    /** This profile's best Kuudra pet seen in the Pets menu, 0 if none yet. */
+    private double petSeen;
     private long lastEvent;
     private boolean inHollow;
     private int ticks;
@@ -77,6 +90,7 @@ public class KuudraProfitFeature extends Feature {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> bookNow.run());
         Profiles.store(bookNow, () -> {});
         TrackerFiles.bind(log, "skyhub_kuudra_profit.json", KuudraChestLogic.Pile.class);
+        Profiles.store(() -> {}, this::loadPet);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
             onChat(Text.strip(message.getString()));
@@ -96,12 +110,50 @@ public class KuudraProfitFeature extends Feature {
         }
         log.tick(now, TrackerUi.ms(idle), true);
         bookPriced(now);
-        if (++ticks % 20 != 0) return;
+        if (++ticks % 5 == 0 && petFromMenu.get()) readPet(mc);
+        if (ticks % 20 != 0) return;
         inHollow = Sidebar.lines(mc).stream().anyMatch(l -> l.replace('’', '\'').contains("Kuudra's Hollow"));
         if (inHollow) log.activity(now);
         if (inHollow || now - lastEvent < 300_000 || !pricing.isEmpty()) {
             ItemPricer.tickShared();
             LowestBinPrices.SHARED.tick();
+        }
+    }
+
+    private void loadPet() {
+        Double saved = SafeFiles.readJson(Profiles.file("skyhub_kuudra_pet.json"), new Gson(), Double.class, LOGGER);
+        petSeen = saved == null || !(saved > 0 && saved <= 20) ? 0 : saved;
+    }
+
+    /** Only ever goes up: a pet gains levels and rarity. A sold pet is handled by turning the reading off. */
+    private void readPet(Minecraft mc) {
+        if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> menu)
+                || !PetText.isPetsMenu(menu.getTitle().getString())) return;
+        for (Slot slot : menu.getMenu().slots) {
+            ItemStack stack = slot.getItem();
+            if (slot.container == mc.player.getInventory() || stack.isEmpty()) continue;
+            PetText.Name pet = PetText.item(Text.name(stack));
+            if (pet == null || !pet.name().equals("Kuudra")) continue;
+            double found = KuudraPet.bonus(rarity(stack), pet.level());
+            if (debug.get() && found != petSeen) LOGGER.info("[kuudra pet] {} level {} {} = {}%", pet.name(), pet.level(), rarity(stack), found);
+            if (found <= petSeen) continue;
+            petSeen = found;
+            try {
+                SafeFiles.write(Profiles.file("skyhub_kuudra_pet.json"), new Gson().toJson(petSeen));
+            } catch (IOException e) {
+                LOGGER.warn("Could not save the Kuudra pet", e);
+            }
+            Chat.say("Kuudra pet saved: +" + petSeen + "% Crimson Essence");
+        }
+    }
+
+    private static String rarity(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return "";
+        try {
+            return JsonParser.parseString(data.copyTag().getStringOr("petInfo", "")).getAsJsonObject().get("tier").getAsString();
+        } catch (RuntimeException e) {
+            return "";
         }
     }
 
@@ -123,7 +175,8 @@ public class KuudraProfitFeature extends Feature {
 
     private void book(KuudraChestLogic.Chest chest) {
         KuudraChestLogic.Type type = chest.type();
-        KuudraChestLogic.Value value = KuudraChestLogic.value(named(chest.items()), KuudraProfitFeature::sell, petBonus.get());
+        KuudraChestLogic.Value value = KuudraChestLogic.value(named(chest.items()), KuudraProfitFeature::sell,
+                petFromMenu.get() && petSeen > 0 ? petSeen : petBonus.get());
         KuudraChestLogic.Value key = type == KuudraChestLogic.Type.FREE ? null
                 : KuudraChestLogic.keyCost(chest.tier(), faction.get().equals("Mage") ? "ENCHANTED_MYCELIUM" : "ENCHANTED_RED_SAND", discount.get(),
                         KuudraProfitFeature::price);

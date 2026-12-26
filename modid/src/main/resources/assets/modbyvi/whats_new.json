@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.38.0",
+    "title": "Kuudra pet read for you",
+    "lines": [
+      "Kuudra Profit reads your Kuudra pet's essence bonus when you open the Pets menu, and remembers it for each profile.",
+      "To set it yourself, turn that off and use the slider."
+    ]
+  },
+  {
     "version": "0.37.2",
     "title": "Sven glow",
     "lines": [

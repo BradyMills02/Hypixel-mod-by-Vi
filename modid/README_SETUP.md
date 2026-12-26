@@ -695,3 +695,7 @@ Open it from Farming > Greenhouse Planner or with `/lodestone greenhouse`. Displ
 - Frozen Corpse drops that are not on the Bazaar count at lowest BIN.
 - Kuudra Profit: "Kuudra Pet Extra Crimson Essence (%)", 0 to 20.
 - Slayer Boss Highlight and Sven T5 Helper only draw what you can see, never through walls.
+
+## Kuudra pet (0.38.0)
+- Open the Pets menu page that has your Kuudra pet. The bonus is saved per profile and only goes up.
+- To use your own number, or after selling the pet, turn off "Read Kuudra Pet From The Pets Menu" and use the slider.
