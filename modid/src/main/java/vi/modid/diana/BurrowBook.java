@@ -27,6 +27,7 @@ public final class BurrowBook {
         Spot origin;                // the burrow whose arrow points here
         long since;
         long born;                  // since when you could see where to go
+        int badTicks;               // ticks in a row its block couldn't hold a burrow
         int nearTicks;              // ticks in a row next to it, spade in hand, without seeing its particles
 
         Target(Spot spot, Source source, long now) { this.spot = spot; this.source = source; this.since = now; this.born = now; }
@@ -41,6 +42,8 @@ public final class BurrowBook {
 
     /** Hypixel shows a burrow's particles from about 31 blocks away, and repeats them about once a second. */
     private static final double SEE_RANGE = 28;
+    /** A block you hit can look like air for a moment, so a guess with nowhere else to go waits this long. */
+    private static final int BAD_TICKS = 10;
     private static final int GUESS_TICKS = 66, SEEN_TICKS = 120, DUG_TICKS = 1_200;
     /** The particles only start about half a second after you take the spade out. */
     private static final int SPADE_OUT_TICKS = 15;
@@ -132,6 +135,7 @@ public final class BurrowBook {
                 t.step = o.step; t.total = o.total; t.origin = o.origin;
                 break;
             }
+            targets.values().removeIf(o -> o.source == Source.SPADE && o.spot.distance(s) <= SAME); // a rougher estimate of this one
             targets.put(s, t);
         }
         t.others = List.of();
@@ -226,15 +230,20 @@ public final class BurrowBook {
             if (now - t.since > CHAIN_MS) { it.remove(); dropped.add(t); continue; }
             boolean shouldShow = particlesWork && spadeTicks > SPADE_OUT_TICKS && t.spot.distance(x, y, z) <= SEE_RANGE;
             t.nearTicks = shouldShow ? t.nearTicks + 1 : 0;
+            if (!t.others.isEmpty()) t.others = t.others.stream().filter(s -> ground.at(s) != Spot.Ground.BAD).toList();
             List<Spot> rest = new ArrayList<>(t.others);
-            rest.removeIf(s -> ground.at(s) == Spot.Ground.BAD || targets.containsKey(s));
-            // an arrow's only spot gets its chance even if the block looks wrong
-            boolean badGround = t.source == Source.ARROW && !rest.isEmpty() && ground.at(t.spot) == Spot.Ground.BAD;
+            rest.removeIf(targets::containsKey);
+            // the block was too far off to check when it was guessed, and turns out to be air or not grass
+            boolean bad = !t.seen() && t.dug == 0 && ground.at(t.spot) == Spot.Ground.BAD;
+            t.badTicks = bad ? t.badTicks + 1 : 0;
+            Spot beside = bad && t.source == Source.SPADE ? Spot.nearest(t.spot.x() + 0.5, t.spot.y() + 1, t.spot.z() + 0.5, ground) : null;
+            if (beside != null && !targets.containsKey(beside)) rest.add(0, beside); // the spade's estimate can be a bit off
+            boolean badGround = bad && (!rest.isEmpty() || t.badTicks > BAD_TICKS);
             if (!badGround && t.nearTicks <= (t.dug > 0 ? DUG_TICKS : t.seen() ? SEEN_TICKS : GUESS_TICKS)) continue;
             it.remove();
             dropped.add(t);
-            if (t.source != Source.ARROW || rest.isEmpty()) continue;
-            Target n = new Target(rest.remove(0), Source.ARROW, t.since);
+            if (rest.isEmpty()) continue;
+            Target n = new Target(rest.remove(0), t.source, t.since);
             n.others = rest; n.step = t.step; n.total = t.total; n.origin = t.origin; n.born = now;
             moved.add(n);
         }

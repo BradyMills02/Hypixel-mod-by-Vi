@@ -58,10 +58,11 @@ public final class SpadeTrail {
                     if (e < bestError) { bestError = e; best = s; }
                 }
             }
-            if (best != null) return new Guess(best, true);
+            if (best != null) return ground.at(best) != Spot.Ground.BAD ? new Guess(best, true)
+                    : near(best.x() + 0.5, best.y() + 1, best.z() + 0.5, ground);
         }
         if (rough == null || drips.size() < ROUGH_FROM) return null;
-        return new Guess(nearestGood(rough, ground), false);
+        return near(rough[0], rough[1], rough[2], ground);
     }
 
     /** Every end point that puts the last drip on the curve and agrees with its own number of steps. */
@@ -186,16 +187,11 @@ public final class SpadeTrail {
         return out;
     }
 
-    /** The closest block to this point a burrow can be in, or the block itself if there is none close by. */
-    private static Spot nearestGood(double[] p, Spot.GroundCheck ground) {
-        Spot mid = Spot.under(p[0], p[1], p[2]), best = null;
-        double bestD = Double.MAX_VALUE;
-        for (int dx = -2; dx <= 2; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -2; dz <= 2; dz++) {
-            Spot s = new Spot(mid.x() + dx, mid.y() + dy, mid.z() + dz);
-            double d = s.distance(p[0], p[1], p[2]);
-            if (d < bestD && ground.at(s) == Spot.Ground.GOOD) { bestD = d; best = s; }
-        }
-        return best != null ? best : mid;
+    /** The closest block a burrow can be in, the block itself while it isn't loaded, or null if there is none. */
+    private static Guess near(double x, double y, double z, Spot.GroundCheck ground) {
+        Spot mid = Spot.under(x, y, z), best = Spot.nearest(x, y, z, ground);
+        if (best == null && ground.at(mid) == Spot.Ground.UNKNOWN) best = mid;
+        return best == null ? null : new Guess(best, false);
     }
 
     private static double distance(double[] a, double[] b) {

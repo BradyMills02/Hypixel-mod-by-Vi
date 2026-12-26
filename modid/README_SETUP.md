@@ -166,6 +166,7 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
   has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
 - Each burrow is a block of solid color that shows through walls. Colors are under **Colors**.
 - **Only With A Griffin** (Events > Diana, on by default) hides the Diana panels, burrow markers, hints and mob glow while no Griffin is out: 60 seconds after you swap pets, and not while a mob you dug up is still near. Cocoon markers stay. Tracking goes on. The pet comes from the tab list ("Pet:"), chat and the Pets menu; while it is not known, everything shows.
+- Guesses only show on grass, also with a plant, leaves or a fence on top. The mod remembers the ground of the Hub parts you passed since starting the game, so far guesses are checked too. In a part you have not been near yet, a guess can still look like it floats until you get closer.
 - Markers only show in the Hub. Burrows are forgotten once you have been out of the Hub for 2 minutes, logging off included. Change it with **Forget Burrows After Leaving The Hub** (0 = at once). In the Hub they are kept for 30 minutes.
 
 It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or

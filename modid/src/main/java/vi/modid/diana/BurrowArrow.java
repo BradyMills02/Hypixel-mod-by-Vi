@@ -35,7 +35,7 @@ public final class BurrowArrow {
     /** How far off the line a block's middle may be, per block of distance. */
     private static final double OFF_LINE = 1e-5;
     /** Where burrows can be in the Hub. */
-    private static final int MIN_X = -282, MAX_X = 204, MIN_Y = 70, MAX_Y = 101, MIN_Z = -207, MAX_Z = 193;
+    static final int MIN_X = -282, MAX_X = 204, MIN_Y = 70, MAX_Y = 101, MIN_Z = -207, MAX_Z = 193;
 
     private record Speck(double x, double y, double z) {}
 

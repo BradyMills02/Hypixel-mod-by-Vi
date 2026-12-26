@@ -15,10 +15,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import vi.modid.alerts.Alerts;
@@ -30,6 +32,7 @@ import vi.modid.diana.BurrowBook.Target;
 import vi.modid.diana.BurrowBook.Type;
 import vi.modid.diana.BurrowFinderFeature;
 import vi.modid.diana.DianaChat;
+import vi.modid.diana.HubGround;
 import vi.modid.diana.HubWarp;
 import vi.modid.diana.SpadeTrail;
 import vi.modid.diana.Spot;
@@ -42,6 +45,7 @@ import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.Text;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -58,6 +62,7 @@ public final class BurrowFinderClient {
     private static final Pattern DUG = Pattern.compile("^You (?:dug out a Griffin Burrow|finished the Griffin burrow chain)!(?: \\((\\d+)/(\\d+)\\))?.*");
     private static final long CLICK_MS = 5_000, ECHO_MS = 3_000, DRIP_GAP_MS = 300, ARROW_WAIT_MS = 2_500, WARP_MS = 1_000, LAND_MS = 6_000;
     private static final double DRAW_RANGE = 32, LONELY = 90, JUMP = 8, AT_BURROW = 5;
+    private static final int CHUNKS_PER_TICK = 3;
     private static final int OTHER_SPOT = 0xFF8C8C8C;
 
     private record Aim(double[] eye, double[] look, long at) {}
@@ -65,6 +70,8 @@ public final class BurrowFinderClient {
     private static BurrowFinderFeature feature;
     private static final BurrowBook book = new BurrowBook();
     private static ClientLevel level;
+    private static final HubGround hub = new HubGround();
+    private static final BitSet hubRead = new BitSet(); // chunks of this world already in there
     private static long lastInHub; // when you were last in the Hub, 0 = the burrows from then are already forgotten
 
     private static final Map<Spot, Long> clicks = new HashMap<>(); // blocks you dug at in the last few seconds
@@ -222,7 +229,7 @@ public final class BurrowFinderClient {
                     : type == ParticleTypes.DRIPPING_LAVA && is(p, 2, 0.01f, 0.35f, 0.1f) ? Type.TREASURE : null;
             if (!every && kind == null) return;
             Spot s = Spot.under(p.x(), p.y(), p.z());
-            if (kind != null && ground(s) == Spot.Ground.GOOD) BurrowSpeedClient.SPOTS.add(s);
+            if (kind != null && ground(s).fits()) BurrowSpeedClient.SPOTS.add(s);
             if (book.seen(s, kind, now)) log("burrow at {} ({}), particle y {}", s, kind, p.y());
         }
     }
@@ -272,12 +279,29 @@ public final class BurrowFinderClient {
         if (g.exact() || trail.size() % 10 == 0) log("spade trail, {} drips: {} exact={}", trail.size(), g.spot(), g.exact());
     }
 
+    /** Remembers the ground of the chunks that loaded, a few per tick, so far guesses can be checked too. */
+    private static void readGround(ClientLevel l) {
+        int left = CHUNKS_PER_TICK;
+        for (int cx = HubGround.MIN_CX; cx <= HubGround.MAX_CX; cx++) for (int cz = HubGround.MIN_CZ; cz <= HubGround.MAX_CZ; cz++) {
+            int i = HubGround.chunk(cx, cz);
+            if (hubRead.get(i) || !l.hasChunk(cx, cz)) continue;
+            hub.read(cx, cz, BurrowFinderClient::ground);
+            hubRead.set(i);
+            if (--left == 0) return;
+        }
+    }
+
     private static Spot.Ground ground(Spot s) {
         ClientLevel l = Minecraft.getInstance().level;
-        if (l == null || !l.hasChunk(s.x() >> 4, s.z() >> 4)) return Spot.Ground.UNKNOWN;
+        if (l == null) return Spot.Ground.UNKNOWN;
+        if (!l.hasChunk(s.x() >> 4, s.z() >> 4)) return hub.at(s);
         BlockPos pos = new BlockPos(s.x(), s.y(), s.z());
         boolean grass = l.getBlockState(pos).is(Blocks.GRASS_BLOCK) || clicks.containsKey(s) && l.getBlockState(pos).isAir();
-        return grass && l.getBlockState(pos.above()).isAir() ? Spot.Ground.GOOD : Spot.Ground.BAD;
+        if (!grass) return Spot.Ground.BAD;
+        BlockState above = l.getBlockState(pos.above());
+        if (above.isAir()) return Spot.Ground.GOOD;
+        return above.getCollisionShape(l, pos.above()).isEmpty() || above.is(BlockTags.LEAVES) || above.is(BlockTags.FENCES)
+                ? Spot.Ground.OVERGROWN : Spot.Ground.BAD;
     }
 
     // ---- every tick --------------------------------------------------------------------------------
@@ -290,6 +314,7 @@ public final class BurrowFinderClient {
             clicks.clear(); arrows.clear(); unsolved.clear();
             aim = null; trail = null;
             arrowWanted = 0;
+            hubRead.clear();
         }
         warp = null;
         if (mc.player == null || mc.level == null || !active()) {
@@ -311,11 +336,14 @@ public final class BurrowFinderClient {
             if (feature.useSpade.get() && isSpade(mc.player.getMainHandItem())) tellUseSpade();
         }
 
+        readGround(mc.level);
         Vec3 me = mc.player.position();
         travel(me, now);
-        for (Target t : book.tick(me.x, me.y, me.z, isSpade(mc.player.getMainHandItem()), BurrowFinderClient::ground, now))
+        List<Target> dropped = book.tick(me.x, me.y, me.z, isSpade(mc.player.getMainHandItem()), BurrowFinderClient::ground, now);
+        for (Target t : dropped)
             log("dropped {} from {}, type {}, {} blocks away, block fits: {}", t.spot, t.source, t.type,
                     Math.round(t.spot.distance(me.x, me.y, me.z)), ground(t.spot));
+        if (!dropped.isEmpty() && book.targets().isEmpty() && feature.useSpade.get() && isSpade(mc.player.getMainHandItem())) tellUseSpade();
         Target next = book.next();
         if (next != null && GriffinClient.shows()) warp = BurrowSpeedClient.TRAVEL.pick(next.spot, me.x, me.y, me.z, feature.allowedWarps(), feature.warpSaves.get());
     }

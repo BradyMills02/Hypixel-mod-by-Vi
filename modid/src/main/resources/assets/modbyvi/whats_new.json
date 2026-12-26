@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34.3",
+    "title": "No more burrow guesses in the air",
+    "lines": [
+      "Diana burrow guesses now only show on grass, where a burrow can really be. A guess that turns out to be in the air moves to the right spot or goes away.",
+      "Burrows with a plant, leaves or a fence on top are found too."
+    ]
+  },
+  {
     "version": "0.34.2",
     "title": "Dug burrows clear right away",
     "lines": [
