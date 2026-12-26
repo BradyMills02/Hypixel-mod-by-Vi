@@ -38,7 +38,7 @@ public class QuiverWarningFeature extends Feature {
             if (debug.get()) LOGGER.info("[quiver] '{}'", s);
             Matcher m = LEFT.matcher(s);
             if (m.find()) Alerts.show(m.group(1) + " arrows left!", 0xFFFFAA00, sound.get());
-            else if (l.contains("empty") || l.contains("out of arrows") || l.contains("no arrows") || l.contains("any more arrows")) Alerts.show("Quiver empty!", 0xFFFF5555, sound.get());
+            else if (l.contains("empty") || l.contains("run out of") || l.contains("out of arrows") || l.contains("no arrows") || l.contains("any more arrows")) Alerts.show("Quiver empty!", 0xFFFF5555, sound.get());
         });
     }
 }

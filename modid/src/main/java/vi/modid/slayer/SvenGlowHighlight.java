@@ -42,7 +42,8 @@ public final class SvenGlowHighlight {
 		SvenT5Tracker.Chief target = tracker.target();
 		SvenT5Tracker.Pup pup = target == null ? null : tracker.pups().get(target);
 		Entity body = pup == null ? null : pup.body;
-		if (!(body instanceof LivingEntity target5Entity)) {
+		// Only glow what you can already see: the vanilla outline would otherwise show through walls.
+		if (!(body instanceof LivingEntity target5Entity) || mc.player == null || !mc.player.hasLineOfSight(body)) {
 			clear(mc);
 			return;
 		}

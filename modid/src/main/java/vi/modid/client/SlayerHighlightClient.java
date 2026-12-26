@@ -83,14 +83,14 @@ public final class SlayerHighlightClient {
                 SkyHubClient.LOGGER.info("[slayer highlight] boss '{}' mine={} spawned-by lines nearby={}", n, mine,
                         anyOwners.stream().filter(o -> o.distanceToSqr(tag) < 4 * 4).map(SlayerHighlightClient::name).toList());
             if (feature.onlyMine.get() && !mine) continue;
-            bosses.add(new Boss(tag, bodyFor(mc, tag), n, mine));
+            bosses.add(new Boss(tag, bodyFor(mc, tag, low.contains("bloodfiend")), n, mine));
         }
         if (ticks % 200 == 0) logged.removeIf(id -> mc.level.getEntity(id) == null);
     }
 
     private static void render(WorldRender.Frame fr) {
         if (!feature.isEnabled() || bosses.isEmpty()) return;
-        WorldRender.Frame f = feature.throughWalls.get() ? fr : fr.occluded();
+        WorldRender.Frame f = fr.occluded(); // never through walls
         for (Boss b : bosses) {
             if (b.tag().isRemoved()) continue;
             int col = b.mine() ? MINE : OTHERS;
@@ -117,12 +117,12 @@ public final class SlayerHighlightClient {
     }
 
     /** The mob a floating nametag belongs to: the tag itself if it's a visible mob, else the nearest mob just below it. */
-    private static Entity bodyFor(Minecraft mc, Entity tag) {
-        if (tag instanceof LivingEntity le && !le.isInvisible() && !(tag instanceof Player)) return tag;
+    private static Entity bodyFor(Minecraft mc, Entity tag, boolean playerModel) {
+        if (canBeBody(tag, playerModel)) return tag;
         Vec3 t = tag.position();
         Entity best = null; double bestD = Double.MAX_VALUE;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == tag || !(e instanceof LivingEntity) || e instanceof Player || e.isInvisible()) continue;
+            if (e == tag || !canBeBody(e, playerModel)) continue;
             Vec3 p = e.position();
             double dy = t.y - p.y;
             if (dy < -0.5 || dy > 4.0) continue;
@@ -132,6 +132,15 @@ public final class SlayerHighlightClient {
             if (d < bestD) { bestD = d; best = e; }
         }
         return best;
+    }
+
+    /**
+     * The vampire boss is a player model ({@code playerModel}), every other boss is a mob. Real players have
+     * version 4 UUIDs, Hypixel's player-shaped mobs do not.
+     */
+    private static boolean canBeBody(Entity e, boolean playerModel) {
+        if (!(e instanceof LivingEntity) || e.isInvisible()) return false;
+        return playerModel ? e instanceof Player p && p.getUUID().version() != 4 : !(e instanceof Player);
     }
 
     private static String name(Entity e) {
