@@ -78,7 +78,14 @@ public final class ShardMenuReader {
             if (stack.isEmpty()) continue;
             String name = strip(stack.getHoverName().getString());
             ShardData.Shard shard = identify(data, name);
-            if (shard == null) continue;
+            if (shard == null) {
+                // Hunting Box items may be named without the word "Shard": log them so their names can be seen
+                if (debug.getAsBoolean() && !name.isEmpty() && logged.add(name)) {
+                    LOGGER.info("[shard menu] not recognised: '{}' slot {} '{}'\n  {}", title, slot.index, name,
+                            String.join("\n  ", lore(stack)));
+                }
+                continue;
+            }
             List<String> lore = lore(stack);
             if (debug.getAsBoolean() && logged.add(name)) {
                 LOGGER.info("[shard menu] '{}' slot {} '{}' x{} -> {}\n  {}", title, slot.index, name, stack.getCount(),
