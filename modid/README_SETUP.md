@@ -688,3 +688,10 @@ Open it from Farming > Greenhouse Planner or with `/lodestone greenhouse`. Displ
 - Plant data and pictures come from SkyShards (greenhouse.skyshards.com, MIT), see
   `assets/modbyvi/greenhouse/SKYSHARDS_LICENSE.txt`. The suggested layouts are made by this mod.
 - Not confirmed in game yet: how plant heads are named, what a locked slot looks like, Timestalk's drops and the Godseed rule.
+
+## Changes in 0.37.1
+- Diana Tracker: rare drops and sack items only count if Diana can drop them. Anything you dig out always counts.
+- Hunting Tracker: only catch messages count. Moving or fusing shards does not.
+- Frozen Corpse drops that are not on the Bazaar count at lowest BIN.
+- Kuudra Profit: "Kuudra Pet Extra Crimson Essence (%)", 0 to 20.
+- Slayer Boss Highlight and Sven T5 Helper only draw what you can see, never through walls.

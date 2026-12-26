@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.37.1",
+    "title": "Lots of fixes",
+    "lines": [
+      "Diana: other sack items, other mobs' drops and plain Enchanted Books no longer count as loot. Looting VII has a price and Archfiend Helmet is handled.",
+      "Hunting: moving shards into the Hunting Box no longer counts as catching them, and shard progress is read properly.",
+      "Prices: Etherwarp Conduit, stacking enchants, Efficiency 6 to 10, renamed enchants, Frozen Corpse drops and Spirit pets now have prices.",
+      "Quiver warning, cookie and God Potion times, offline pests, Charcoal minions, trophy fish and the fishing hook timer are fixed.",
+      "Kuudra Profit: set your Kuudra pet's extra essence (starts at 0).",
+      "Slayer and Sven highlights no longer show through walls, and the Sven glow now works."
+    ]
+  },
+  {
     "version": "0.37.0",
     "title": "Forge Timers",
     "lines": [

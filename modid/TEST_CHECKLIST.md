@@ -59,3 +59,18 @@
 - Crystal Hollows: compass, metal detector, powder chests and their loot, Nucleus loot, worms and golden goblin. [compass] [metal detector] [treasure chest] [chest loot] [nucleus loot] [worm] [goblin]
 - Waypoints from party coordinates, mining or foraging route import, sea creature alert. [waypoints] [routes] [sea creature alert]
 - Tab list: run /lodestone tab and paste the result. [tab dump]
+
+## 0.37.1 fixes (test these first)
+- Right click a shard: the Hunting Box goes up once, the tracker does not. [shard chat] [shard syphon]
+- Open the Hunting Box with shard debug on. [shard menu]
+- Dig Diana with other mobs near: only Diana drops count. [diana chat] [diana sack]
+- Die to your own Diana mob: its burrow is removed. Try loot share and Archfiend Helmet. [burrow finder] [diana helmet]
+- Check your cookie, God Potion and a forge timer against the tab list. [buff timers]
+- Hover an Etherwarp item, a stacking enchant tool and a Duplex bow: every row has a price.
+- Loot a Frozen Corpse: new drops have prices. [GlaciteCorpse]
+- Let Pickobulus come ready early: one alert, no countdown. [ability cd]
+- Run out of arrows. [quiver]
+- Kill a slayer boss and claim at Maddox: counted once. [slayer loot]
+- Sven T5 and slayer bosses are hidden behind walls, and the Sven chief glows. [sven t5] [slayer highlight]
+- F7: a section time ends when its gate breaks. [dungeon]
+- Fishing: the hook timer counts down, offline pests alert. [hook timer] [pest alert]

@@ -7,6 +7,7 @@ package `vi.modid` (kept from the template on purpose), display name "Mod by Vi"
 ## Layout
 
 The Gradle project is in `modid/`, not the repo root. Run every Gradle command from there.
+For where things live, read `modid/CODE_MAP.md` first. When you give a helper a job, name the files to open.
 
 ```
 modid/
