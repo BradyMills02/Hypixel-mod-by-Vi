@@ -32,11 +32,6 @@ public final class SvenGlowHighlight {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> update(feature, tracker));
 	}
 
-	/** For the glow mixin: setGlowingTag alone does nothing on the client. */
-	public static boolean shouldGlow(Entity entity) {
-		return entity.getId() == glowingEntityId;
-	}
-
 	private static void update(SvenT5Feature feature, SvenT5Tracker tracker) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || !feature.isEnabled() || !tracker.active()) {

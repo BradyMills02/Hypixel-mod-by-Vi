@@ -71,6 +71,6 @@
 - Let Pickobulus come ready early: one alert, no countdown. [ability cd]
 - Run out of arrows. [quiver]
 - Kill a slayer boss and claim at Maddox: counted once. [slayer loot]
-- Sven T5 and slayer bosses are hidden behind walls, and the Sven chief glows. [sven t5] [slayer highlight]
+- Sven T5 and slayer bosses are hidden behind walls. [sven t5] [slayer highlight]
 - F7: a section time ends when its gate breaks. [dungeon]
 - Fishing: the hook timer counts down, offline pests alert. [hook timer] [pest alert]
