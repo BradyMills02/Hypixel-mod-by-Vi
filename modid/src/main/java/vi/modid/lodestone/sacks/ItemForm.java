@@ -40,7 +40,7 @@ record ItemForm(String raw, long units) {
 		odd(125, "Silver Fang", "Ghast Tear");
 		odd(80, "Silver Magmafish", "Magmafish", "Silver Lotus", "Lotus");
 		odd(6_400, "Gold Magmafish", "Magmafish", "Gold Lotus", "Lotus");
-		odd(512_000, "Diamond Magmafish", "Magmafish");
+		odd(128_000, "Diamond Magmafish", "Magmafish");
 	}
 
 	private static void odd(long units, String... namesAndRaws) {

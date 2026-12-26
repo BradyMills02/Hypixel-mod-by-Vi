@@ -10,6 +10,8 @@ import vi.modid.skyblock.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Splits a SkyBlock item into what went into it (base item, enchant books, potato books, recombobulator, ...)
@@ -40,9 +42,17 @@ public final class ItemBreakdown {
             {"rarity_upgrades", "Recombobulator 3000", "RECOMBOBULATOR_3000"},
             {"artOfPeaceApplied", "The Art of Peace", "THE_ART_OF_PEACE"},
             {"ethermerge", "Etherwarp Merger", "ETHERWARP_MERGER"},
+            {"ethermerge", "Etherwarp Conduit", "ETHERWARP_CONDUIT"},
             {"divan_powder_coating", "Divan Powder Coating", "DIVAN_POWDER_COATING"},
             {"stats_book", "Book of Stats", "BOOK_OF_STATS"},
     };
+
+    /** Enchants that level up with use: only the tier I book exists. */
+    private static final Set<String> STACKING = Set.of(
+            "absorb", "champion", "compact", "cultivating", "expertise", "hecatomb", "toxophilite");
+
+    /** Items that come with Efficiency above V: how many of those levels are built in. */
+    private static final Map<String, Integer> BUILT_IN_SILEX = Map.of("STONK_PICKAXE", 1, "PROMISING_SPADE", 5);
 
     private ItemBreakdown() {}
 
@@ -59,8 +69,18 @@ public final class ItemBreakdown {
         for (String key : keys) {
             int tier = ench.getIntOr(key, 0);
             if (tier <= 0) continue;
-            int lv = EnchantXp.levels(key, tier);
-            double coins = ItemPricer.bazaar().instantBuy(bookId(key, tier));
+            // Efficiency above V is not a book: it is Silex, one per level, on top of Efficiency V.
+            if (!book && key.equals("efficiency") && tier > 5) {
+                int builtIn = BUILT_IN_SILEX.getOrDefault(id, 0);
+                int silex = tier - 5 - builtIn;
+                if (builtIn == 0) out.add(new Part(enchantName(key, 5), 1, ItemPricer.bazaar().instantBuy(bookId(key, 5)),
+                        EnchantXp.levels(key, 5), false, Kind.ENCHANT));
+                if (silex > 0) out.add(new Part("Silex", silex, buyPrice("SIL_EX") * silex, -1, false, Kind.UPGRADE));
+                continue;
+            }
+            int bookTier = STACKING.contains(key) ? 1 : tier;
+            int lv = EnchantXp.levels(key, bookTier);
+            double coins = ItemPricer.bazaar().instantBuy(bookId(key, bookTier));
             out.add(new Part(enchantName(key, tier), 1, coins, lv, lv < 0,
                     key.startsWith("ultimate_") ? Kind.ULTIMATE : Kind.ENCHANT));
         }
@@ -109,8 +129,12 @@ public final class ItemBreakdown {
     }
 
     static String enchantName(String key, int tier) {
-        String k = key.startsWith("ultimate_") ? key.substring("ultimate_".length()) : key;
-        return Text.titleCase(k.replace('_', ' ')) + " " + roman(tier);
+        // these two keep "Ultimate" in their name in game
+        boolean drop = key.startsWith("ultimate_") && !key.equals("ultimate_wise") && !key.equals("ultimate_jerry");
+        String k = drop ? key.substring("ultimate_".length()) : key;
+        String name = Text.titleCase(k.replace('_', ' '));
+        for (var e : ItemPricer.RENAMED_ENCHANTS.entrySet()) if (e.getValue().equalsIgnoreCase(k)) name = e.getKey();
+        return name + " " + roman(tier);
     }
 
     static String roman(int n) {
