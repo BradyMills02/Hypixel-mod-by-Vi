@@ -95,7 +95,9 @@ public final class ShardSyphonWatcher {
 
     /** Call with every (stripped) game chat line. */
     public static void onChat(String msg) {
-        if (!msg.toLowerCase(Locale.ROOT).contains("syphon")) return;
+        // "You sent 6 Grove Shards to your Hunting Box." confirms a right-click too, when the server is slow
+        boolean sent = msg.startsWith("You sent ") && msg.contains("to your Hunting Box");
+        if (!sent && !msg.toLowerCase(Locale.ROOT).contains("syphon")) return;
         log("syphon chat: {}", msg);
         lastSyphonChat = tick;
         for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {

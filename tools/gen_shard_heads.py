@@ -24,7 +24,7 @@ def texture(attribute):
 attributes = fetch("constants/attribute_shards.json")["attributes"]
 with concurrent.futures.ThreadPoolExecutor(12) as pool:
     textures = list(pool.map(texture, attributes))
-heads = {a["bazaarName"]: t for a, t in zip(attributes, textures) if t}
+heads = {a["bazaarName"] or "SHARD_" + a["displayName"].upper().replace(" ", "_"): t for a, t in zip(attributes, textures) if t}
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(heads, f, separators=(",", ":"))
 print(len(heads), "heads of", len(attributes))

@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Hunting > Hunting Tracker: shards caught (Session, Daily and Total), shards/hour and Bazaar value/hour.
- * Shards are counted from chat messages that name a shard (see HuntingClient), and also added to your
+ * Shards are counted from the chat lines for a new catch (see ShardChat), and also added to your
  * saved shard counts so the Shard Planner stays current between Hunting Box visits.
  */
 public class HuntingTrackerFeature extends Feature {

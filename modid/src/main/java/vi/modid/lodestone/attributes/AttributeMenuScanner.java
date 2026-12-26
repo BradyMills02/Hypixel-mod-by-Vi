@@ -42,7 +42,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
  * server's content arrives and pages change underneath it.
  */
 public final class AttributeMenuScanner {
-	private static final Pattern TITLE_PATTERN = Pattern.compile("\\(\\d+/\\d+\\) Attribute Menu");
+	private static final Pattern TITLE_PATTERN = Pattern.compile("(?:\\(\\d+/\\d+\\) )?Attribute Menu");
 	private static final Pattern SOURCE_PATTERN = Pattern.compile("Source: (.+) \\(([A-Z]\\d+)\\)");
 	private static final Pattern RARITY_PATTERN = Pattern.compile("Rarity: (\\w+)");
 	private static final Pattern LEVEL_PATTERN = Pattern.compile("Attribute Level: (\\d{1,6})(?: \\(MAX!\\))?");

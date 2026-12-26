@@ -20,6 +20,7 @@ import vi.modid.chocolate.ChocolateShopFeature;
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hunting.HuntingTrackerFeature;
+import vi.modid.hunting.ShardChat;
 import vi.modid.hunting.ShardData;
 import vi.modid.hunting.ShardMenuReader;
 import vi.modid.hunting.ShardOwnership;
@@ -27,22 +28,16 @@ import vi.modid.hunting.ShardPlannerFeature;
 import vi.modid.hunting.ShardRarity;
 import vi.modid.hunting.ShardSyphonWatcher;
 import vi.modid.mining.BazaarPrices;
+import vi.modid.misc.RareDropChat;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Minecraft-facing glue for the Hunting tab: menu reading, shard chat, tracker HUD, shard tooltips, /vishards. */
 public final class HuntingClient {
     /** Bazaar prices for shards (shared by the planner, tracker, tooltips and the Chocolate Shop helper). */
     public static final BazaarPrices BAZAAR = new BazaarPrices();
-
-    private static final Pattern PLAYER_CHAT = Pattern.compile("^(?:(?:Guild|Party|Co-op|Officer) > |From |To )|^(?:\\[[^\\]]+\\] )*[A-Za-z0-9_]{2,16}: ");
-    private static final Pattern QTY = Pattern.compile("(?i)(?:\\bx\\s?([\\d,]+)\\b|\\b([\\d,]+)\\s?x\\b|\\+([\\d,]+)\\b|\\b([\\d,]+) [A-Z][\\w' -]* Shards\\b)");
-    private static final String[] NOT_A_CATCH = {"bazaar", "bought", "sold", "fus", "syphon", "trade", "auction",
-            "buy order", "sell offer", "purchased", "withdrew", "deposited", "salvag"};
 
     private static ShardPlannerFeature planner;
     private static HuntingTrackerFeature tracker;
@@ -88,27 +83,22 @@ public final class HuntingClient {
     // ------------------------------------------------------------------ shards from chat
 
     private static void onChat(String msg) {
-        if (msg.isEmpty() || !msg.contains("Shard")) return;
-        ShardData.Shard shard = ShardData.get().findInText(msg);
-        if (shard == null) return;
+        if (msg.isEmpty()) return;
         boolean debug = tracker.debug.get();
-        String low = msg.toLowerCase(Locale.ROOT);
-        String skip = null;
-        if (msg.startsWith("[NPC] ") || PLAYER_CHAT.matcher(msg).find()) skip = "player or NPC chat";
-        else for (String w : NOT_A_CATCH) if (low.contains(w)) { skip = "contains '" + w + "'"; break; }
-        if (skip != null) {
-            if (debug) SkyHubClient.LOGGER.info("[shard chat] skipped ({}): {}", skip, msg);
+        if (msg.startsWith("[NPC] ") || RareDropChat.isPlayerChat(msg)) {
+            if (debug && msg.contains("Shard")) SkyHubClient.LOGGER.info("[shard chat] skipped (player or NPC chat): {}", msg);
             return;
         }
-        int qty = 1;
-        Matcher m = QTY.matcher(msg);
-        if (m.find()) {
-            for (int g = 1; g <= 4; g++) if (m.group(g) != null) { qty = Math.max(1, ShardMenuReader.num(m.group(g))); break; }
+        ShardChat.Gain gain = ShardChat.parse(msg);
+        ShardData.Shard shard = gain == null ? null : ShardData.get().byName(gain.name());
+        if (shard == null) {
+            if (debug && msg.contains("Shard")) SkyHubClient.LOGGER.info("[shard chat] not counted: {}", msg);
+            return;
         }
-        if (debug) SkyHubClient.LOGGER.info("[shard chat] counted {}x {}: {}", qty, shard.name, msg);
+        if (debug) SkyHubClient.LOGGER.info("[shard chat] counted {}x {}: {}", gain.amount(), shard.name, msg);
         if (!tracker.isEnabled()) return;
-        tracker.onShard(shard, qty);
-        if (tracker.addToCounts.get()) ShardOwnership.addToBox(shard.id, qty);
+        tracker.onShard(shard, gain.amount());
+        if (tracker.addToCounts.get()) ShardOwnership.addToBox(shard.id, gain.amount());
     }
 
     // ------------------------------------------------------------------ tooltips

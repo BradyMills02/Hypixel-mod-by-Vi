@@ -34,7 +34,9 @@ public final class ShardMenuReader {
     private static final Pattern LEVEL_SUFFIX = Pattern.compile("^(.*?)\\s+([IVX]{1,4}|\\d{1,2})$");
     private static final Pattern LEVEL = Pattern.compile("(?i)\\blevel:?\\s*(\\d{1,2}|[IVX]{1,4})\\b");
     private static final Pattern FRACTION = Pattern.compile("([\\d,]+)\\s*/\\s*([\\d,]+)");
-    private static final Pattern SYPHON_MORE = Pattern.compile("(?i)syphon\\s+([\\d,]+)\\s+more");
+    // "Syphon 3 shards to level up!", "Syphon 1 shard to unlock!", "Syphon 3 more ..." (never the "to max" number)
+    private static final Pattern SYPHON_NEXT = Pattern.compile(
+            "(?i)syphon\\s+([\\d,]+)\\s+(?:more\\b(?!\\s+to\\s+max)|shards?\\s+to\\s+(?:level\\s+up|(unlock)))");
     private static final Pattern OWNED = Pattern.compile(
             "(?i)(?:owned|amount|you have|in (?:your )?hunting box|stored|available)\\s*:?\\s*x?([\\d,]+)");
 
@@ -110,7 +112,8 @@ public final class ShardMenuReader {
             String low = l.toLowerCase(Locale.ROOT);
             if (low.contains("maxed") || low.contains("max level")) maxed = true;
             if (level == null && (m = LEVEL.matcher(l)).find()) level = parseLevel(m.group(1));
-            if ((m = SYPHON_MORE.matcher(l)).find() && level != null) {
+            if ((m = SYPHON_NEXT.matcher(l)).find() && (level != null || m.group(2) != null)) {
+                if (level == null) level = 0; // not unlocked yet, so no level is written anywhere
                 progress = rarity.shardsForNext(level) - num(m.group(1));
             } else if ((low.contains("progress") || low.contains("syphon") || low.contains("level"))
                     && (m = FRACTION.matcher(l)).find()) {
