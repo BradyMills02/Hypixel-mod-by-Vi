@@ -20,6 +20,7 @@ public final class MinionFuel {
     private static final Map<String, Long> DURATION = new LinkedHashMap<>();
     static {
         DURATION.put("coal", 30 * 60_000L);
+        DURATION.put("charcoal", 30 * 60_000L);
         DURATION.put("block of coal", 5 * HOUR);
         DURATION.put("enchanted bread", 12 * HOUR);
         DURATION.put("enchanted coal", DAY);

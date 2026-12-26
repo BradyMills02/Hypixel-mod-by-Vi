@@ -3,6 +3,8 @@ package vi.modid.client;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -16,6 +18,7 @@ import vi.modid.hud.Panel;
 import vi.modid.skyblock.Text;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import static vi.modid.hud.Panel.*;
@@ -26,8 +29,13 @@ import static vi.modid.hud.Panel.*;
  * and show it in a HUD panel. Nothing here clicks or reels in.
  */
 public final class HookTimerClient {
-    /** Countdown ("2.5", "0.3") or bite marker ("!!!"). Unconfirmed wording: the debug toggle logs what's really there. */
-    private static final Pattern COUNTDOWN = Pattern.compile("^\\d{1,2}(?:\\.\\d)?$");
+    /**
+     * Countdown ("2.5", "0.3") or bite marker ("!!!"). A whole number only counts in yellow bold, as other floating
+     * tags show plain numbers. Unconfirmed wording: the debug toggle logs what's really there.
+     */
+    private static final Pattern DECIMAL = Pattern.compile("^\\d{1,2}\\.\\d$");
+    private static final Pattern WHOLE = Pattern.compile("^\\d{1,2}$");
+    private static final int YELLOW = 0xFFFF55;
     private static final Pattern BITE = Pattern.compile("^!{2,3}$");
     private static final double NEAR_XZ = 1.0, ABOVE_MIN = -0.5, ABOVE_MAX = 3.0;
 
@@ -84,6 +92,7 @@ public final class HookTimerClient {
     private static String readHookName(Minecraft mc, FishingHook hook) {
         Vec3 h = hook.position();
         String match = null;
+        double best = Double.MAX_VALUE;
         StringBuilder seen = feature.debug.get() ? new StringBuilder() : null;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e == hook || e == mc.player) continue;
@@ -91,13 +100,18 @@ public final class HookTimerClient {
             double dy = p.y - h.y;
             if (Math.abs(p.x - h.x) > NEAR_XZ || Math.abs(p.z - h.z) > NEAR_XZ || dy < ABOVE_MIN || dy > ABOVE_MAX) continue;
             String name;
+            Component tag;
             try {
-                if (e.getCustomName() == null) continue;
-                name = Text.strip(e.getCustomName().getString());
+                tag = e.getCustomName();
+                if (tag == null) continue;
+                name = Text.strip(tag.getString());
             } catch (RuntimeException ex) { continue; }
             if (name.isEmpty()) continue;
-            if (seen != null) seen.append('\'').append(name).append("' ");
-            if (match == null && (COUNTDOWN.matcher(name).matches() || BITE.matcher(name).matches())) match = name;
+            boolean yellowBold = WHOLE.matcher(name).matches() && yellowBold(tag);
+            if (seen != null) seen.append('\'').append(name).append(yellowBold ? "' (yellow bold) " : "' ");
+            if (!yellowBold && !DECIMAL.matcher(name).matches() && !BITE.matcher(name).matches()) continue;
+            double distance = p.distanceToSqr(h);
+            if (distance < best) { best = distance; match = name; }
         }
         if (seen != null) {
             String s = seen.toString().trim();
@@ -107,6 +121,26 @@ public final class HookTimerClient {
             }
         }
         return match;
+    }
+
+    /** True if the tag's first digit is yellow and bold, whether that comes from its style or from § codes in the text. */
+    static boolean yellowBold(Component tag) {
+        return tag.visit((style, part) -> {
+            boolean styleYellow = style.getColor() != null && style.getColor().getValue() == YELLOW;
+            boolean yellow = styleYellow, bold = style.isBold();
+            for (int i = 0; i < part.length(); i++) {
+                char c = part.charAt(i);
+                if (c == '§' && i + 1 < part.length()) {
+                    char code = Character.toLowerCase(part.charAt(++i));
+                    if (code == 'l') bold = true;
+                    else if (code == 'r') { yellow = styleYellow; bold = style.isBold(); }
+                    else if (Character.digit(code, 16) >= 0) { yellow = code == 'e'; bold = false; }
+                } else if (Character.isDigit(c)) {
+                    return Optional.of(yellow && bold);
+                }
+            }
+            return Optional.empty();
+        }, Style.EMPTY).orElse(false);
     }
 
     private static ItemStack rod() {

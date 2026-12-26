@@ -2,6 +2,7 @@ package vi.modid.misc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,7 +13,9 @@ import java.util.regex.Pattern;
  */
 public final class BuffTimers {
     public static final long COOKIE_MS = 4L * 86_400_000;
-    private static final Pattern TOKEN = Pattern.compile("(\\d{1,5})\\s*(y|mo|w|d|h|m|s)(?![a-z])");
+    private static final Pattern TOKEN = Pattern.compile(
+            // short units, or the words the tab list uses: "10 months, 19 days", "12 Hours"
+            "(\\d{1,5})\\s*((?i:years?|months?|weeks?|days?|hours?|minutes?|seconds?)|y|mo|w|d|h|m|s)(?![a-z])");
     private static final Pattern ICONS = Pattern.compile("[\\uE000-\\uF8FF]");
     private static final Pattern ATE = Pattern.compile("^You consumed a Booster Cookie!.*");
     private static final Pattern DRANK = Pattern.compile("^(?:[A-Z]+! )?The God Potion grants you powers for ([0-9ydhms ]+)!.*");
@@ -39,7 +42,8 @@ public final class BuffTimers {
         Matcher m = TOKEN.matcher(s);
         long ms = 0, step = Long.MAX_VALUE;
         while (m.find()) {
-            long unit = switch (m.group(2)) {
+            String word = m.group(2).toLowerCase(Locale.ROOT);
+            long unit = switch (word.startsWith("mo") ? "mo" : word.substring(0, 1)) {
                 case "y" -> 365L * 86_400_000;
                 case "mo" -> 30L * 86_400_000;
                 case "w" -> 7L * 86_400_000;

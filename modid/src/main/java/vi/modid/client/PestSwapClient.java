@@ -68,8 +68,8 @@ public final class PestSwapClient {
             if (overlay || !feature.isEnabled()) return;
             String s = Text.strip(message.getString());
             if (s.contains(":") || !s.toLowerCase(Locale.ROOT).contains("pest")) return;
-            Matcher m = PestAlertClient.SPAWN.matcher(s);
-            if (m.matches()) onSpawn(PestAlertClient.what(m), System.currentTimeMillis());
+            String what = PestAlertClient.what(s);
+            if (what != null) onSpawn(what, System.currentTimeMillis());
         });
         HudManager.register(new HudWidget("Pest Loadout Swap", f.x, f.y, f.scale,
                 () -> f.isEnabled() && f.hud.get() && SkyBlockLocation.is("Garden"), PestSwapClient::panel)

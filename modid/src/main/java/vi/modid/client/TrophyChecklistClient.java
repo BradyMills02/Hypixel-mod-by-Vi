@@ -37,15 +37,18 @@ public final class TrophyChecklistClient {
                 .where(HudWidget.Where.CRIMSON_ISLE, HudWidget.Where.ANYWHERE).when(HudWidget.When.FISHING));
     }
 
-    /** "Name|TIER" -> count, every area and type added up, names compared case-insensitively. */
+    /** "Name|TIER" -> count, every area and type added up. See {@link #key} for how names are compared. */
     private static Map<String, Long> counts() {
         Map<String, Long> out = new HashMap<>();
         for (FishingStats s : fishing.tracker().totalAll().values()) {
             if (s.trophies == null) continue;
-            s.trophies.forEach((k, v) -> out.merge(Text.norm(k.replace('|', ' ')), v, Long::sum));
+            s.trophies.forEach((k, v) -> out.merge(key(k.replace('|', ' ')), v, Long::sum));
         }
         return out;
     }
+
+    /** Ignores case, spaces and dashes: chat says "Lavahorse" and "Obfuscated-1". */
+    private static String key(String name) { return Text.norm(name).replace(" ", ""); }
 
     private static HudWidget.Content panel(boolean preview) {
         long now = System.currentTimeMillis();
@@ -58,7 +61,7 @@ public final class TrophyChecklistClient {
             long[] n = new long[4];
             int missing = 0;
             for (int t = 0; t < 4; t++) {
-                n[t] = c.getOrDefault(Text.norm(fish + " " + TrophyChecklistFeature.TIERS.get(t)), 0L);
+                n[t] = c.getOrDefault(key(fish + " " + TrophyChecklistFeature.TIERS.get(t)), 0L);
                 if (n[t] == 0) missing++;
             }
             if (missing == 0) complete++;
