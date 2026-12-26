@@ -83,6 +83,7 @@ public class GreenhouseScreen extends Screen {
     private Layout ruled;
     private int ruledStamp, stamp; // stamp changes whenever the layout does
     private LayoutRules rules;
+    private final boolean[] couldGrow = new boolean[SIZE * SIZE]; // empty slots with a green dot
 
     private List<Rank> ranks = List.of();
     private Map<String, Long> owned = Map.of();
@@ -124,6 +125,7 @@ public class GreenhouseScreen extends Screen {
             ruled = layout();
             ruledStamp = stamp;
             rules = new LayoutRules(ruled);
+            for (int i = 0; i < couldGrow.length; i++) couldGrow[i] = !rules.sprouts(i % SIZE, i / SIZE, null).isEmpty();
         }
         return rules;
     }
@@ -232,6 +234,7 @@ public class GreenhouseScreen extends Screen {
         boolean[] open = open();
         Layout.Piece[] cells = layout().cells();
         int over = cellAt(mx, my);
+        rules(); // brings couldGrow up to date
         for (int i = 0; i < SIZE * SIZE; i++) {
             int x = gridX + i % SIZE * cell, y = gridY + i / SIZE * cell;
             Layout.Piece p = cells[i];
@@ -239,7 +242,7 @@ public class GreenhouseScreen extends Screen {
             g.fill(x, y, x + cell - 1, y + cell - 1, color);
             if (!open[i]) { // a small lock-like bar
                 g.fill(x + cell / 2 - 3, y + cell / 2 - 1, x + cell / 2 + 3, y + cell / 2 + 1, 0xFF3A3A4A);
-            } else if (p == null && !slots && !rules().sprouts(i % SIZE, i / SIZE, null).isEmpty()) {
+            } else if (p == null && !slots && couldGrow[i]) {
                 g.fill(x + cell / 2 - 1, y + cell / 2 - 1, x + cell / 2 + 1, y + cell / 2 + 1, Ui.GREEN); // something could grow here
             }
         }
