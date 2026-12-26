@@ -67,7 +67,7 @@ public final class DianaPrices {
             "shimmering wool", "daedalus stick", "minos relic", "crown of greed", "braided griffin feather");
 
     /** Name to look prices up by: book wrapper removed, and "Chimera 1" (as chat writes it) as "Chimera I". */
-    private String lookupName(String name) {
+    String lookupName(String name) {
         name = DianaChat.unwrapBook(name).trim();
         java.util.regex.Matcher m = NUMBERED.matcher(name);
         return m.matches() && items.find(name) == null
@@ -151,6 +151,7 @@ public final class DianaPrices {
         String id = IDS.get(n);
         if (id != null) return id;
         SkyBlockItems.Info info = items.find(name);
+        if (info == null && n.endsWith(" shard")) return "SHARD_" + n.substring(0, n.length() - 6).toUpperCase(Locale.ROOT).replace(' ', '_');
         return info != null ? info.id() : n.toUpperCase(Locale.ROOT).replace(' ', '_');
     }
 

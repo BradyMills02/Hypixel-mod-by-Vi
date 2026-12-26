@@ -1,5 +1,6 @@
 package vi.modid.dungeons;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -17,7 +18,7 @@ import java.util.TreeMap;
 
 /**
  * Run Splits: a live run clock with splits (blood open, blood done, boss entry, F7/M7 phases, finish), your best
- * time per split per floor, and run stats per floor (runs, best time, S+ count) saved to config/skyhub_dungeons.json.
+ * time per split per floor, and run stats per floor (runs, best time, S+ count) saved per SkyBlock profile to skyhub_dungeons.json.
  */
 public class DungeonSplitsFeature extends DungeonFeature {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
@@ -26,7 +27,7 @@ public class DungeonSplitsFeature extends DungeonFeature {
     public final Setting.Bool showBest = add(new Setting.Bool("show_best", "Show Best Time Next To Each Split", true));
     public final Setting.Bool endChat = add(new Setting.Bool("end_chat", "Chat Summary When The Run Ends", true));
     public final Setting.Bool hideAfter = add(new Setting.Bool("hide_after", "Hide Panel Outside Dungeons", true));
-    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Splits & Run Stats (every floor)", "Reset", this::resetAll));
+    public final Setting.Action resetBest = add(new Setting.Action("reset_best", "Best Splits & Run Stats (every floor)", "Reset", this::resetAll).askFirst());
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 0, 0, 100, 1));
     public final Setting.Slider y = inLayout(new Setting.Slider("y", "Panel Y (%)", 30, 0, 100, 1));
     public final Setting.Slider scale = inLayout(new Setting.Slider("scale", "Panel Size", 1.0, 0.5, 3.0, 0.1));
@@ -48,8 +49,11 @@ public class DungeonSplitsFeature extends DungeonFeature {
                         + "per floor, and runs / average / S+ count per floor.", "Run");
     }
 
-    public void init(Path configDir) {
-        file = configDir.resolve("skyhub_dungeons.json");
+    public void init() { Profiles.store(this::save, this::load); }
+
+    private void load() {
+        file = Profiles.file("skyhub_dungeons.json");
+        floors = new TreeMap<>();
         Map<String, FloorStats> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, FloorStats>>() {}.getType(), LOGGER);
         if (m != null) floors = new TreeMap<>(m);
         floors.values().removeIf(java.util.Objects::isNull);

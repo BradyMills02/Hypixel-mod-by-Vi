@@ -16,8 +16,11 @@ import net.minecraft.client.renderer.feature.TextFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +42,7 @@ public final class WorldRender {
     private static RenderType linesEsp;
     private static RenderPipeline linesSolidPipeline;
     private static RenderType linesSolid;
+    private static RenderType fillEsp;
 
     private WorldRender() {}
 
@@ -62,6 +66,15 @@ public final class WorldRender {
         linesSolid = RenderType.create("modbyvi_lines_solid", RenderSetup.builder(linesSolidPipeline)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
                 .createRenderSetup());
+
+        // Filled boxes that show through walls.
+        fillEsp = RenderType.create("modbyvi_fill_esp", RenderSetup.builder(RenderPipelines.register(
+                RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                        .withColorTargetState(ColorTargetState.DEFAULT)
+                        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+                        .withCull(false)
+                        .withLocation("modbyvi/fill_esp")
+                        .build())).createRenderSetup());
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
             if (LISTENERS.isEmpty()) return;
@@ -131,6 +144,57 @@ public final class WorldRender {
             line(List.of(a, b, c, d, a), argb, width);
             line(List.of(e, f, g, h, e), argb, width);
             line(a, e, argb, width); line(b, f, argb, width); line(c, g, argb, width); line(d, h, argb, width);
+        }
+
+        /** Box filled with one solid colour. Always shows through walls. */
+        public void solidBox(AABB bb, int argb) {
+            float x0 = (float) bb.minX, y0 = (float) bb.minY, z0 = (float) bb.minZ;
+            float x1 = (float) bb.maxX, y1 = (float) bb.maxY, z1 = (float) bb.maxZ;
+            float[][] corners = {
+                    {x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, // bottom
+                    {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, // top
+                    {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, // north
+                    {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, // south
+                    {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, // west
+                    {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, {x1, y0, z1}, // east
+            };
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, fillEsp, (pose, buf) -> {
+                for (float[] c : corners) buf.addVertex(pose, c[0], c[1], c[2]).setColor(argb);
+            });
+            ps.popPose();
+        }
+
+        /** A flat see-through sheet with these corners, in order around its edge. Always hidden behind blocks. */
+        public void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argb) {
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, RenderTypes.debugQuads(), (pose, buf) -> {
+                for (Vec3 v : new Vec3[]{a, b, c, d}) buf.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(argb);
+            });
+            ps.popPose();
+        }
+
+        /** A picture on a flat sheet, seen from both sides. Corners go top left, bottom left, bottom right, top right. Always hidden behind blocks. */
+        public void picture(Identifier texture, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argb) {
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, RenderTypes.entityTranslucent(texture), (pose, buf) -> {
+                Vec3[] v = {a, b, c, d};
+                for (int i = 0; i < 4; i++) {
+                    buf.addVertex(pose, (float) v[i].x, (float) v[i].y, (float) v[i].z).setColor(argb)
+                            .setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(15728880).setNormal(pose, 0, 1, 0);
+                }
+            });
+            ps.popPose();
         }
 
         /** Vertical beam straight up from the block, so it can be seen from far away. */

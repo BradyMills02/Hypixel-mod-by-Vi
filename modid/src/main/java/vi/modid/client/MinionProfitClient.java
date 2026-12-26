@@ -31,6 +31,7 @@ import static vi.modid.hud.Panel.*;
  * Reads a minion's storage while its menu is open (called from {@link MinionClient}, which knows which minion it is).
  * Storage going UP between two looks = items the minion made. Storage going down (you collected, or a hopper sold
  * them) just moves the baseline, so it never counts as profit. Items only you can move are never counted.
+ * Items a Super Compactor turned into something better are taken off again, see {@link vi.modid.minions.MinionOutput}.
  */
 public final class MinionProfitClient {
     /** Storage area of Hypixel's minion menu: rows 2-5, columns 4-8 (unconfirmed; the debug toggle logs it). */
@@ -99,24 +100,8 @@ public final class MinionProfitClient {
             if (log != null) log.append("\n  slot ").append(s.index).append(" '").append(Text.name(st)).append("' x").append(st.getCount());
         }
 
-        long now = System.currentTimeMillis();
         Minion m = MinionStore.getOrCreate(key, name, tier);
-        boolean changed = false;
-        if (m.lastStorage == null) {
-            m.profitSince = now;      // first look: just remember what's there
-            changed = true;
-        } else {
-            for (Map.Entry<String, Integer> e : cur.entrySet()) {
-                int before = m.lastStorage.getOrDefault(e.getKey(), 0);
-                if (e.getValue() > before) {
-                    m.produced.merge(e.getKey(), (long) (e.getValue() - before), Long::sum);
-                    changed = true;
-                }
-            }
-            if (!cur.equals(m.lastStorage)) changed = true;
-        }
-        m.lastStorage = cur;
-        m.storageReadAt = now;
+        boolean changed = m.look(cur, System.currentTimeMillis());
 
         if (log != null) {
             String s = log.toString();
@@ -126,6 +111,12 @@ public final class MinionProfitClient {
             }
         }
         return changed;
+    }
+
+    /** The menu of this minion was closed. Returns true if that needs writing to disk. */
+    static boolean closed(String key, long opened) {
+        Minion m = MinionStore.get(key);
+        return m != null && m.closed(opened);
     }
 
     /** A real item in storage, not a glass pane filler, a locked slot or a button. */
@@ -141,19 +132,41 @@ public final class MinionProfitClient {
 
     // ------------------------------------------------------------------ prices + panel
 
-    private static double each(String item) {
+    private static final long PRICES_FOR_MS = 1000;
+    private static final Map<String, Double> EACH = new HashMap<>();
+    private static long pricedAt;
+
+    /** Coins for one of this item. The panels ask for it many times a frame, so it is looked up once a second. */
+    private static double each(String item) { return EACH.computeIfAbsent(item, MinionProfitClient::lookUp); }
+
+    /** Call it before building a panel, never during: a price that changes halfway through a sort breaks the sort. */
+    private static void refreshPrices() {
+        long now = System.currentTimeMillis();
+        if (now - pricedAt < PRICES_FOR_MS) return;
+        pricedAt = now;
+        EACH.clear();
+    }
+
+    private static double lookUp(String item) {
         String mode = feature.priceMode.get();
         if (mode.equals("NPC Sell")) {
             var info = ItemPricer.items().find(item);
             if (info != null && info.npcPrice() > 0) return info.npcPrice();
         }
-        return PRICER.price(item, mode.equals("Sell Offer"), feature.tax.get() / 100.0, feature.npcFallback.get()).each();
+        return PRICER.price(item, mode.equals("Sell Offer"), vi.modid.core.Features.MOD_SETTINGS.taxFraction(), feature.npcFallback.get()).each();
     }
 
+    /** Coins of everything it made. Items used up by compacting count below 0, but a minion never makes a loss. */
     private static double value(Minion m) {
         double v = 0;
         for (Map.Entry<String, Long> e : m.produced.entrySet()) v += each(e.getKey()) * e.getValue();
-        return v;
+        return Math.max(0, v);
+    }
+
+    /** The items it made, worth most first. */
+    private static List<Map.Entry<String, Long>> made(Minion m) {
+        return m.produced.entrySet().stream().filter(e -> e.getValue() > 0)
+                .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue(), each(x.getKey()) * x.getValue())).toList();
     }
 
     private static String perPeriod(double value, long watched) {
@@ -183,7 +196,7 @@ public final class MinionProfitClient {
 
     /** Count, rate and coins for one drop: "Crude Gabagool  x3,210  1.2K/day  640K". */
     private static void dropLine(Panel p, String indent, String item, long count, double perMs, boolean rated) {
-        String rate = rated ? Text.coins(perMs * periodMs()) + suffix() : "";
+        String rate = rated && perMs > 0 ? Text.coins(perMs * periodMs()) + suffix() : "";
         p.row(new int[]{Text.rarityColor(ItemPricer.tier(item)), WHITE, GOLD, AQUA},
                 indent + item, "x" + Text.count(count), Text.coins(each(item) * count), rate);
     }
@@ -195,6 +208,7 @@ public final class MinionProfitClient {
 
     /** The panel while a minion's menu is open: just that minion, its coins, rate and every drop it made. */
     private static HudWidget.Content openedPanel() {
+        refreshPrices();
         Panel p = new Panel("Minion Profit", GOLD, icon());
         String key = MinionClient.openMinionKey();
         Minion m = key == null ? null : MinionStore.get(key);
@@ -210,13 +224,12 @@ public final class MinionProfitClient {
         p.divider();
         p.row(new int[]{groupColor(skill(m.name)), WHITE, WHITE, rated ? GREEN : GRAY},
                 m.shortName(), "", Text.coins(v), perPeriod(v, w));
-        if (m.produced.isEmpty()) {
+        List<Map.Entry<String, Long>> made = made(m);
+        if (made.isEmpty()) {
             p.note("  Nothing new since your last look", GRAY);
         } else {
             p.row(new int[]{GRAY}, "  Drops");
-            m.produced.entrySet().stream()
-                    .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue(), each(x.getKey()) * x.getValue()))
-                    .forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(), w > 0 ? (double) e.getValue() / w : 0, rated));
+            made.forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(), w > 0 ? (double) e.getValue() / w : 0, rated));
         }
         return p.build();
     }
@@ -257,6 +270,7 @@ public final class MinionProfitClient {
             return p.build();
         }
 
+        refreshPrices();
         Map<String, List<Row>> groups = new LinkedHashMap<>();
         for (String g : GROUP_ORDER) groups.put(g, new ArrayList<>());
         double totalRate = 0;
@@ -298,6 +312,7 @@ public final class MinionProfitClient {
                     if (rated) { d.perMs += (double) e.getValue() / w; d.rated = true; }
                 }
             }
+            drops.values().removeIf(d -> d.count <= 0);
             p.row(new int[]{groupColor(g.getKey()), WHITE, WHITE, GREEN}, g.getKey(), "", Text.coins(gValue),
                     gRated ? Text.coins(gRate * periodMs()) + suffix() : "");
 
@@ -308,10 +323,8 @@ public final class MinionProfitClient {
                 p.row(new int[]{LABEL, WHITE, WHITE, w >= MIN_WATCH ? GREEN : GRAY},
                         "  " + r.m().shortName(), "", Text.coins(r.value()), perPeriod(r.value(), w));
                 if (feature.perMinionDrops.get()) {
-                    r.m().produced.entrySet().stream()
-                            .sorted((x, y) -> Double.compare(each(y.getKey()) * y.getValue(), each(x.getKey()) * x.getValue()))
-                            .forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(),
-                                    w > 0 ? (double) e.getValue() / w : 0, w >= MIN_WATCH));
+                    made(r.m()).forEach(e -> dropLine(p, "    ", e.getKey(), e.getValue(),
+                            w > 0 ? (double) e.getValue() / w : 0, w >= MIN_WATCH));
                 }
             }
             if (rows.size() > max && max > 0) p.note("  +" + (rows.size() - max) + " more minions", GRAY);

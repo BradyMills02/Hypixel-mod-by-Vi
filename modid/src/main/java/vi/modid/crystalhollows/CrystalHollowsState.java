@@ -38,9 +38,9 @@ public final class CrystalHollowsState {
     private static final double KEY_HAND_IN_RANGE = 7;
 
     public interface Listener {
-        void onKeyHandedIn();
-        void onCrystalCollected(String crystal, Vec3 pos);
-        void onLobbyChange();
+        default void onKeyHandedIn() {}
+        default void onCrystalCollected(String crystal, Vec3 pos) {}
+        default void onLobbyChange() {}
     }
 
     private static final class Guard {
@@ -186,6 +186,9 @@ public final class CrystalHollowsState {
         }
         return null;
     }
+
+    /** The mob a name tag belongs to: the entity itself, or the one under a floating tag. Null if it is not there. */
+    static Entity bodyOf(Minecraft mc, Entity tag) { return tag instanceof ArmorStand ? bodyUnder(mc, tag) : tag; }
 
     private static String nameOf(Entity e) {
         try {

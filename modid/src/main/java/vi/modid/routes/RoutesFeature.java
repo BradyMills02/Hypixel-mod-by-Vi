@@ -13,7 +13,7 @@ import vi.modid.client.Chat;
 import vi.modid.core.Category;
 import vi.modid.core.Feature;
 import vi.modid.core.Setting;
-import vi.modid.skyblock.SkyBlockLocation;
+import vi.modid.waypoints.WaypointsFeature;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -65,6 +65,7 @@ public class RoutesFeature extends Feature {
 
     /** Index of the next point to walk to in the active route. Not saved; restarts at 0. */
     public int next;
+    public final RouteProgress progress = new RouteProgress();
     private String lastActive = NONE;
 
     public RoutesFeature(Kind kind) {
@@ -84,7 +85,7 @@ public class RoutesFeature extends Feature {
             Route r = activeRoute();
             if (r == null) { Chat.say("§cNo route selected."); return; }
             remove(r.name);
-        }));
+        }).askFirst());
         // Move the picker and buttons to the top of the settings list, in the order declared above.
         List<Setting<?>> s = settings();
         List<Setting<?>> top = List.of(active, importClip, exportClip, restart);
@@ -94,10 +95,7 @@ public class RoutesFeature extends Feature {
         s.add(s.indexOf(width) + 1, color);
     }
 
-    public static String currentIsland() {
-        String i = SkyBlockLocation.islandKey();
-        return i == null || i.isEmpty() ? "Unknown" : i;
-    }
+    public static String currentIsland() { return WaypointsFeature.currentIsland(); }
 
     public int argb() {
         return switch (color.get()) {
@@ -215,6 +213,12 @@ public class RoutesFeature extends Feature {
         select(first);
         if ("Unknown".equals(first.island))
             Chat.say("§7Not sure which island you're on, so it shows everywhere. Use /viroute " + kind.id + " here on the right island to fix that.");
+        sayIfOff();
+    }
+
+    /** Nothing is drawn while the feature is off, so say why. */
+    public void sayIfOff() {
+        if (!isEnabled()) Chat.say("§c" + name() + " is off, so you won't see the route. Turn it on in the menu (Right Shift).");
     }
 
     public void exportToClipboard() {

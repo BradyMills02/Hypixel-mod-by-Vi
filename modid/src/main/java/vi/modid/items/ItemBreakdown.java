@@ -60,8 +60,7 @@ public final class ItemBreakdown {
             int tier = ench.getIntOr(key, 0);
             if (tier <= 0) continue;
             int lv = EnchantXp.levels(key, tier);
-            String bookId = "ENCHANTMENT_" + key.toUpperCase(Locale.ROOT) + "_" + tier;
-            double coins = ItemPricer.bazaar().instantBuy(bookId);
+            double coins = ItemPricer.bazaar().instantBuy(bookId(key, tier));
             out.add(new Part(enchantName(key, tier), 1, coins, lv, lv < 0,
                     key.startsWith("ultimate_") ? Kind.ULTIMATE : Kind.ENCHANT));
         }
@@ -89,6 +88,18 @@ public final class ItemBreakdown {
         }
         return out;
     }
+
+    /** The id this item is sold under on the Bazaar. Books have one per enchant, so a book with several has none (""). */
+    public static String bazaarId(CompoundTag tag) {
+        String id = tag.getStringOr("id", "");
+        if (!id.equals("ENCHANTED_BOOK")) return id;
+        CompoundTag ench = tag.getCompoundOrEmpty("enchantments");
+        if (ench.keySet().size() != 1) return "";
+        String key = ench.keySet().iterator().next();
+        return bookId(key, ench.getIntOr(key, 0));
+    }
+
+    private static String bookId(String enchant, int tier) { return "ENCHANTMENT_" + enchant.toUpperCase(Locale.ROOT) + "_" + tier; }
 
     /** What buying one costs right now: Bazaar instant buy, else auction lowest BIN, else 0. */
     public static double buyPrice(String id) {

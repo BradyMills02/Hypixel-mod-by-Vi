@@ -46,6 +46,8 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
     public final Setting.Bool debug;
 
     private boolean active;
+    private boolean cleared; // hidden again although the key isn't needed, until a new lobby, key or Show
+    private boolean neededKey; // the setting's last value
     private Vec3 rightHand; // locked for the lobby once chosen
     private int ticks;
 
@@ -56,7 +58,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
         for (int i = 0; i < OFFSETS.length; i++) addSpot(i);
         beam = add(new Setting.Bool("beam", "Vertical Beam", true));
         showRef = add(new Setting.Bool("show_ref", "Mark Reference Guardian", true));
-        add(new Setting.Action("test", "Show Waypoints Now (test)", "Show", () -> place(true)));
+        addDev(new Setting.Action("test", "Show Waypoints Now", "Show", () -> place(true)));
         add(new Setting.Action("clear", "Waypoints", "Clear", this::clearWaypoints));
         debug = add(new Setting.Bool("debug", "Log Guardian Chat (debug)", false));
         state.addListener(this);
@@ -88,6 +90,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
     }
 
     private void tick(Minecraft mc) {
+        if (requireKey.get() != neededKey) { neededKey = !neededKey; cleared = false; } // switching it off shows them
         if (mc.player == null) { active = false; return; }
         if (++ticks % 5 != 0) return;
         if (!state.inCrystalHollows()) { // left the Hollows
@@ -166,6 +169,7 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
 
     private void place(boolean manual) {
         active = true; // if the guard is not picked yet, the waypoints appear once it is
+        cleared = false;
         Vec3 ref = pickReference();
         if (ref == null) {
             Chat.say(noReference());
@@ -201,11 +205,14 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
                 me[0] - guard[0], me[1] - guard[1], me[2] - guard[2]));
     }
 
-    private void clearWaypoints() { active = false; }
+    private void clearWaypoints() { active = false; cleared = true; }
+
+    private boolean showing() { return isEnabled() && (active || !requireKey.get() && !cleared); }
 
     /** Testing switch: with the key requirement off, the waypoints show as soon as the door guard is picked. */
     public void toggleRequireKey() {
         requireKey.toggle();
+        cleared = false;
         ConfigManager.save();
         if (requireKey.get()) {
             Chat.say("Jungle waypoints need the key hand-in again.");
@@ -220,16 +227,16 @@ public class JungleCheeseFeature extends Feature implements CrystalHollowsState.
     }
 
     @Override public void onCrystalCollected(String crystal, Vec3 pos) {
-        if (active && "Amethyst".equals(crystal)) {
-            clearWaypoints();
-            Chat.say("Amethyst collected - jungle cheese waypoints cleared.");
-        }
+        if (!"Amethyst".equals(crystal)) return;
+        boolean onScreen = showing() && pickReference() != null;
+        clearWaypoints();
+        if (onScreen) Chat.say("Amethyst collected, jungle cheese waypoints cleared.");
     }
 
-    @Override public void onLobbyChange() { active = false; rightHand = null; }
+    @Override public void onLobbyChange() { active = false; cleared = false; rightHand = null; }
 
     private void render(WorldRender.Frame f) {
-        if (!isEnabled() || (requireKey.get() && !active) || !state.inCrystalHollows() || !state.lobbyReady()) return;
+        if (!showing() || !state.inCrystalHollows() || !state.lobbyReady()) return;
         Vec3 ref = pickReference();
         if (ref == null) return;
         Vec3 cam = f.cameraPos();

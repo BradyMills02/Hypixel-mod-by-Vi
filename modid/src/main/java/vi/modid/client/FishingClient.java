@@ -28,14 +28,19 @@ public final class FishingClient {
     private static final Pattern TROPHY_ARMOR = Pattern.compile("^(?:(?:BRONZE|SILVER|GOLD|DIAMOND)_HUNTER|EMBER)_(?:HELMET|CHESTPLATE|LEGGINGS|BOOTS)$");
     private static final long TROPHY_MEMORY_MS = 10 * 60_000;
     private static final long CAST_BAIT_LINK_MS = 4_000;
+    private static final int LAND_WAIT_TICKS = 60; // a bobber that isn't in water or lava by now won't be
 
     private static FishingFeature feature;
     private static int ticks, lastHookId = -1, hookTicks;
     private static boolean lava;
+    private static boolean castWaiting; // thrown but not counted yet: what it lands in decides the fishing type
     private static long lastCast, lastTrophyFish, lastTrophyFrog, lastRodHeld;
     private static Map<String, Long> lastBait;
     private static final Map<String, Long> lastBaitUse = new HashMap<>();
     private static boolean trophyArmor;
+    private static String lastIsland = "";                        // the last island we were sure about
+    private static boolean tabShowsArea;
+    private static String pileArea = "Unknown", autoType = "Water"; // where and what you last fished
 
     private FishingClient() {}
 
@@ -50,18 +55,21 @@ public final class FishingClient {
             long now = System.currentTimeMillis();
             if (feature.debug.get()) SkyHubClient.LOGGER.info("[fishing chat] '{}' -> {}", plain, e);
             if (e.kind() == FishingChat.Kind.TROPHY) { if (e.frog()) lastTrophyFrog = now; else lastTrophyFish = now; }
-            updateBucket(); // so a trophy switches the bucket before it's counted
+            feature.tracker().activity(now);
+            updateBucket(); // so a trophy or a new island switches the bucket before it's counted
             feature.tracker().onChat(e, now);
         });
 
         ItemFeed.listen(() -> feature.isEnabled(), (name, amount, source) -> {
             if (!feature.isEnabled()) return;
-            feature.tracker().onItem(name, amount, System.currentTimeMillis(), feature.pauseMs());
+            var wood = vi.modid.core.Features.FORAGING; // chopped since your last cast: the Foraging Tracker counts it
+            if (wood != null && wood.active() && wood.tracker().lastActivity() > feature.tracker().lastActivity()) return;
+            feature.tracker().onItem(name, amount, source == ItemFeed.Source.SACK, System.currentTimeMillis(), feature.lootWindowMs());
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(FishingClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.save());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> feature.saveOnExit());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feature.saveOnExit());
 
         HudManager.register(new HudWidget("Fishing Profit", f.profitX, f.profitY, f.profitScale,
                 () -> f.isEnabled() && f.showProfit.get() && visibleNow(), preview -> FishingHud.profit(f, preview)).interactive()
@@ -74,52 +82,91 @@ public final class FishingClient {
     /** Panels show while you're fishing, holding a rod, or for 10 minutes after. */
     static boolean visibleNow() {
         long now = System.currentTimeMillis();
-        return feature.tracker().fishingRecently(now, Math.max(feature.pauseMs(), 10 * 60_000)) || now - lastRodHeld < 60_000;
+        return feature.tracker().fishingRecently(now, Math.max(feature.lootWindowMs(), 10 * 60_000)) || now - lastRodHeld < 60_000;
     }
 
     private static void tick(Minecraft mc) {
         feature.tick();
-        if (!feature.isEnabled() || mc.player == null) { lastHookId = -1; lastBait = null; return; }
+        if (!feature.isEnabled() || mc.player == null) { lastHookId = -1; castWaiting = false; lastBait = null; return; }
         long now = System.currentTimeMillis();
         ticks++;
 
-        ItemStack held = mc.player.getMainHandItem();
-        if (Text.itemTypeIs(held, "FISHING ROD", "FISHING WEAPON") || held.getItem() == net.minecraft.world.item.Items.FISHING_ROD) lastRodHeld = now;
+        boolean rod = isRod(mc.player.getMainHandItem());
+        if (rod) lastRodHeld = now;
 
-        // casts: every new bobber entity is a cast
-        FishingHook hook = mc.player.fishing;
-        if (hook != null) {
-            if (hook.getId() != lastHookId) {
-                lastHookId = hook.getId();
-                hookTicks = 0;
-                lastCast = now;
-                updateBucket();
-                feature.tracker().onCast(now);
-            }
-            // once the bobber has settled, see whether it's in lava or water
-            if (++hookTicks >= 10) {
-                if (hook.isInLava()) lava = true;
-                else if (hook.isInWater()) lava = false;
-            }
-        } else {
-            lastHookId = -1;
-        }
+        watchBobber(mc.player.fishing, rod, now);
 
         if (ticks % 10 == 0) {
             trophyArmor = false;
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                 if (TROPHY_ARMOR.matcher(Text.skyblockId(mc.player.getItemBySlot(slot))).matches()) { trophyArmor = true; break; }
             }
+            watchIsland(now);
             updateBucket();
-            readBait(mc, now);
+            if (!castWaiting || mc.gui.screen() != null) readBait(mc, now); // bait goes with the cast, into the same pile
         }
     }
 
+    /**
+     * A real fishing rod: SkyBlock ends its lore with "... FISHING ROD". A Grappling Hook (which throws a bobber too) and
+     * the whips are also Minecraft fishing rods, but their last line says something else.
+     */
+    static boolean isRod(ItemStack s) { return Text.itemTypeIs(s, "FISHING ROD", "FISHING WEAPON"); }
+
+    /** The island you're on, "" while it isn't known. A tab list that never shows it is replaced by Hypixel's own location. */
+    static String island() {
+        if (!SkyBlockLocation.island().isEmpty()) { tabShowsArea = true; return SkyBlockLocation.islandKey(); }
+        String map = tabShowsArea ? null : vi.modid.lodestone.HypixelLocation.currentMap(); // empty for a moment after a warp
+        return map == null ? "" : map;
+    }
+
+    /**
+     * Casts: every new bobber entity is a cast, if a real rod threw it. It counts once it has settled in water or lava,
+     * so the first cast after switching between the two goes into the right pile.
+     */
+    private static void watchBobber(FishingHook hook, boolean rod, long now) {
+        if (hook == null) { countCast(now); lastHookId = -1; return; } // reeled in
+        if (hook.getId() != lastHookId) {
+            countCast(now); // reeled in and thrown again within one tick
+            lastHookId = hook.getId();
+            hookTicks = 0;
+            castWaiting = rod;
+            if (rod) lastCast = now;
+        }
+        if (!castWaiting || ++hookTicks < 10) return;
+        boolean inLava = hook.isInLava();
+        if (inLava || hook.isInWater()) { lava = inLava; countCast(now); }
+        else if (hookTicks >= LAND_WAIT_TICKS) countCast(now);
+    }
+
+    /** Counts the cast that was waiting, if there is one. */
+    private static void countCast(long now) {
+        if (!castWaiting) return;
+        castWaiting = false;
+        feature.tracker().activity(now);
+        updateBucket();
+        feature.tracker().onCast(now);
+    }
+
+    /** Going to another island ends the fishing. */
+    private static void watchIsland(long now) {
+        String here = island();
+        if (here.isEmpty()) return;
+        if (!lastIsland.isEmpty() && !here.equals(lastIsland)) feature.tracker().left(now);
+        lastIsland = here;
+    }
+
+    /** The pile follows where you fish, not where you are: warping to the Hub to sell keeps the pile you were filling. */
     private static void updateBucket() {
         long now = System.currentTimeMillis();
-        String type = feature.resolveType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
-                now - lastTrophyFish < TROPHY_MEMORY_MS, now - lastTrophyFrog < TROPHY_MEMORY_MS);
-        feature.tracker().setBucket(FishingTracker.key(SkyBlockLocation.islandKey(), type));
+        String type = feature.type.get();
+        boolean loading = SkyBlockLocation.island().isEmpty() && !pileArea.equals("Unknown"); // the tab list is empty just after a warp
+        if (!loading && !feature.tracker().hasLeft()) {
+            pileArea = SkyBlockLocation.islandKey();
+            autoType = feature.autoType(lava, SkyBlockLocation.isCrimsonIsle(), SkyBlockLocation.isLotusAtoll(), trophyArmor,
+                    now - lastTrophyFish < TROPHY_MEMORY_MS, now - lastTrophyFrog < TROPHY_MEMORY_MS);
+        }
+        feature.tracker().setBucket(FishingTracker.key(pileArea, FishingFeature.AUTO.equals(type) ? autoType : type));
     }
 
     /** "Auto: Water" / "Trophy Fish" for the panel's type button. */

@@ -13,7 +13,7 @@ public final class Route {
     }
 
     public String name;
-    /** Island key (SkyBlockLocation.islandKey) the route was made or imported on. The route only shows there. */
+    /** Island (RoutesFeature.currentIsland) the route was made or imported on. The route only shows there. */
     public String island;
     public List<Point> points = new ArrayList<>();
 

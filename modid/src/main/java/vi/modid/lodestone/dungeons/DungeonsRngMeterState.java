@@ -1,5 +1,6 @@
 package vi.modid.lodestone.dungeons;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,9 +39,14 @@ public final class DungeonsRngMeterState {
 	private Logger logger;
 	private Map<String, Entry> entries = new LinkedHashMap<>();
 
-	public void load(Path configDir, Logger logger) {
+	public void init(Logger logger) {
 		this.logger = logger;
-		this.file = configDir.resolve("skyhub_lodestone_dungeons_rng_meter.json");
+		Profiles.store(() -> {}, this::load); // saved on every change
+	}
+
+	private void load() {
+		file = Profiles.file("skyhub_lodestone_dungeons_rng_meter.json");
+		entries = new LinkedHashMap<>();
 		Map<String, Entry> loaded = SafeFiles.readJson(file, GSON,
 				new TypeToken<LinkedHashMap<String, Entry>>() {
 				}.getType(), logger);
@@ -60,7 +66,7 @@ public final class DungeonsRngMeterState {
 		}
 	}
 
-	/** Whichever active floor was touched most recently (selected, anchored, or ran) -- there's no real "deselect" signal, so every floor ever selected stays active forever. */
+	/** Whichever active floor was touched most recently (selected, menu read, or run) -- there's no real "deselect" signal, so every floor ever selected stays active forever. */
 	public Map.Entry<String, Entry> mostRecentActiveFloor() {
 		Map.Entry<String, Entry> best = null;
 		long bestMillis = -1;
@@ -69,7 +75,7 @@ public final class DungeonsRngMeterState {
 			if (!entry.active) {
 				continue;
 			}
-			long touched = Math.max(entry.selectedAtMillis, entry.anchorAtMillis);
+			long touched = Math.max(entry.lastRunAtMillis, Math.max(entry.selectedAtMillis, entry.anchorAtMillis));
 			if (touched > bestMillis) {
 				bestMillis = touched;
 				best = mapEntry;
@@ -136,6 +142,7 @@ public final class DungeonsRngMeterState {
 			entry.runDeltasSinceAnchor.add(delta);
 		}
 		entry.runsSinceSelected++;
+		entry.lastRunAtMillis = System.currentTimeMillis();
 		save();
 	}
 
@@ -149,6 +156,7 @@ public final class DungeonsRngMeterState {
 		public Long anchorStoredScore;
 		public Long requiredScore;
 		public long anchorAtMillis;
+		public long lastRunAtMillis;
 		public List<Double> runDeltasSinceAnchor = new ArrayList<>();
 	}
 }

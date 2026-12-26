@@ -3,7 +3,6 @@ package vi.modid.client;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -13,40 +12,44 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
+import vi.modid.hud.Panel;
 import vi.modid.lodestone.HypixelLocation;
 import vi.modid.lodestone.PeriodTracker;
 import vi.modid.lodestone.glacite.GlaciteItems;
 import vi.modid.lodestone.glacite.MineshaftAdvisor;
 import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
-import vi.modid.lodestone.sacks.PendingCraftOffsets;
+import vi.modid.lodestone.sacks.SackLedger;
 import vi.modid.lodestone.sacks.SackMessages;
 import vi.modid.skyblock.Text;
+import vi.modid.tracker.TrackerUi;
 
 /**
- * Minecraft-facing glue for Glacite Tunnels: sack chat hook (with the gemstone-tier and
- * Supercraft corrections), Frozen Corpse loot block chat hook, tick hook, HUD overlay.
+ * Minecraft-facing glue for Glacite Tunnels: sack chat hook, Frozen Corpse loot block chat hook, tick hook, HUD overlay.
  * Same shape as {@code MiningProfitClient} on purpose, for consistency with the rest of
  * this repo.
  */
 public final class GlaciteTunnelsClient {
-	private static final int BG = 0x00000000, TITLE = 0xFF4FC3F7, WHITE = 0xFFFFFFFF,
-			GOLD = 0xFFFFD54F, GRAY = 0xFFAAAAAA, RED = 0xFFFF7070, GREEN = 0xFF7CFC9C;
-	private static final long GEM_RATIO = SackMessages.gemTierRatio();
+	private static final long GEM_RATIO = 80;
 	private static final String KEY_COST_PSEUDO_ITEM = "__glacite_key_cost";
 
-	private static final Pattern CORPSE_TITLE = Pattern.compile("(LAPIS|TUNGSTEN|UMBER) CORPSE LOOT!");
+	private static final Pattern CORPSE_TITLE = Pattern.compile("(LAPIS|TUNGSTEN|UMBER|VANGUARD) CORPSE LOOT!");
+	private static final String KEY_SAVED = "LUCKY! Your Resourceful perk saved your key from being consumed!";
 	private static final Pattern BONUS_DROP = Pattern.compile("\\+\\d+ bonus drop!");
 	private static final Pattern ITEM_LINE = Pattern.compile("(.+?)(?:\\s+x([\\d,]+))?");
 
 	private static GlaciteTunnelsFeature feature;
-	private static final PendingCraftOffsets CRAFT_OFFSETS = new PendingCraftOffsets();
+	private static final SackLedger LEDGER = new SackLedger(true);
 	private static String currentCorpseType;
+	private static boolean keySaved;
+	private static double lastKeyCost;
+	private static long lastKeyAt;
 
-	private record Row(String left, String right, int leftColor, int rightColor) {
-	}
+	private static ItemStack icon;
 
 	private GlaciteTunnelsClient() {
 	}
@@ -55,8 +58,12 @@ public final class GlaciteTunnelsClient {
 		feature = f;
 
 		vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
-			if (overlay || !feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
+			if (overlay) {
+				return;
+			}
+			if (!feature.isEnabled() || !HypixelLocation.isInGlaciteTunnels()) {
 				currentCorpseType = null;
+				keySaved = false;
 				return;
 			}
 
@@ -68,6 +75,7 @@ public final class GlaciteTunnelsClient {
 				return;
 			}
 
+			LEDGER.onChat(trimmed);
 			onCorpseLine(trimmed, plain);
 		});
 
@@ -78,7 +86,7 @@ public final class GlaciteTunnelsClient {
 		// class doc) -- so real location gating here goes through the check
 		// below instead, same as the chat parsing already does.
 		HudManager.register(new HudWidget("Glacite Tunnels Profit", f.hudX, f.hudY, f.hudScale,
-				() -> f.isEnabled() && f.showPanel.get() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content)
+				() -> f.isEnabled() && f.showPanel.get() && HypixelLocation.isInGlaciteTunnels(), GlaciteTunnelsClient::content).interactive()
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.MINING));
 
 		MineshaftAdvisor.register(f, GlaciteTunnelsFeature.LOGGER);
@@ -115,52 +123,32 @@ public final class GlaciteTunnelsClient {
 
 	private static void onSacksMessage(net.minecraft.network.chat.Component message, String plain) {
 		String hover = Text.allHoverText(message);
-		if (hover == null) {
+		if (hover == null || vi.modid.skyblock.ItemFeed.sackMenuRecently()) { // items put into sacks from their menu
 			return;
 		}
 		if (feature.debug.get()) {
 			GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] '{}' hover: '{}'", plain, hover);
 		}
 
-		Set<String> removed = SackMessages.removedItemNames(hover);
-		Set<String> added = SackMessages.addedItemNames(hover);
-
-		SackMessages.forEachRemovedItem(hover, (name, amount) -> {
-			String nextTier = SackMessages.nextGemTierFor(name);
-			if (nextTier == null || !GlaciteItems.SACK_ITEMS.contains(nextTier) || amount < GEM_RATIO) {
-				return;
+		for (SackLedger.Change change : LEDGER.read(hover)) {
+			if (GlaciteItems.SACK_ITEMS.contains(change.name())) {
+				feature.addOre(change.name(), change.amount());
+			} else if (feature.debug.get()) {
+				GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] item not in allow-list: '{}' x{}", change.name(), change.amount());
 			}
-			long crafted = amount / GEM_RATIO;
-			if (crafted > 0) {
-				CRAFT_OFFSETS.record(nextTier, crafted);
-			}
-		});
-
-		SackMessages.forEachAddedItem(hover, (name, amount) -> {
-			if (!GlaciteItems.SACK_ITEMS.contains(name)) {
-				if (feature.debug.get()) {
-					GlaciteTunnelsFeature.LOGGER.info("[GlaciteSacks] item not in allow-list: '{}' x{}", name, amount);
-				}
-				return;
-			}
-			String rawName = name.startsWith("Enchanted ") ? name.substring("Enchanted ".length()) : null;
-			if (rawName != null && (removed.contains(rawName) || added.contains(rawName))) {
-				return;
-			}
-			long net = CRAFT_OFFSETS.consume(name, amount);
-			if (net > 0) {
-				feature.ore.addDelta(name, net, feature.pauseMs());
-			}
-		});
-
-		SackMessages.ifSupercraftMessage(plain, (name, amount) -> {
-			if (GlaciteItems.SACK_ITEMS.contains(name)) {
-				CRAFT_OFFSETS.record(name, amount);
-			}
-		});
+		}
 	}
 
 	private static void onCorpseLine(String trimmed, String rawLine) {
+		if (trimmed.equals(KEY_SAVED)) { // may come before or just after the loot
+			if (System.currentTimeMillis() - lastKeyAt < 5_000) {
+				feature.addCorpse(KEY_COST_PSEUDO_ITEM, -lastKeyCost);
+				lastKeyAt = 0;
+			} else {
+				keySaved = true;
+			}
+			return;
+		}
 		Matcher titleMatch = CORPSE_TITLE.matcher(trimmed);
 		if (titleMatch.matches()) {
 			currentCorpseType = titleMatch.group(1);
@@ -170,15 +158,22 @@ public final class GlaciteTunnelsClient {
 			return;
 		}
 		if (isClosingBar(trimmed)) {
-			if (!"LAPIS".equals(currentCorpseType)) {
-				String keyName = "UMBER".equals(currentCorpseType) ? "Umber Key" : "Tungsten Key";
-				String keyId = GlaciteItems.bazaarId(keyName);
-				double keyCost = keyId != null ? feature.prices.buyOrder(keyId) : 0;
+			String keyName = switch (currentCorpseType) {
+				case "UMBER" -> "Umber Key";
+				case "TUNGSTEN" -> "Tungsten Key";
+				case "VANGUARD" -> "Skeleton Key";
+				default -> null; // Lapis corpses need no key
+			};
+			if (keyName != null && !keySaved) {
+				double keyCost = feature.prices.buyOrder(GlaciteItems.bazaarId(keyName));
 				if (keyCost > 0) {
-					feature.corpse.addDelta(KEY_COST_PSEUDO_ITEM, keyCost, feature.pauseMs());
+					feature.addCorpse(KEY_COST_PSEUDO_ITEM, keyCost);
+					lastKeyCost = keyCost;
+					lastKeyAt = System.currentTimeMillis();
 				}
 			}
 			currentCorpseType = null;
+			keySaved = false;
 			return;
 		}
 		if (trimmed.isEmpty() || trimmed.equals("REWARDS") || BONUS_DROP.matcher(trimmed).matches()) {
@@ -201,7 +196,7 @@ public final class GlaciteTunnelsClient {
 		if (feature.debug.get()) {
 			GlaciteTunnelsFeature.LOGGER.info("[GlaciteCorpse] {} corpse loot: {} x{}", currentCorpseType, name, qty);
 		}
-		feature.corpse.addDelta(name, qty, feature.pauseMs());
+		feature.addCorpse(name, qty);
 	}
 
 	private static boolean isClosingBar(String trimmed) {
@@ -219,16 +214,16 @@ public final class GlaciteTunnelsClient {
 	// -------------------------------------------------------------- display
 
 	private static HudWidget.Content content(boolean preview) {
-		Minecraft mc = Minecraft.getInstance();
+		if (icon == null) icon = new ItemStack(Items.PACKED_ICE);
 		PeriodTracker.Mode mode = feature.mode();
-		List<Row> rows = new ArrayList<>();
-		rows.add(new Row("Glacite Tunnels", feature.ore.isPaused(mode, feature.pauseMs()) ? "Paused" : "", TITLE, GRAY));
+		Panel p = new Panel("Glacite Tunnels", Panel.BLUE, icon);
 
 		if (preview) {
-			rows.add(new Row("Profit", "890K", WHITE, GOLD));
-			rows.add(new Row("Profit/hr", "1.78M/h", WHITE, GOLD));
-			rows.add(new Row("3x Flawless Onyx Gemstone", "240K", WHITE, GOLD));
-			return fixedContent(mc, rows);
+			p.line("Flawless Onyx Gemstone", Panel.WHITE, "x3", Panel.AQUA, "240K", Panel.GOLD);
+			p.divider();
+			p.line("Profit", Panel.LABEL, "890K", Panel.GREEN, "1.78M/h", Panel.AQUA);
+			p.line("Time", Panel.LABEL, "30m 0s", Panel.WHITE, "", Panel.GRAY);
+			return footer(p);
 		}
 
 		Map<String, Double> values = new HashMap<>();
@@ -236,15 +231,16 @@ public final class GlaciteTunnelsClient {
 		boolean oreStarted = !feature.ore.items(mode).isEmpty();
 		boolean corpseStarted = !feature.corpse.items(mode).isEmpty();
 		if (!oreStarted && !corpseStarted) {
-			rows.add(new Row("Waiting for sack/corpse items...", "", GRAY, GRAY));
-			return fixedContent(mc, rows);
+			p.note("Waiting for sack/corpse items...", Panel.GRAY);
+			for (String line : SackMessages.SETTING_NEEDED) {
+				p.note(line, Panel.GRAY);
+			}
+			return footer(p);
 		}
 
 		Map<String, Long> cascaded = cascadeGemstones(feature.ore.items(mode));
 		for (Map.Entry<String, Long> e : cascaded.entrySet()) {
-			String id = GlaciteItems.bazaarId(e.getKey());
-			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue() * price * (1 - feature.tax.get() / 100.0);
+			double value = worth(e.getKey(), e.getValue());
 			values.put(e.getKey(), value);
 			oreTotal += value;
 		}
@@ -253,24 +249,12 @@ public final class GlaciteTunnelsClient {
 				keySpent += e.getValue().count;
 				continue;
 			}
-			String id = GlaciteItems.bazaarId(e.getKey());
-			double price = id != null ? feature.prices.price(id, feature.sellOffer()) : 0;
-			double value = e.getValue().count * price * (1 - feature.tax.get() / 100.0);
+			double value = worth(e.getKey(), e.getValue().count);
 			values.merge(e.getKey(), value, Double::sum);
 			corpseTotal += value;
 		}
 		double total = oreTotal + corpseTotal - keySpent;
-
 		long activeMs = Math.max(feature.ore.activeMs(mode, feature.pauseMs()), feature.corpse.activeMs(mode, feature.pauseMs()));
-		rows.add(new Row("Profit", Text.coins(total), WHITE, total >= 0 ? GREEN : RED));
-		rows.add(new Row("Profit/hr", Text.rate(total, activeMs, true), WHITE, GOLD));
-		rows.add(new Row("Time", Text.duration(activeMs), WHITE, GRAY));
-		rows.add(new Row("Spent on keys", Text.coins(keySpent), WHITE, RED));
-		double oreRate = activeMs > 0 ? oreTotal / (activeMs / 3_600_000.0) : 0;
-		rows.add(new Row("No Corpses", Text.coins(oreTotal) + " (" + Text.coins(oreRate) + "/hr)", WHITE, GRAY));
-		if (!feature.prices.isLoaded()) {
-			rows.add(new Row(feature.prices.status(), "", RED, GRAY));
-		}
 
 		List<Map.Entry<String, Double>> sorted = new ArrayList<>(values.entrySet());
 		sorted.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
@@ -285,16 +269,47 @@ public final class GlaciteTunnelsClient {
 		}
 		for (var e : sorted) {
 			if (shown++ >= max) {
-				rows.add(new Row("+" + (sorted.size() - max) + " more", "", GRAY, GRAY));
+				p.note("+" + (sorted.size() - max) + " more", Panel.GRAY);
 				break;
 			}
-			long count = countByName.getOrDefault(e.getKey(), 0L);
 			boolean priced = e.getValue() > 0;
-			rows.add(new Row(String.format(Locale.ROOT, "%,dx %s", count, e.getKey()),
-					priced ? Text.coins(e.getValue()) : "n/a", WHITE, priced ? GOLD : RED));
+			p.line(e.getKey(), Panel.WHITE, "x" + Text.count(countByName.getOrDefault(e.getKey(), 0L)), Panel.AQUA,
+					priced ? Text.coins(e.getValue()) : "n/a", priced ? Panel.GOLD : Panel.RED);
 		}
+		p.divider();
+		p.line("No Corpses", Panel.LABEL, Text.coins(oreTotal), Panel.WHITE, Text.rate(oreTotal, activeMs, true), Panel.AQUA);
+		p.line("Spent on keys", Panel.LABEL, Text.coins(keySpent), Panel.RED, "", Panel.GRAY);
+		p.line("Profit", Panel.LABEL, Text.coins(total), total >= 0 ? Panel.GREEN : Panel.RED, Text.rate(total, activeMs, true), Panel.AQUA);
+		p.line("Time", Panel.LABEL, Text.duration(activeMs), Panel.WHITE,
+				feature.ore.isPaused(mode, feature.pauseMs()) ? "Paused" : "", Panel.GRAY);
+		if (!feature.prices.isLoaded()) {
+			p.note(feature.prices.status(), Panel.RED);
+		}
+		return footer(p);
+	}
 
-		return fixedContent(mc, rows);
+	/** For the Profit Summary: {ore, corpse loot, keys spent, active ms}, worked out the same way as the panel. */
+	public static double[] summary(PeriodTracker.Mode mode) {
+		feature.prices.tick();
+		feature.ore.tick(); // starts a new day even while the tracker is off
+		feature.corpse.tick();
+		double ore = 0, corpse = 0, keys = 0;
+		for (var e : cascadeGemstones(feature.ore.items(mode)).entrySet()) ore += worth(e.getKey(), e.getValue());
+		for (var e : feature.corpse.items(mode).entrySet()) {
+			if (KEY_COST_PSEUDO_ITEM.equals(e.getKey())) keys += e.getValue().count;
+			else corpse += worth(e.getKey(), e.getValue().count);
+		}
+		long activeMs = Math.max(feature.ore.activeMs(mode, feature.pauseMs()), feature.corpse.activeMs(mode, feature.pauseMs()));
+		return new double[]{ore, corpse, keys, activeMs};
+	}
+
+	private static double worth(String name, double count) {
+		String id = GlaciteItems.bazaarId(name);
+		return id == null ? 0 : count * feature.prices.price(id, feature.sellOffer()) * (1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction());
+	}
+
+	private static HudWidget.Content footer(Panel p) {
+		return TrackerUi.footer(p, feature.view, feature.resetArm, feature::resetSession).build();
 	}
 
 	/** Rough->Flawed->Fine->Flawless, 80-for-1 at every tier, remainder spills into the lower tier. Perfect tier (5 Flawless + Crystal) is a known cut, see the Feature's class doc. */
@@ -338,35 +353,5 @@ public final class GlaciteTunnelsClient {
 		if (count > 0) {
 			map.put(name, count);
 		}
-	}
-
-	private static HudWidget.Content fixedContent(Minecraft mc, List<Row> rows) {
-		int pad = 4, gap = 12, lineH = mc.font.lineHeight + 2;
-		int w = 0;
-		for (Row r : rows) {
-			w = Math.max(w, mc.font.width(r.left()) + (r.right().isEmpty() ? 0 : gap + mc.font.width(r.right())));
-		}
-		final int width = w + pad * 2, height = rows.size() * lineH + pad * 2 - 2;
-		return new HudWidget.Content() {
-			public int width() {
-				return width;
-			}
-
-			public int height() {
-				return height;
-			}
-
-			public void draw(GuiGraphicsExtractor g) {
-				g.fill(0, 0, width, height, BG);
-				int ty = pad;
-				for (Row r : rows) {
-					g.text(mc.font, r.left(), pad, ty, r.leftColor());
-					if (!r.right().isEmpty()) {
-						g.text(mc.font, r.right(), width - pad - mc.font.width(r.right()), ty, r.rightColor());
-					}
-					ty += lineH;
-				}
-			}
-		};
 	}
 }

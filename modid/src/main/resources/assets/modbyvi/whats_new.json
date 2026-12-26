@@ -1,5 +1,357 @@
 [
   {
+    "version": "0.36.0",
+    "title": "Greenhouse Planner",
+    "lines": [
+      "New: plan your greenhouse on a 10x10 grid. Open it under Farming, or type /lodestone greenhouse. It shows which mutations can grow in every free slot and what each plant does to the ones beside it.",
+      "Pick a mutation and press Suggest A Layout to get a layout with as many spots as possible. Mark your locked slots under My Slots and it only uses the others.",
+      "What To Grow lists every mutation by how many coins a day it should make at today's prices, which ones you can grow right now, and which you have not analyzed yet.",
+      "The Shopping List tab shows what a layout still needs, what you already have and what the rest costs.",
+      "Standing in your greenhouse, the plan shows on the real slots: blue is still missing, red is the wrong plant, brown is the wrong ground, yellow stays free. It never shows through walls.",
+      "New Greenhouse Panel: when it grows next, what is ready and what needs water, with alerts. Check a few plants with the Plant Diagnostics Tool so it can learn this."
+    ]
+  },
+  {
+    "version": "0.35.0",
+    "title": "Separate stats for each SkyBlock profile",
+    "lines": [
+      "Every SkyBlock profile now has its own stats and trackers: minions, profit trackers, Diana, fishing, slayer, dungeons, shards, the Pet Wheel, the Shopping List and more. They change by themselves when you switch profile.",
+      "What you had so far is kept and goes to the profile you played last. If that is the wrong one, go to the right profile and type /lodestone profile claim.",
+      "Minions from another profile that are already in your list stay there. Remove them one by one in the Minion Fuel settings.",
+      "Your settings, panel positions, prices, waypoints and routes are still the same on every profile."
+    ]
+  },
+  {
+    "version": "0.34.3",
+    "title": "No more burrow guesses in the air",
+    "lines": [
+      "Diana burrow guesses now only show on grass, where a burrow can really be. A guess that turns out to be in the air moves to the right spot or goes away.",
+      "Burrows with a plant, leaves or a fence on top are found too."
+    ]
+  },
+  {
+    "version": "0.34.2",
+    "title": "Dug burrows clear right away",
+    "lines": [
+      "A Diana burrow marker now goes away the moment you finish digging it, also if you already clicked another block or used your spade."
+    ]
+  },
+  {
+    "version": "0.34.1",
+    "title": "No false heal warning after a warp",
+    "lines": [
+      "The \"Low health: use Huge Heal!\" warning no longer pops up while a new island is still loading your health."
+    ]
+  },
+  {
+    "version": "0.34.0",
+    "title": "Timers, deployable alerts and pet XP rate",
+    "lines": [
+      "Booster Cookie and God Potion time left, with warnings (Items & Pets, off until you turn it on).",
+      "Deployable Alerts: time left on your own power orb, flare, mining lantern and more, with warnings when it runs out or you walk away (under Combat).",
+      "Active Pet panel can show pet XP per hour and time to max level (off until you turn it on).",
+      "New Test Mode and Test Checklist on the Dev tab, under Mod Settings.",
+      "None of these have been tried on Hypixel yet."
+    ]
+  },
+  {
+    "version": "0.34.0",
+    "title": "Bug fixes",
+    "lines": [
+      "Chest and reroll profit waits for prices instead of counting 0. Failed dungeon runs no longer count.",
+      "Fixed things Hypixel's new icons broke, like area detection and health.",
+      "Moving items into sacks from their menu no longer counts as loot. Other counting fixes.",
+      "Burrows are no longer forgotten just because you switched Hubs.",
+      "Dungeon Waypoints: a huge paste can no longer freeze the game, and a damaged file no longer crashes it.",
+      "Menus run smoother. Century Cakes no longer starts on top of Split or Steal.",
+      "Slayer per hour numbers include farming time, and Slayer panels read the right line of the sidebar.",
+      "Glacite ore is not counted twice when Mining Profit is off. NPC chat no longer counts as a shard.",
+      "Books with several enchants are priced by their best one."
+    ]
+  },
+  {
+    "version": "0.33.0",
+    "title": "Split or Steal rounds work whatever the NPC is called",
+    "lines": [
+      "The NPC that always splits changes its name, so games weren't counted. The mod now knows it by it splitting every round.",
+      "Games you already played are in your average now."
+    ]
+  },
+  {
+    "version": "0.32.2",
+    "title": "Bazaar items no longer count as profit",
+    "lines": [
+      "Items you collect or buy from the Bazaar no longer count in Mining Profit when they go into your sacks.",
+      "The same goes for items you get back from a cancelled sell offer.",
+      "Glacite Tunnels, Diana, Fishing, Foraging and Inferno Minion Profit ignore them too."
+    ]
+  },
+  {
+    "version": "0.32.0",
+    "title": "Taken secrets hide their waypoint",
+    "lines": [
+      "In Dungeon Waypoints, a secret's waypoint now goes away once the chest, lever, essence, item or bat is taken. It is back next run.",
+      "Import your waypoints once more after updating. The old import didn't save which ones are secrets.",
+      "Turn it off with 'Hide A Secret Once It's Taken'."
+    ]
+  },
+  {
+    "version": "0.31.0",
+    "title": "Dungeon waypoints from Odin",
+    "lines": [
+      "You can now import dungeon waypoints made for Odin. They show in the room you are in, with their colors and names.",
+      "Copy the waypoint text, then go to Dungeons, Map, Dungeon Waypoints, turn it on and press Import. /vidwp import works too.",
+      "Walls hide them, so you see a waypoint once it is in view.",
+      "It is a beta: if a room shows nothing, turn on the Dungeon Debug Log and send the log."
+    ]
+  },
+  {
+    "version": "0.30.0",
+    "title": "Diana panels show Event, Total or Session",
+    "lines": [
+      "Every Diana panel now has three views: Event (the current mayor term), Total (all events together) and Session.",
+      "Daily is gone from the Diana panels. A panel that was on Daily now shows Event.",
+      "Burrow Speed has an Event view too.",
+      "To switch, open your inventory and click the grey word at the bottom of a panel."
+    ]
+  },
+  {
+    "version": "0.29.0",
+    "title": "Diana hides without a Griffin",
+    "lines": [
+      "Diana panels, burrow markers, hints and mob glow now hide while you don't have a Griffin out.",
+      "They stay for a minute after you swap pets, and while you fight a mob you dug up. Everything keeps counting.",
+      "Change it under Events, Diana, 'Only With A Griffin'."
+    ]
+  },
+  {
+    "version": "0.28.2",
+    "title": "Old burrows clear themselves",
+    "lines": [
+      "Diana burrow markers now reset once you have been out of the Hub for 2 minutes. Logging off counts too.",
+      "Change the time in Burrow Finder: 'Forget Burrows After Leaving The Hub'. It replaces 'Forget Burrows When I Leave'.",
+      "Your remembered burrow spots, travel times and Burrow Speed numbers stay."
+    ]
+  },
+  {
+    "version": "0.28.1",
+    "title": "Burrow markers only in the Hub",
+    "lines": [
+      "Diana burrow markers, lines and warp tips no longer show on your private island or anywhere else outside the Hub.",
+      "Your burrows are still there when you come back to the Hub."
+    ]
+  },
+  {
+    "version": "0.28.0",
+    "title": "Past Diana events",
+    "lines": [
+      "New Past Diana Events screen in the Diana Tracker settings. It lists every event with its burrows, time and profit. Click one to see its drops and mobs.",
+      "If you use SBO, press Import from SBO to bring in the events it saved, and catch up the current one. It keeps the higher number of the two mods, so nothing is counted twice, and you can press it again later.",
+      "It only reads the SBO files on your own computer, for the account you are playing on."
+    ]
+  },
+  {
+    "version": "0.27.0",
+    "title": "More burrows per hour",
+    "lines": [
+      "New Burrow Speed panel in Events > Diana: burrows per hour now against your best, and how long you spend traveling, fighting, searching and digging.",
+      "The Burrow Finder learns how fast you travel and how long warps take, and only suggests a warp that saves you time. It also shows how many seconds it saves.",
+      "It remembers every spot where you have found a burrow, and tries those first when an arrow fits several places."
+    ]
+  },
+  {
+    "version": "0.26.1",
+    "title": "Burrow markers stay up close",
+    "lines": [
+      "Fixed Diana burrow markers that could disappear when you got close, mostly when you switch between your spade and a weapon.",
+      "A burrow whose mob you are still fighting keeps its marker."
+    ]
+  },
+  {
+    "version": "0.26.0",
+    "title": "Century Cake reminder",
+    "lines": [
+      "New Century Cake Reminder in Items & Pets. It remembers when you ate each cake and tells you 30 minutes before they run out, and again when they have.",
+      "Cakes last 48 real hours, so the time keeps counting while the game is closed. Each SkyBlock profile has its own times.",
+      "A small panel shows how many cakes are active during the last 3 hours. You can show it always or never.",
+      "It is on from the start. It only knows about cakes you eat from this version on, so eat them once to start the times."
+    ]
+  },
+  {
+    "version": "0.25.0",
+    "title": "Solid burrows and Dungeon Profit",
+    "lines": [
+      "Diana burrows are now marked with a block of solid color instead of an outline.",
+      "New Dungeon Profit panel: runs, chests, loot, what you paid, rerolls, profit per hour and per floor. Dungeons are in Profit Summary too.",
+      "Dungeon Profit has not been tried in a real run yet.",
+      "The item search is one slot wider and one slot taller."
+    ]
+  },
+  {
+    "version": "0.24.1",
+    "title": "Easier to read crystal lines",
+    "lines": [
+      "The names on the Crystal Hollows run lines are bigger.",
+      "When several run orders are equally short, Shortest Run now starts with the closest crystal.",
+      "Item Search now uses the mod's own colours."
+    ]
+  },
+  {
+    "version": "0.24.0",
+    "title": "Crystal Hollows lines in run order",
+    "lines": [
+      "Numbered lines join the crystal places found in this lobby, in the order to do them, starting at the nucleus.",
+      "Blue lines are walked. Yellow lines start at the nucleus, because warping there first is shorter. The place before says 'then warp here'.",
+      "Run Order picks the shortest run, or the closest place every time. Compare Both Orders In Chat shows how long each one is.",
+      "King Yolkar always comes right before the Goblin Queen, so King's Scent does not run out.",
+      "Walking Line To Next Stop is now off unless you turn it on.",
+      "Find Places By Their Blocks and /lodestone scan are gone. Places come from chat, NPCs, the Wishing Compass and Skyblocker."
+    ]
+  },
+  {
+    "version": "0.24.0",
+    "title": "New Item Search look",
+    "lines": [
+      "Item Search is now an item grid like SkyOcean's, with tabs, sorting and prices. Click an item to light up every place it is in. Shift click adds it to your shopping list."
+    ]
+  },
+  {
+    "version": "0.24.0",
+    "title": "Kuudra",
+    "lines": [
+      "New Kuudra Run panel: run time, each phase against your best, supplies and what to do now, with a summary after the run and a reminder to open your chest.",
+      "New Kuudra Profit panel: runs, chest loot, estimated key and reroll costs, and profit per key tier. Kuudra is in Profit Summary too.",
+      "Key costs use the shop prices from the wiki. Set Key Discount in Kuudra Profit to match your faction reputation, up to 20%.",
+      "These are new and have not been tried in a real run yet."
+    ]
+  },
+  {
+    "version": "0.23.0",
+    "title": "Split or Steal rounds with Marshall",
+    "lines": [
+      "When you use your Ubik's Cube on Marshall, a small panel shows the round you're on and your average number of rounds.",
+      "When the game ends, a chat line only you see says how many rounds you got and your average.",
+      "It's in the Rift tab. You can also count games with anyone, or keep the panel up the whole time you're in the Rift."
+    ]
+  },
+  {
+    "version": "0.22.0",
+    "title": "Sack counts stay up to date",
+    "lines": [
+      "Item Search and Shopping List update your sack counts from sack messages, so you do not need to reopen your sacks. Keep Sack Notifications on.",
+      "Sacks you have not opened yet are marked as partial. Each SkyBlock profile has its own remembered items."
+    ]
+  },
+  {
+    "version": "0.21.0",
+    "title": "Diana Burrow Finder",
+    "lines": [
+      "Burrows near you are marked as Start (green), Mob (red) or Treasure (gold).",
+      "After you dig one, the arrow above it is read to mark the block where the next burrow is. Using your spade's Echo does the same from its trail.",
+      "A line and a beam lead you to the next one, with its place in the chain (like 3/10) and its distance. The last burrow of a chain is yellow.",
+      "It shows which Hub warp gets you closer. Set a Warp Key in its Warps settings to use that warp with one press.",
+      "It says Use Spade when a chain is done and no burrow is near, or when an arrow could not be read.",
+      "It is on from the start, in Events > Diana > Burrow Finder. Turn off the burrow guesses of your other mods, or you will see everything twice."
+    ]
+  },
+  {
+    "version": "0.20.0",
+    "title": "Profit Summary, Item Search, Shopping List and dungeon update",
+    "lines": [
+      "Profit Summary: all your profit trackers in one menu, with Session, Daily, Total and a 14 day chart. Open it from Misc Settings or /lodestone profit.",
+      "Item Search: press O or type /lodestone search to find any item you own. Open each storage once so it learns it.",
+      "Shopping List: add any item and an amount. It shows beside your inventory with how many you have, and Bazaar items open in the Bazaar when clicked.",
+      "The Pet Wheel setting Equip From The Wheel is back. It is off until you turn it on. Your click on a slice is passed to that pet in the Pets menu.",
+      "Dungeon panels work when the tab list shows no location.",
+      "Reward Chest Value reads the new chest names, books, shards and essence, and ignores the Reroll button.",
+      "The score estimate counts blood and boss rooms, Prince and Bat points. The RNG Meter shows the last floor you ran.",
+      "Best splits are no longer saved after joining late. Party Finder and Spirit Leap handle more messages.",
+      "New and off by default: Secret Chime, and a reroll and Kismet Feather counter on the chest panel.",
+      "Enchanted books with one enchant, such as Chimera, show their Bazaar price.",
+      "Find Places By Their Blocks now marks a place only after you have seen some of its blocks yourself. It stays off unless you turn it on.",
+      "The angry particles over the Siamese Lynx you should hit are hidden while it glows. You can turn this off in Diana Mob Highlight.",
+      "New switch on the Dev tab, under Mod Settings: Show All Hidden Particles. It brings back every particle this mod hides."
+    ]
+  },
+  {
+    "version": "0.19.0",
+    "title": "Diana Mobs and Diana Treasures panels",
+    "lines": [
+      "Diana Mobs: every mob you dug out, rarest first, with its share of all mobs and mobs per hour. Your older mobs are already in it.",
+      "Diana Treasures: the same for treasure burrows. Griffin Feathers, Mythos Fragments and each coin size, with their share, what they are worth and treasures per hour. It starts counting with this version.",
+      "Diana Loot shows how often a mob gave its rare drop (like Chimeras per Inquisitor) and your profit per burrow.",
+      "The Diana panels have a dark box behind them. You can turn it off, change the order of the lines and hide panels in the Diana Tracker settings.",
+      "The first Griffin Feather you dig out after arriving in the Hub now counts too."
+    ]
+  },
+  {
+    "version": "0.18.0",
+    "title": "A Dev tab for all the debug settings",
+    "lines": [
+      "Every debug log switch and test tool now lives in one Dev tab at the bottom of the menu, instead of being spread over all the features.",
+      "They are sorted by tab, and each row says which feature it is for. Each group also tells you which switches are on.",
+      "Your on and off choices are kept."
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "title": "One Bazaar tax for the whole mod",
+    "lines": [
+      "Set your Bazaar tax once, in Mod Settings. Click the number and type your exact rate, like 1.125.",
+      "It replaces the separate tax settings in six trackers. If you had changed one, that rate is carried over.",
+      "Slayer Loot, Nucleus Run Profit, powder chests, the Hunting Tracker, Inferno Minions and dungeon Reward Chest Value now take the tax off too, so they show a little less than before."
+    ]
+  },
+  {
+    "version": "0.13.0",
+    "title": "New Crystal Hollows tools",
+    "lines": [
+      "Crystal Hollows Map: the areas, you, and every place found in this lobby. If you have Skyblocker, its places show up too.",
+      "Wishing Compass Solver: use a compass in two spots at least 8 blocks apart and it finds the place.",
+      "Metal Detector Helper: stand still in a few spots in the Mines of Divan and it marks the treasure.",
+      "Powder chests: a box, the time left, where the lock is, and a loot tracker with coins per hour.",
+      "Nucleus Run Profit, Worm & Scatha Alert with cooldown, and a glow on the Golden Goblin you spawned.",
+      "Crystal Hollows Area Walls are off until you turn them on. Everything is in the Mining tab."
+    ]
+  },
+  {
+    "version": "0.12.2",
+    "title": "Crystal Hollows block search is off again",
+    "lines": [
+      "Find Places By Their Blocks sees through walls, which Hypixel may not allow, so it is off unless you turn it on.",
+      "This update switches it off for everyone once. To use it, turn it on in Crystal Path Lines."
+    ]
+  },
+  {
+    "version": "0.12.1",
+    "title": "New tracker design",
+    "lines": [
+      "Trackers share one look, with no dark boxes.",
+      "Click the grey word under a tracker, with your inventory open, to see Session, Daily or Total (Diana also Event).",
+      "Reset Session appears under it in your inventory and needs two clicks.",
+      "Trackers pause after 1 minute of no activity. Change it per tracker with Pause When Idle."
+    ]
+  },
+  {
+    "version": "0.12.0",
+    "title": "A big round of bug fixes",
+    "lines": [
+      "Mining Profit prices items again. Selling, compacting and supercrafting no longer change your totals, and idle minutes are not counted.",
+      "Minion Profit no longer counts items twice with a Super Compactor. Reset its profit history once to clear the old extra.",
+      "Inferno profit per day is right with several slots. You can forget a single moved minion in the settings.",
+      "Fishing, foraging and Diana: loot goes to the right tracker after you warp, and only real rods and axes count.",
+      "Waypoints and routes work when the tab list shows no island, and routes move on when you cut a corner.",
+      "Alerts stack, fit the screen and show over open menus. Ragnarok is detected.",
+      "Active Pet Display, enchanted book prices, Vanguard corpses and Crystal Hollows hints are fixed or improved.",
+      "Slayer kills per hour counts long fights. Reset buttons ask Sure? first, and /lodestone help lists commands.",
+      "The menu key can be changed in Lodestone Settings, and Delete clears a key.",
+      "Profit per hour now starts at your first item, and the slayer kills per hour clock pauses when you stop.",
+      "Fewer double counts in Mining, Glacite and Diana when items are compacted or supercrafted.",
+      "Holding the pet wheel key no longer closes or reopens the wheel, and Forget All keeps your wheel lists.",
+      "Temporary waypoints clear when you change world. The RNG Meter reads its menu properly."
+    ]
+  },
+  {
     "version": "0.11.3",
     "title": "Diana Loot shows your rarest drops",
     "lines": [

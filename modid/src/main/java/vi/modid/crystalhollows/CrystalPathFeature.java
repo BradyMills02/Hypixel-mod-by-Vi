@@ -27,12 +27,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Crystal Hollows route. Locations come from Skyblocker's waypoints and are corrected by what you see yourself
+ * Crystal Hollows route. Locations come from HollowsPlaces (Skyblocker, chat, compass, NPCs) and are corrected by what you see yourself
  * (crystal pickups, areas you walk through), by Waypointer, and finally by the NPCs you have seen. Which crystals
  * you have comes from the tab list. While you are in a stop's area without its crystal the route stays there.
- * It draws a walkable line to the next stop, optional straight lines for the rest, and tells you when to warp. The
- * first time it leads towards each crystal in a lobby the line may dig through rock where that saves a lot. It never
- * warps, mines or moves you by itself: /warp cn is only sent when you press its key.
+ * It draws straight lines between the stops in the order to do them, marks where to warp back, and tells you when to
+ * warp. A walkable line to the next stop is optional; the first time it leads towards each crystal in a lobby that
+ * line may dig through rock where that saves a lot. It never warps, mines or moves you by itself: /warp cn is only sent
+ * when you press its key.
  */
 public class CrystalPathFeature extends Feature implements CrystalHollowsState.Listener {
     private static final int LINE = 0xFF4FC3F7, LATER = 0x884FC3F7, STRAIGHT = 0xAAFFAA00,
@@ -65,8 +66,12 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     /** How many route updates in a row (two a second) must say you left an area before the route moves on. */
     private static final int LEAVE_AREA_UPDATES = 3;
     private static final double ARRIVED = 8;
+    /** How long King's Scent lets you into the Goblin Queen's Den, unless the tab list still shows it after that. */
+    private static final long SCENT_MS = 20 * 60_000;
 
     private final CrystalHollowsState state;
+    private final HollowsPlaces places;
+    private volatile Map<String, Vec3> known = Map.of(); // the last answer of locations()
     private final Map<String, Vec3> seen = new LinkedHashMap<>();      // exact spots: crystal pickups
     private final Map<String, Vec3> npcs = new LinkedHashMap<>();      // NPCs seen: these beat every other source
     private final Map<String, Boolean> tab = new LinkedHashMap<>();    // crystal to held, as the tab list says
@@ -82,13 +87,17 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private String nextName;
     private Vec3 nextPos;
     private long lastWarp, partialAt;
-    final BlockScans scans;
     private Map<String, Vec3> stops = new LinkedHashMap<>();
     private record Detected(Vec3 pos, ClientLevel level) {}
     private final Map<String, Detected> detected = new LinkedHashMap<>(); // Waypointer's finds
     private static final Pattern WAYPOINTER = Pattern.compile("^\\[WP\\] Detected (.+?) at (-?\\d+),? (-?\\d+),? (-?\\d+)");
-    private RoutePlanner.Plan plan = new RoutePlanner.Plan(List.of(), 0, false);
-    private boolean kingDone;
+    private RoutePlanner.Plan plan = RoutePlanner.Plan.NONE; // what the route leads to now
+    private RoutePlanner.Plan run = RoutePlanner.Plan.NONE;  // the whole run from runStart, for the lines
+    private Vec3 runStart = NUCLEUS; // the last stop you finished, so the order does not change as you walk about
+    private Vec3 queenWaits; // the Queen's Den, while it can't be on the route because King Yolkar is not found yet
+    private boolean kingDone; // you have King's Scent
+    private long scentEnds, scentGoneAt; // scentGoneAt: 0 once the player has been told
+    private boolean kingHidden; // in Goblin Holdout, but it isn't known where King Yolkar is
 
     private PathFinder search;
     private PathFinder.Result path;
@@ -99,7 +108,13 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private Vec3 testGoal;
     private String lastPlanLog = "", lastLocationLog = "";
 
-    public final Setting.Bool walkable = add(new Setting.Bool("walkable", "Walkable Line To Next Stop", true));
+    private static final String SHORTEST = "Shortest Run", CLOSEST = "Closest First";
+
+    public final Setting.Bool runLines = add(new Setting.Bool("run_lines", "Lines Between Crystals In Run Order", true));
+    public final Setting.Choice runOrder = add(new Setting.Choice("run_order", "Run Order",
+            List.of(SHORTEST, CLOSEST), SHORTEST));
+    public final Setting.Action compare = add(new Setting.Action("compare_orders", "Compare Both Orders In Chat", "Compare",
+            this::compareOrders));
     public final Setting.Bool nucleus = add(new Setting.Bool("nucleus", "Route Ends At Nucleus", true));
     public final Setting.Bool warpHint = add(new Setting.Bool("warp_hint", "Show Warp Now Hint", true));
     public final Setting.Keybind warpKeybind = add(new Setting.Keybind("warp_key", "Warp Now Key"));
@@ -110,35 +125,35 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public final Setting.Slider nextX = add(new Setting.Slider("next_x", "Next Stop X (%)", 50, 0, 100, 1));
     public final Setting.Slider nextY = add(new Setting.Slider("next_y", "Next Stop Y (%)", 26, 0, 100, 1));
     public final Setting.Slider nextScale = add(new Setting.Slider("next_scale", "Next Stop Size", 1.0, 0.5, 3.0, 0.1));
-    public final Setting.Bool mining = add(new Setting.Bool("mining_route", "Mining Route The First Time", true));
-    public final Setting.Action rearm = add(new Setting.Action("mining_again", "Show Mining Routes Again", "Reset",
+    // Off by default, by VirusFlicks's choice. Not the id "walkable": configs saved that one as on.
+    public final Setting.Bool walkable = add(new Setting.Bool("walking_line", "Walking Line To Next Stop", false));
+    private final Setting.Group walking = add(new Setting.Group("walking", "Walking Line Settings"));
+    public final Setting.Bool mining = inWalking(new Setting.Bool("mining_route", "Mining Route The First Time", true));
+    public final Setting.Action rearm = inWalking(new Setting.Action("mining_again", "Show Mining Routes Again", "Reset",
             this::rearmMining));
-    public final Setting.Slider miningX = add(new Setting.Slider("mining_x", "Mining Line X (%)", 50, 0, 100, 1));
-    public final Setting.Slider miningY = add(new Setting.Slider("mining_y", "Mining Line Y (%)", 32, 0, 100, 1));
-    public final Setting.Slider miningScale = add(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
+    public final Setting.Slider miningX = inWalking(new Setting.Slider("mining_x", "Mining Line X (%)", 50, 0, 100, 1));
+    public final Setting.Slider miningY = inWalking(new Setting.Slider("mining_y", "Mining Line Y (%)", 32, 0, 100, 1));
+    public final Setting.Slider miningScale = inWalking(new Setting.Slider("mining_scale", "Mining Line Size", 1.0, 0.5, 3.0, 0.1));
     public final Setting.Bool markers = add(new Setting.Bool("markers", "Show Stop Labels", true));
-    public final Setting.Bool later = add(new Setting.Bool("later_stops", "Also Show Later Stops", false));
-    // On by the owner's choice. It finds places through walls, which Hypixel may not allow, so the name says so.
-    // New id on purpose: configs saved with the old "off" default must pick up the new one.
-    public final Setting.Bool blockSearch = add(new Setting.Bool("find_by_blocks",
-            "Find Places By Their Blocks (sees through walls)", true));
     // New id on purpose: configs saved with the old "on" default must pick up the new one.
-    public final Setting.Bool ignoreHeld = add(new Setting.Bool("test_show_held",
-            "Testing: Show Places I Already Have", false));
+    public final Setting.Bool ignoreHeld = addDev(new Setting.Bool("test_show_held",
+            "Show Places I Already Have", false));
     public final Setting.Slider width = add(new Setting.Slider("line_width", "Line Width", 8, 2, 16, 1));
     public final Setting.Action reset = add(new Setting.Action("reset", "Remembered Route", "Forget", this::forget));
-    public final Setting.Action test = add(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
+    public final Setting.Action test = addDev(new Setting.Action("test", "Draw A Test Path For 30 Seconds", "Test", this::startTest));
     public final Setting.Bool debug = add(new Setting.Bool("route_log", "Log Route (debug)", true));
 
-    public CrystalPathFeature(CrystalHollowsState state) {
+    public CrystalPathFeature(CrystalHollowsState state, HollowsPlaces places) {
         super("crystal_path", "Crystal Path Lines",
-                "Walkable route between the Crystal Hollows locations, with a warp hint and key.", Category.MINING);
+                "Lines between the Crystal Hollows locations in the best order to do them, with a warp hint and key.", Category.MINING);
         this.state = state;
+        this.places = places;
         state.addListener(this);
-        this.scans = new BlockScans(state, () -> isEnabled() && blockSearch.get());
         setEnabled(true);
         WorldRender.register(this::render);
     }
+
+    private <S extends Setting<?>> S inWalking(S s) { s.setGroup(walking); return add(s); }
 
     private void forget() {
         state.forgetCrystals();
@@ -160,13 +175,19 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         stayArea = "";
         walked.clear();
         walkedSpot.clear();
+        known = Map.of();
         mineDone.clear();
         outOfArea = 0;
+        run = RoutePlanner.Plan.NONE;
+        runStart = NUCLEUS;
+        queenWaits = null;
         nextName = null;
         nextPos = null;
         stops = new LinkedHashMap<>();
-        plan = new RoutePlanner.Plan(List.of(), 0, false);
+        plan = RoutePlanner.Plan.NONE;
         kingDone = false;
+        kingHidden = false;
+        scentGoneAt = 0;
         // a find made in the lobby we have just entered is still good
         detected.values().removeIf(d -> d.level() != Minecraft.getInstance().level);
         dropPath();
@@ -224,11 +245,19 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     public void onChatLine(String line) {
         if (CrystalText.kingSendsYouOn(line)) {
             kingDone = true;
+            scentEnds = System.currentTimeMillis() + SCENT_MS;
             queenNext = true;
             queenUnknownSaid = false;
+            Vec3 king = npcs.get(KING);
+            var player = Minecraft.getInstance().player;
+            if (king != null || player != null) runStart = king != null ? king : player.position();
             replanNow = true;
             dropPath();
             log("King Yolkar's message seen, Goblin Queen's Den is next");
+            return;
+        }
+        if (CrystalText.scentGone(line)) {
+            loseScent();
             return;
         }
         if (line.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) {
@@ -237,9 +266,30 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             kingDone = false;
             queenNext = false;
             templeOpen = false;
+            runStart = NUCLEUS;
             replanNow = true;
             dropPath();
             log("nucleus run finished, stops reset");
+        }
+    }
+
+    /** The Queen's Den is closed to you again until you have been back to the King. */
+    private void loseScent() {
+        if (!kingDone) return;
+        kingDone = false;
+        queenNext = false;
+        replanNow = true;
+        dropPath();
+        scentGoneAt = System.currentTimeMillis();
+        log("King's Scent is gone");
+    }
+
+    /** Taking the Amber crystal ends the scent too, so give that a moment to show up before sending anyone back. */
+    private void tellScentGone() {
+        if (scentGoneAt == 0 || System.currentTimeMillis() - scentGoneAt < 3_000) return;
+        scentGoneAt = 0;
+        if (!kingDone && !held.contains("Amber")) {
+            Chat.say("King's Scent has run out. See King Yolkar again before you go to the Goblin Queen's Den.");
         }
     }
 
@@ -262,7 +312,7 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         if (next == null) { dropPath(); return; }
         // if warping is shorter, show the walk from the nucleus side only once you are there
         if (walkable.get() && !plan.warpFirst()) follow(mc, next, stops.get(next));
-        else if (plan.warpFirst()) dropPath();
+        else dropPath();
     }
 
     /** What you have seen yourself. */
@@ -340,15 +390,14 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         return null;
     }
 
-    /** Best first: NPC, your block scan, Waypointer, a spot you saw, Skyblocker, then the middle of where you walked. */
+    /** Best first: NPC, Waypointer, a spot you saw, the shared list of places, then the middle of where you walked. */
     private Map<String, Vec3> locations() {
         Map<String, Vec3> out = new LinkedHashMap<>();
-        Map<String, Vec3> shared = SkyblockerBridge.read();
+        Map<String, Vec3> shared = places.positions();
         Map<String, String> source = new LinkedHashMap<>();
-        Map<String, Vec3> scanned = scans.stopPositions();
         for (String name : STOPS.keySet()) {
             Vec3 pos = shared.get(name);
-            if (pos != null) source.put(name, "skyblocker");
+            if (pos != null) source.put(name, "shared");
             double[] w = walked.get(name);
             if (w != null && pos == null) {
                 // the average creeps with every step you take; following it would make the line wobble
@@ -360,8 +409,6 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             if (exact != null) { pos = exact; source.put(name, "seen"); }
             Detected wp = detected.get(name);
             if (wp != null) { pos = wp.pos(); source.put(name, "waypointer"); }
-            Vec3 scan = scanned.get(name);
-            if (scan != null) { pos = scan; source.put(name, "scan"); }
             Vec3 npc = npc(name);
             if (npc != null) { pos = npc; source.put(name, "npc"); }
             if (pos != null) out.put(name, pos);
@@ -371,12 +418,22 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
                 .append(BlockPos.containing(v).toShortString()).append("; "));
         // only log when a location appears, changes source or moves noticeably
         String key = out.keySet().stream().map(n -> n + source.get(n)).reduce("", String::concat);
-        if (!key.equals(lastLocationLog)) { lastLocationLog = key; log("locations: " + sb + "(skyblocker gave " + shared.keySet() + ")"); }
+        if (!key.equals(lastLocationLog)) { lastLocationLog = key; log("locations: " + sb + "(shared list has " + shared.keySet() + ")"); }
+        known = Map.copyOf(out);
         return out;
     }
 
+    /** Where the route thinks its stops are, for the map. Empty while the route is off. */
+    Map<String, Vec3> knownStops() { return isEnabled() ? known : Map.of(); }
+
+    /** True while King Yolkar's scent lets you into the Goblin Queen's Den. */
+    boolean hasKingsScent() { return kingDone; }
+
     private void replan(Minecraft mc) {
         readCrystals(mc);
+        if (kingDone && System.currentTimeMillis() > scentEnds
+                && TabList.lines(mc).stream().noneMatch(l -> l.contains("King's Scent"))) loseScent();
+        tellScentGone();
         if (held.contains("Amber")) queenNext = false;
         List<String> sidebar = Sidebar.lines(mc);
         boolean inTemple = sidebar.stream().anyMatch(l -> l.contains(TEMPLE));
@@ -386,9 +443,9 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             log(inTemple ? "in the Jungle Temple: walking and jumping only" : "teleport paths allowed again");
         }
         Map<String, Vec3> todo = locations();
-        todo.keySet().removeIf(name -> held.contains(STOPS.get(name)) || (name.equals(KING) && kingDone)
-                // you cannot do the Queen without the King, so never lead there first
-                || (name.equals(RoutePlanner.QUEEN) && !kingDone && !queenNext));
+        todo.keySet().removeIf(name -> held.contains(STOPS.get(name)) || (name.equals(KING) && kingDone));
+        // you cannot do the Queen without the King, so while he isn't found she is only marked
+        queenWaits = kingDone || queenNext || todo.containsKey(KING) ? null : todo.remove(RoutePlanner.QUEEN);
         Vec3 at = mc.player.position();
         String current = plan.order().isEmpty() ? null : plan.order().get(0);
         String here = areaStop(sidebar);
@@ -401,79 +458,83 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
             stayArea = area;
             log(here == null ? "no longer staying in an area" : "staying in the area of " + here);
         }
+        kingHidden = KING.equals(here) && !todo.containsKey(KING);
+        stops = todo;
+        // in a stop's area that stop comes first, wherever it would be in the order
+        run = RoutePlanner.plan(runStart, NUCLEUS, todo, nucleus.get(), here, closestFirst());
+        String start = run.order().isEmpty() ? null : run.order().get(0);
         if (here != null) {
             // stay put: only ever lead to something in this area (its NPC, else where it was last reported)
-            Vec3 spot = todo.get(here);
-            stops = spot == null ? new LinkedHashMap<>() : new LinkedHashMap<>(Map.of(here, spot));
-            plan = new RoutePlanner.Plan(List.copyOf(stops.keySet()), 0, false);
-        } else if (queenNext) {
-            Vec3 queen = todo.get(RoutePlanner.QUEEN);
-            if (queen == null) {
-                stops = new LinkedHashMap<>();
-                plan = new RoutePlanner.Plan(List.of(), 0, false);
-                if (!queenUnknownSaid) {
-                    queenUnknownSaid = true;
-                    Chat.say("Next is the Goblin Queen's Den, but its location is not known yet.");
-                }
-            } else {
-                stops = todo;
-                RoutePlanner.Plan next = RoutePlanner.plan(at, NUCLEUS, todo, nucleus.get());
-                List<String> order = new ArrayList<>(next.order());
-                order.remove(RoutePlanner.QUEEN);
-                order.add(0, RoutePlanner.QUEEN);
-                plan = new RoutePlanner.Plan(order, next.length(), RoutePlanner.warpShorter(at, NUCLEUS, queen));
+            plan = here.equals(start) ? new RoutePlanner.Plan(run.order(), run.length(), run.warps(), false)
+                    : RoutePlanner.Plan.NONE;
+        } else if (queenNext && !todo.containsKey(RoutePlanner.QUEEN)) {
+            plan = RoutePlanner.Plan.NONE;
+            if (!queenUnknownSaid) {
+                queenUnknownSaid = true;
+                Chat.say("Next is the Goblin Queen's Den, but its location is not known yet.");
             }
+        } else if (start != null) {
+            plan = new RoutePlanner.Plan(run.order(), run.length(), run.warps(),
+                    RoutePlanner.warpShorter(at, NUCLEUS, todo.get(start)));
+        } else if (nucleus.get() && !held.isEmpty()) { // nothing left but to go back
+            stops = new LinkedHashMap<>(Map.of("Crystal Nucleus", NUCLEUS));
+            plan = new RoutePlanner.Plan(List.of("Crystal Nucleus"), 0, 0,
+                    RoutePlanner.warpShorter(at, NUCLEUS, NUCLEUS));
         } else {
-            stops = todo;
-            plan = keep(current, RoutePlanner.plan(at, NUCLEUS, todo, nucleus.get()), at);
-            if (plan.order().isEmpty() && nucleus.get() && !held.isEmpty()) { // nothing left but to go back
-                stops = new LinkedHashMap<>(Map.of("Crystal Nucleus", NUCLEUS));
-                plan = new RoutePlanner.Plan(List.of("Crystal Nucleus"), 0,
-                        RoutePlanner.warpShorter(at, NUCLEUS, NUCLEUS));
-            }
+            plan = RoutePlanner.Plan.NONE;
         }
         String first = plan.order().isEmpty() ? null : plan.order().get(0);
         if (here == null && warping && !plan.warpFirst() && first != null && first.equals(current)
                 && RoutePlanner.warpStillShorter(at, NUCLEUS, stops.get(first))) {
-            plan = new RoutePlanner.Plan(plan.order(), plan.length(), true);
+            plan = new RoutePlanner.Plan(plan.order(), plan.length(), plan.warps(), true);
         }
         // arriving, at the stop or in its area, is the end of that crystal's mining route
         if (first != null && STOPS.containsKey(first) && (first.equals(here) || at.distanceTo(stops.get(first)) < ARRIVED)
                 && mineDone.add(STOPS.get(first))) {
             log("arrived for " + STOPS.get(first) + ", walking routes only from here");
         }
-        comingNext(here, todo, at);
+        comingNext(here);
         String text = String.join(" -> ", plan.order()) + (plan.warpFirst() ? " (warp first)" : "");
         if (!text.equals(lastPlanLog)) {
             lastPlanLog = text;
             log("route from " + mc.player.blockPosition().toShortString() + ": " + text
-                    + ", about " + Math.round(plan.length()) + " blocks, have " + held);
+                    + ", " + runOrder.get() + ", about " + Math.round(plan.walked()) + " blocks and " + plan.warps()
+                    + " warps, have " + held);
         }
     }
 
     /** While the route stays in an area: what it will lead to once you have that area's crystal. */
-    private void comingNext(String here, Map<String, Vec3> todo, Vec3 at) {
+    private void comingNext(String here) {
         nextName = null;
         nextPos = null;
         if (here == null) return;
-        Map<String, Vec3> rest = new LinkedHashMap<>(todo);
-        Vec3 from = rest.getOrDefault(here, at);
-        // King and Queen share a crystal: after the King comes the Queen, after the Queen neither is left
-        rest.keySet().removeIf(name -> name.equals(here) || !here.equals(KING) && STOPS.get(name).equals(STOPS.get(here)));
-        if ((here.equals(KING) || queenNext) && rest.containsKey(RoutePlanner.QUEEN)) {
-            nextName = RoutePlanner.QUEEN;
-        } else {
-            List<String> order = RoutePlanner.plan(from, NUCLEUS, rest, nucleus.get()).order();
-            if (!order.isEmpty()) nextName = order.get(0);
-            else if (rest.isEmpty() && nucleus.get()) nextName = "Crystal Nucleus";
-        }
-        if (nextName != null) nextPos = rest.getOrDefault(nextName, NUCLEUS);
+        int after = run.order().indexOf(here) + 1;
+        if (after < run.order().size()) nextName = run.order().get(after);
+        else if (nucleus.get()) nextName = "Crystal Nucleus";
+        if (nextName != null) nextPos = stops.getOrDefault(nextName, NUCLEUS);
     }
 
-    /** The line about the stop after this one, or null. */
+    private boolean closestFirst() { return runOrder.get().equals(CLOSEST); }
+
+    /** Both orders for what is left of this run, so they can be compared. Only you see it. */
+    private void compareOrders() {
+        if (!isEnabled() || !state.inCrystalHollows() || run.order().isEmpty()) {
+            Chat.say("No run to compare yet. It needs to know at least one crystal place in this lobby.");
+            return;
+        }
+        for (String mode : List.of(SHORTEST, CLOSEST)) {
+            RoutePlanner.Plan p = RoutePlanner.plan(runStart, NUCLEUS, stops, nucleus.get(), null, mode.equals(CLOSEST));
+            Chat.say(mode + ": " + String.join(", ", p.order()) + ". About " + Math.round(p.walked()) + " blocks in straight lines and "
+                    + p.warps() + (p.warps() == 1 ? " warp." : " warps."));
+        }
+    }
+
+    /** The line about the stop after this one, or why there is no line to King Yolkar, or null. */
     public String nextText() {
         var player = Minecraft.getInstance().player;
-        if (!isEnabled() || !nextHint.get() || nextName == null || player == null || !state.inCrystalHollows()) return null;
+        if (!isEnabled() || player == null || !state.inCrystalHollows()) return null;
+        if (kingHidden) return "Look for King Yolkar. The line comes back when he is near.";
+        if (!nextHint.get() || nextName == null) return null;
         return "Next: " + nextName + " (" + Math.round(player.position().distanceTo(nextPos)) + "m)";
     }
 
@@ -493,17 +554,6 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     private boolean wantsMining(String target) {
         String crystal = STOPS.get(target);
         return mining.get() && !walkOnly && crystal != null && !held.contains(crystal) && !mineDone.contains(crystal);
-    }
-
-    /** Stops the line jumping between two similar destinations as you walk: switch only if clearly closer. */
-    private RoutePlanner.Plan keep(String current, RoutePlanner.Plan next, Vec3 from) {
-        if (current == null || !next.order().contains(current) || next.order().get(0).equals(current)) return next;
-        if (current.equals(RoutePlanner.QUEEN) && next.order().contains(KING)) return next;
-        if (from.distanceTo(stops.get(next.order().get(0))) < 0.7 * from.distanceTo(stops.get(current))) return next;
-        List<String> order = new ArrayList<>(next.order());
-        order.remove(current);
-        order.add(0, current);
-        return new RoutePlanner.Plan(order, next.length(), RoutePlanner.warpShorter(from, NUCLEUS, stops.get(current)));
     }
 
     /** Keeps a walkable path to the target, searching a little each tick. */
@@ -606,7 +656,8 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
     @Override public void onCrystalCollected(String crystal, Vec3 pos) {
         STOPS.forEach((stop, c) -> { if (c.equals(crystal) && !stop.equals(KING)) seen.put(stop, pos); });
         pickedUp.put(crystal, System.currentTimeMillis());
-        plan = new RoutePlanner.Plan(List.of(), 0, false); // forget the old destination so the line moves on at once
+        plan = RoutePlanner.Plan.NONE; // forget the old destination so the line moves on at once
+        runStart = pos;
         replanNow = true;
         dropPath();
         log("collected " + crystal + " at " + BlockPos.containing(pos).toShortString());
@@ -630,24 +681,41 @@ public class CrystalPathFeature extends Feature implements CrystalHollowsState.L
         }
         if (test) return;
 
-        List<String> shown = later.get() || plan.order().isEmpty() ? plan.order() : plan.order().subList(0, 1);
-        List<Vec3> straight = new ArrayList<>();
-        for (String name : shown) straight.add(stops.get(name));
+        if (queenWaits != null && markers.get()) mark(f, RoutePlanner.QUEEN, queenWaits, " (find King Yolkar first)");
+        if (runLines.get() && !run.order().isEmpty()) {
+            drawRun(f, w);
+            return;
+        }
+        if (plan.order().isEmpty()) return;
+        String next = plan.order().get(0);
+        Vec3 p = stops.get(next);
         // with no walkable line (switched off, warping, or still searching) point straight at the next stop
-        if (!straight.isEmpty() && (!walkable.get() || path == null)) straight.add(0, f.cameraPos().add(0, -1.2, 0));
-        if (later.get() && nucleus.get() && !straight.isEmpty()) straight.add(NUCLEUS);
-        for (int i = 0; i + 1 < straight.size(); i++) {
-            drawLine(f, straight.get(i), straight.get(i + 1), LATER, Math.max(1, w - 2));
-        }
+        if (!walkable.get() || path == null) drawLine(f, f.cameraPos().add(0, -1.2, 0), p, LATER, Math.max(1, w - 2));
+        if (markers.get()) mark(f, "1. " + next, p, "");
+    }
 
-        if (!markers.get()) return;
-        int order = 1;
-        for (String name : shown) {
-            Vec3 p = stops.get(name);
-            String note = name.equals(RoutePlanner.QUEEN) && !kingDone ? " (King Yolkar first)" : "";
-            label(f, order++ + ". " + name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note,
-                    p.add(0, 1.6, 0), 1.0f, 0xFFFFFFFF);
+    /** The whole run: a line for each leg, from the nucleus (yellow) where warping there first is shorter. */
+    private void drawRun(WorldRender.Frame f, float w) {
+        List<String> order = run.order();
+        Vec3 from = runStart;
+        for (int i = 0; i < order.size(); i++) {
+            Vec3 p = stops.get(order.get(i));
+            if (p == null) return;
+            boolean warp = RoutePlanner.warpShorter(from, NUCLEUS, p);
+            int color = warp ? TELEPORT : LINE;
+            // the leg you are on is the bright one
+            drawLine(f, warp ? NUCLEUS : from, p, i == 0 ? color : color & 0xFFFFFF | 0x99000000, Math.max(1, i == 0 ? w : w - 2));
+            if (markers.get()) {
+                Vec3 to = i + 1 < order.size() ? stops.get(order.get(i + 1)) : nucleus.get() ? NUCLEUS : null;
+                mark(f, i + 1 + ". " + order.get(i), p, to != null && RoutePlanner.warpShorter(p, NUCLEUS, to) ? ", then warp here" : "");
+            }
+            from = p;
         }
+        if (markers.get() && runStart.equals(NUCLEUS) && f.cameraPos().distanceTo(NUCLEUS) > 20) mark(f, "Start", NUCLEUS, "");
+    }
+
+    private static void mark(WorldRender.Frame f, String name, Vec3 p, String note) {
+        label(f, name + " " + Math.round(f.cameraPos().distanceTo(p)) + "m" + note, p.add(0, 1.6, 0), 1.8f, 0xFFFFFFFF);
     }
 
     /** The path from the player onwards: what has already been walked is left off. */

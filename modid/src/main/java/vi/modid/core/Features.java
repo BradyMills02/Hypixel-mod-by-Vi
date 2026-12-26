@@ -6,9 +6,19 @@ import vi.modid.chat.ChatCleanupFeature;
 import vi.modid.chocolate.ChocolateShopFeature;
 import vi.modid.combat.AbilityCooldownFeature;
 import vi.modid.chocolate.HoppityEggFeature;
+import vi.modid.crystalhollows.AreaWallsFeature;
+import vi.modid.crystalhollows.ChestLootFeature;
+import vi.modid.crystalhollows.CompassFeature;
 import vi.modid.crystalhollows.CrystalHollowsState;
 import vi.modid.crystalhollows.CrystalPathFeature;
+import vi.modid.crystalhollows.GoldenGoblinFeature;
+import vi.modid.crystalhollows.HollowsMapFeature;
+import vi.modid.crystalhollows.HollowsPlaces;
 import vi.modid.crystalhollows.JungleCheeseFeature;
+import vi.modid.crystalhollows.MetalDetectorFeature;
+import vi.modid.crystalhollows.NucleusProfitFeature;
+import vi.modid.crystalhollows.PowderChestFeature;
+import vi.modid.crystalhollows.WormAlertFeature;
 import vi.modid.diana.DianaTrackerFeature;
 import vi.modid.dungeons.*;
 import vi.modid.farming.PestAlertFeature;
@@ -55,9 +65,22 @@ public final class Features {
     public static CrystalHollowsState CH_STATE;
     public static JungleCheeseFeature JUNGLE_CHEESE;
     public static CrystalPathFeature CRYSTAL_PATH;
+    public static HollowsPlaces CH_PLACES;
+    public static HollowsMapFeature HOLLOWS_MAP;
+    public static CompassFeature WISHING_COMPASS;
+    public static MetalDetectorFeature METAL_DETECTOR;
+    public static PowderChestFeature POWDER_CHESTS;
+    public static ChestLootFeature CHEST_LOOT;
+    public static NucleusProfitFeature NUCLEUS_PROFIT;
+    public static WormAlertFeature WORM_ALERT;
+    public static GoldenGoblinFeature GOLDEN_GOBLIN;
+    public static AreaWallsFeature HOLLOWS_WALLS;
     public static DianaTrackerFeature DIANA;
     public static vi.modid.diana.CocoonMarkerFeature COCOON_MARKER;
+    public static vi.modid.diana.GriffinOnlyFeature GRIFFIN_ONLY;
     public static vi.modid.diana.DianaHighlightFeature DIANA_HIGHLIGHT;
+    public static vi.modid.diana.BurrowFinderFeature BURROW_FINDER;
+    public static vi.modid.diana.BurrowSpeedFeature BURROW_SPEED;
     public static ShardPlannerFeature SHARD_PLANNER;
     public static HuntingTrackerFeature HUNTING_TRACKER;
     public static ChocolateShopFeature CHOCOLATE_SHOP;
@@ -72,6 +95,7 @@ public final class Features {
     public static MinionFuelFeature MINION_FUEL;
     public static MinionProfitFeature MINION_PROFIT;
     public static UbikCubeFeature UBIK_CUBE;
+    public static vi.modid.rift.SplitOrStealFeature SPLIT_OR_STEAL;
     public static AlertsFeature ALERTS;
     public static SeaCreatureAlertFeature SEA_CREATURE_ALERT;
     public static BaitWarningFeature BAIT_WARNING;
@@ -90,10 +114,12 @@ public final class Features {
     public static TrophyChecklistFeature TROPHY_CHECKLIST;
     public static HoppityEggFeature HOPPITY_EGG;
     public static AbilityCooldownFeature ABILITY_COOLDOWNS;
+    public static vi.modid.combat.DeployableFeature DEPLOYABLES;
     public static DungeonDebugFeature DUNGEON_DEBUG;
     public static DungeonSplitsFeature DUNGEON_SPLITS;
     public static DungeonInfoFeature DUNGEON_INFO;
     public static vi.modid.dungeons.DungeonMapFeature DUNGEON_MAP;
+    public static DungeonWaypointsFeature DUNGEON_WAYPOINTS;
     public static DungeonAlertsFeature DUNGEON_ALERTS;
     public static DeathSaveFeature DEATH_SAVE;
     public static DeathTrackerFeature DEATH_TRACKER;
@@ -101,19 +127,29 @@ public final class Features {
     public static LeapHelperFeature LEAP_HELPER;
     public static TerminalsFeature TERMINALS;
     public static ChestValueFeature CHEST_VALUE;
+    public static vi.modid.dungeons.DungeonProfitFeature DUNGEON_PROFIT;
+    public static vi.modid.dungeons.SecretChimeFeature SECRET_CHIME;
     public static GlaciteTunnelsFeature GLACITE_TUNNELS;
     public static InfernoMinionsFeature INFERNO_MINIONS;
     public static DungeonsRngMeterFeature DUNGEONS_RNG_METER;
     public static AttributeShardProgressFeature ATTRIBUTE_SHARD_PROGRESS;
     public static vi.modid.compat.OtherModsFeature OTHER_MODS;
     public static vi.modid.slayer.SlayerLootFeature SLAYER_LOOT;
+    public static vi.modid.kuudra.KuudraRunFeature KUUDRA_RUN;
+    public static vi.modid.kuudra.KuudraProfitFeature KUUDRA_PROFIT;
     public static vi.modid.farming.VisitorsFeature VISITORS;
     public static vi.modid.farming.CropFeverFeature CROP_FEVER;
+    public static vi.modid.greenhouse.GreenhouseFeature GREENHOUSE;
+    public static vi.modid.greenhouse.GreenhousePanelFeature GREENHOUSE_PANEL;
     public static vi.modid.mining.GlaciteFeature GLACITE;
     public static vi.modid.items.SackLogFeature SACK_LOG;
+    public static vi.modid.itemsearch.ItemSearchFeature ITEM_SEARCH;
+    public static vi.modid.itemsearch.ShoppingListFeature SHOPPING_LIST;
     public static vi.modid.combat.QuiverWarningFeature QUIVER_WARNING;
+    public static vi.modid.cakes.CakeReminderFeature CENTURY_CAKES;
 
     public static vi.modid.bazaar.BazaarAlertFeature BAZAAR_ALERTS;
+    public static vi.modid.misc.BuffTimersFeature BUFF_TIMERS;
 
     private Features() {}
 
@@ -132,6 +168,8 @@ public final class Features {
         PEST_SWAP = FeatureRegistry.register(new PestSwapFeature());
         VISITORS = FeatureRegistry.register(new vi.modid.farming.VisitorsFeature());
         CROP_FEVER = FeatureRegistry.register(new vi.modid.farming.CropFeverFeature());
+        GREENHOUSE = FeatureRegistry.register(new vi.modid.greenhouse.GreenhouseFeature(vi.modid.client.GreenhouseClient::openScreen));
+        GREENHOUSE_PANEL = FeatureRegistry.register(new vi.modid.greenhouse.GreenhousePanelFeature(vi.modid.client.GreenhouseClient::forgetPlants));
 
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());
@@ -146,7 +184,17 @@ public final class Features {
 
         CH_STATE = new CrystalHollowsState();
         JUNGLE_CHEESE = FeatureRegistry.register(new JungleCheeseFeature(CH_STATE));
-        CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE));
+        CH_PLACES = new HollowsPlaces(CH_STATE);
+        CRYSTAL_PATH = FeatureRegistry.register(new CrystalPathFeature(CH_STATE, CH_PLACES));
+        HOLLOWS_MAP = FeatureRegistry.register(new HollowsMapFeature(CH_PLACES));
+        WISHING_COMPASS = FeatureRegistry.register(new CompassFeature(CH_STATE, CH_PLACES));
+        METAL_DETECTOR = FeatureRegistry.register(new MetalDetectorFeature(CH_STATE));
+        POWDER_CHESTS = FeatureRegistry.register(new PowderChestFeature(CH_STATE));
+        CHEST_LOOT = FeatureRegistry.register(new ChestLootFeature());
+        NUCLEUS_PROFIT = FeatureRegistry.register(new NucleusProfitFeature());
+        WORM_ALERT = FeatureRegistry.register(new WormAlertFeature(CH_STATE));
+        GOLDEN_GOBLIN = FeatureRegistry.register(new GoldenGoblinFeature(CH_STATE));
+        HOLLOWS_WALLS = FeatureRegistry.register(new AreaWallsFeature(CH_STATE));
         MINING_ROUTES = FeatureRegistry.register(new RoutesFeature(RoutesFeature.Kind.MINING));
 
         FORAGING = FeatureRegistry.register(new ForagingFeature());
@@ -161,6 +209,7 @@ public final class Features {
 
         ABILITY_COOLDOWNS = FeatureRegistry.register(new AbilityCooldownFeature());
         QUIVER_WARNING = FeatureRegistry.register(new vi.modid.combat.QuiverWarningFeature());
+        DEPLOYABLES = FeatureRegistry.register(new vi.modid.combat.DeployableFeature());
 
         FeatureRegistry.register(new Feature("damage_display", "Damage Display",
                 "(placeholder) Shows damage numbers.", Category.COMBAT));
@@ -170,12 +219,13 @@ public final class Features {
         SVEN_T5 = FeatureRegistry.register(new SvenT5Feature());
         SLAYER_HIGHLIGHT = FeatureRegistry.register(new SlayerHighlightFeature());
 
-        FeatureRegistry.register(new Feature("kuudra_phases", "Kuudra Phase Timer",
-                "(placeholder) Shows Kuudra phase splits.", Category.COMBAT, "Kuudra"));
+        KUUDRA_RUN = FeatureRegistry.register(new vi.modid.kuudra.KuudraRunFeature());
+        KUUDRA_PROFIT = FeatureRegistry.register(new vi.modid.kuudra.KuudraProfitFeature());
 
         DUNGEON_SPLITS = FeatureRegistry.register(new DungeonSplitsFeature());
         DUNGEON_INFO = FeatureRegistry.register(new DungeonInfoFeature());
         DUNGEON_MAP = FeatureRegistry.register(new vi.modid.dungeons.DungeonMapFeature());
+        DUNGEON_WAYPOINTS = FeatureRegistry.register(new DungeonWaypointsFeature());
         DUNGEON_ALERTS = FeatureRegistry.register(new DungeonAlertsFeature());
         DEATH_TRACKER = FeatureRegistry.register(new DeathTrackerFeature());
         DEATH_SAVE = FeatureRegistry.register(new DeathSaveFeature());
@@ -183,12 +233,18 @@ public final class Features {
         LEAP_HELPER = FeatureRegistry.register(new LeapHelperFeature());
         TERMINALS = FeatureRegistry.register(new TerminalsFeature());
         CHEST_VALUE = FeatureRegistry.register(new ChestValueFeature());
+        DUNGEON_PROFIT = FeatureRegistry.register(new vi.modid.dungeons.DungeonProfitFeature());
+        SECRET_CHIME = FeatureRegistry.register(new vi.modid.dungeons.SecretChimeFeature());
         DUNGEON_DEBUG = FeatureRegistry.register(new DungeonDebugFeature());
 
         UBIK_CUBE = FeatureRegistry.register(new UbikCubeFeature(
                 vi.modid.client.UbikCubeClient::startNow, vi.modid.client.UbikCubeClient::clear));
+        SPLIT_OR_STEAL = FeatureRegistry.register(new vi.modid.rift.SplitOrStealFeature(vi.modid.client.SplitOrStealClient::reset));
 
         DIANA = FeatureRegistry.register(new DianaTrackerFeature());
+        BURROW_FINDER = FeatureRegistry.register(new vi.modid.diana.BurrowFinderFeature());
+        BURROW_SPEED = FeatureRegistry.register(new vi.modid.diana.BurrowSpeedFeature(vi.modid.client.BurrowSpeedClient::resetBest));
+        GRIFFIN_ONLY = FeatureRegistry.register(new vi.modid.diana.GriffinOnlyFeature());
         COCOON_MARKER = FeatureRegistry.register(new vi.modid.diana.CocoonMarkerFeature());
         DIANA_HIGHLIGHT = FeatureRegistry.register(new vi.modid.diana.DianaHighlightFeature());
         CHOCOLATE_SHOP = FeatureRegistry.register(new ChocolateShopFeature());
@@ -206,15 +262,18 @@ public final class Features {
             var mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreenAndShow(new vi.modid.client.gui.PetWheelEditScreen(mc.gui.screen(), null));
         }));
+        BUFF_TIMERS = FeatureRegistry.register(new vi.modid.misc.BuffTimersFeature());
         BAZAAR_ALERTS = FeatureRegistry.register(new vi.modid.bazaar.BazaarAlertFeature());
+        ITEM_SEARCH = FeatureRegistry.register(new vi.modid.itemsearch.ItemSearchFeature(
+                vi.modid.client.ItemSearchClient::forgetAll));
+        SHOPPING_LIST = FeatureRegistry.register(new vi.modid.itemsearch.ShoppingListFeature(
+                () -> vi.modid.client.ItemSearchClient.openPicker(net.minecraft.client.Minecraft.getInstance().gui.screen())));
         SACK_LOG = FeatureRegistry.register(new vi.modid.items.SackLogFeature());
+        CENTURY_CAKES = FeatureRegistry.register(new vi.modid.cakes.CakeReminderFeature(vi.modid.client.CakeReminderClient::forget));
 
         GLACITE_TUNNELS = FeatureRegistry.register(new GlaciteTunnelsFeature());
         INFERNO_MINIONS = FeatureRegistry.register(new InfernoMinionsFeature());
         DUNGEONS_RNG_METER = FeatureRegistry.register(new DungeonsRngMeterFeature());
         ATTRIBUTE_SHARD_PROGRESS = FeatureRegistry.register(new AttributeShardProgressFeature());
-
-        FeatureRegistry.register(new Feature("misc_example", "Example Misc Feature",
-                "(placeholder) Something that doesn't fit elsewhere.", Category.MISC));
     }
 }

@@ -7,19 +7,32 @@
    - Copy `gradlew`, `gradlew.bat`, and the `gradle/` folder from it into this project.
    - (Or if you have Gradle installed: `gradle wrapper --gradle-version 9.5.1`)
 3. Open this folder in IntelliJ (File > Open), let Gradle sync.
-4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modbyvi-0.1.0.jar`
+4. Build: `./gradlew build` (Windows: `gradlew.bat build`). Jar is in `build/libs/modbyvi-<version>.jar`
    (ignore the -sources jar).
 5. Put the jar in your Modrinth instance's mods folder (instance > Folders > Mods).
 6. In game press Right Shift to open the menu (rebindable in Controls).
 
 **Mod id is now `modbyvi`** (it was the template's `modid`). When you update, delete the old `modid-*.jar` from the
-mods folder, or both copies load. Your settings and trackers are kept (they live in `config/skyhub*.json`). If you had
+mods folder, or both copies load. Your settings and trackers are kept (settings live in `config/skyhub*.json`, trackers in
+`config/skyhub_profiles`). If you had
 changed the menu key, set it again in Controls.
 
 If the build fails, paste me the errors. The most likely spots are in
 `SkyHubClient.java` (keybind API) and `SkyHubScreen.java` (rendering/mouse API).
 
 ---
+# Separate stats for each SkyBlock profile (0.35.0)
+
+Stats and trackers are kept per SkyBlock profile and change by themselves when you switch. The profile comes from Hypixel's
+"Profile ID" chat line. Settings, panel positions, own prices, waypoints and routes are shared by all profiles.
+
+- Files: `config/skyhub_profiles/<profile id>/`. `profiles.json` next to those folders lists which ID is which profile.
+  Where a section below names a tracker file such as `config/skyhub_minions.json`, it is in that folder now.
+- Files from before 0.35.0 went to the profile you played last. The originals are in `config/skyhub_profiles/before_profiles`.
+- `/lodestone profile` says which profile is shown. `/lodestone profile claim` gives the old stats to the profile you are on
+  now; what was already counted on it goes to the other profile in return.
+- The Inferno Minion slots are set per profile too, since they describe the minions on it.
+
 # Mining Profit Tracker (v0.2)
 
 Enable it in the menu: Mining tab > Mining Profit Tracker (toggle on, click the card to open settings).
@@ -28,36 +41,51 @@ Drag the HUD around with the HUD X / HUD Y sliders. "Reset" starts a new session
 How it works
 - Reads Hypixel's "[Sacks] +X items" chat messages (the hover text lists each item). Only items
   that go into sacks are counted. Items that land in your inventory are NOT counted yet.
+- Items from the Bazaar (claimed, bought or refunded, read from the `[Bazaar]` chat lines) are left out for a minute after.
 - Every item is converted to raw units, then re-packed into the most compact sack-safe form:
   the first enchanted tier (Enchanted Coal, etc.) for normal items, Flawless for gemstones
   (1 Flawless = 80 Fine = 6,400 Flawed = 512,000 Rough). Leftovers spill into lower tiers.
 - Prices: Hypixel's public Bazaar API, refreshed every 2 minutes. Instant Sell or Sell Offer,
-  minus a Bazaar tax % (default 1.25, change it to match your perks).
+  minus your Bazaar tax (one setting for every tracker: Mod Settings > Bazaar Tax, default 1.25).
 - Only counts on the mining islands: Gold Mine, Deep Caverns, Dwarven Mines, Crystal Hollows, Mineshafts. The timer stops elsewhere.
-- Profit/hr only counts time while you're gaining items (pauses after N idle minutes).
+- Profit/hr only counts time while you're gaining items (see "Tracker panels" below).
 
 Fixing data without recompiling
-- config/skyhub_mining_items.json is copied out on first run. Edit a ratio / bazaar id / add an
-  item and restart the game. A few ratios and ids are unverified: Nether Quartz, Glacite, Tungsten,
-  Umber, Sulphur, Gravel, Netherrack. If a tier isn't on the Bazaar it is skipped
-  automatically and the next tier down is used.
+- config/skyhub_mining_items.json holds only your own changes; the built-in list is loaded first, so fixes to it
+  reach you with each update. Add an item, or your own version of one, and restart the game:
+  `[{"name": "Hard Stone", "id": "HARD_STONE", "enchanted": {"name": "Enchanted Hard Stone", "id": "ENCHANTED_HARD_STONE", "ratio": 576}}]`
+  If a tier isn't on the Bazaar it is skipped automatically and the next tier down is used.
 
 If nothing shows up when you mine
+- Check that Sack Notifications is on in SkyBlock's settings, under Chat Feedback. The tracker reads those messages.
 - Turn on "Log Sack Messages (debug)", mine a bit, then send me the "[Sacks] message" lines
-  from logs/latest.log. The hover-text format is the one thing I couldn't confirm offline.
+  from logs/latest.log.
 
 ---
 
 ## New on this branch
 
-- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Saved in `config/skyhub_pet_wheel.json`.
+- **Pet Wheel** (Items & Pets): press R for a wheel of pets for your island. Picking one sends `/pets` and lights the pet up; you click it. Optional "Equip From The Wheel" (off by default) passes your click to the pet instead. Saved in `config/skyhub_pet_wheel.json`.
 
 - **Bazaar Price Alerts** (Items & Pets): "Add Alert", search an item, type your price. "My Alerts" lists them. Saved in `config/skyhub_bazaar_alerts.json`.
 - **What's New popup**: shows on the title screen. "Skip" hides it for that update. Text is in `assets/modbyvi/whats_new.json`.
-- **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker, a walkable line to the next stop, a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
-- **Mining route**: the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
-- **Block scans (debug)**: `/lodestone scan <name>` saves the blocks around you to `config/skyhub_scans.json` and copies them. With "Find Places By Their Blocks" turned on in Crystal Path Lines, the spot is searched for in any Crystal Hollows lobby and marked. That search sees through walls, so it is off by default. A name like `khazad` or `queen` also sets that stop for the route. `/lodestone scan list` and `/lodestone scan remove <name>`.
+- **Crystal Path Lines**: locations from Waypointer's "[WP] Detected" lines, your own visits, then Skyblocker. Straight lines join the places in run order, starting at the nucleus: blue is walked, yellow starts with `/warp cn`. "Run Order" picks the shortest run or the closest place every time, and "Compare Both Orders In Chat" shows both. "Walking Line To Next Stop" is off by default. There is a "Warp now" hint, and a key (N) that sends `/warp cn` anywhere in the Hollows. Logs `[crystal route]` lines to `logs/latest.log`.
+- **Mining route** (needs the walking line): the first trip towards each crystal in a lobby may dig a two high tunnel where that saves a lot of walking (pink parts). Turn it off with "Mining Route The First Time", or show it again with "Show Mining Routes Again".
+- **Crystal Hollows Map** (Mining): places come from NPCs that talk to you, the sidebar, the Wishing Compass, coordinates players write in chat ("divan 690 100 280") and Skyblocker's own list if it is installed. For that, keep Skyblocker's Crystal Hollows waypoints and "Find in chat" on. The route uses the same list.
+- **Wishing Compass Solver**: use the compass, walk 8 or more blocks to the side in the same area, use it again. Needs the Crystals part of the tab list to know which ones you have.
+- **Metal Detector Helper**: walk past one Keeper, hold the detector and stand still for a second in one to three places. Chest list from SkyHanni's data (MIT, licence beside it).
+- **Powder Chest Highlight & Timer / Loot Tracker**, **Nucleus Run Profit**: loot is read from the reward list in chat only. Own prices in `config/skyhub_chest_loot_prices.json` and `config/skyhub_nucleus_prices.json`.
+- **Worm & Scatha Alert**, **Golden Goblin Highlight**, **Crystal Hollows Area Walls** (off by default).
+- Each of these has a "Log ... (debug)" switch. If one does nothing, turn it on, try again and send `logs/latest.log`.
 - **Jungle Crystal Cheese**: three waypoints from the right-hand door guardian. Stand outside the door and face it once. Each spot has a Calibrate button. To test without the key, type `/lodestone jungle` (or turn off "Need Key Hand-In First").
+
+## Dev tab (debug settings)
+
+Every "Log ... (debug)" switch and test tool is on the **Dev** tab at the bottom of the sidebar, grouped by the tab its
+feature is on. Click a group to open it. Wherever these notes say to turn on a "Log ..." switch, look there.
+The lines go to `logs/latest.log`.
+
+"Show All Hidden Particles" (Dev > Mod Settings) brings back every particle this mod hides, straight away.
 
 ## What's new in this version
 
@@ -77,10 +105,10 @@ If nothing shows up when you mine
   waypoint is placed at (reference guardian + offset). It stays until you pick up the Amethyst crystal.
   The offset defaults (+61, -44, +18) are unverified community numbers - use **Calibrate** while standing on the
   real spot to save your own.
-- **Crystal Path Lines** (Mining tab): remembers where you picked up each crystal in the current lobby; once you
-  have all five it draws the shortest route (or lines between every pair).
+- **Crystal Path Lines** (Mining tab): draws lines between the crystal places known in this lobby, in the order
+  to do them.
 
-Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
+Debug: turn on "Extra Debug Logs" in Dev > Mod Settings, then check `logs/latest.log` for `[guardian chat]` /
 `[crystal chat]` lines if a trigger doesn't fire.
 
 ---
@@ -88,10 +116,14 @@ Debug: turn on "Verbose Debug Logging" in Mod Settings, then check `logs/latest.
 
 Turn it on in the menu: Events tab > Diana > Diana Tracker. Move/resize it with Mod Settings > Edit HUD.
 
-What it tracks, for the current **session** and the current **mayor term** (shown as "Year N Term"):
-- **Time** actually spent doing Diana. It pauses after "Pause After" minutes with no burrows, crown gains or drops.
+Every Diana panel shows **Event** (the current mayor term), **Total** (all your events together, also the ones imported
+from SBO) or **Session**. Open your inventory and click the grey word at the bottom of a panel to switch. Treasures are
+only counted since 0.19.0 and Burrow Speed since 0.27.0, so their Total starts there.
+
+What it tracks:
+- **Time** actually spent doing Diana. It pauses after "Pause When Idle" minutes with no burrows or drops, and when you leave the Hub.
 - **Burrows** dug, and burrows/hour.
-- **Crown coins**: coins eaten by your Crown of Avarice, read from the crown's own counter
+- **Crown coins**: coins eaten by your Crown of Avarice while you're digging, read from the crown's own counter
   (`collected_coins` on the item). Each crown is tracked by its item UUID, so swapping crowns mid-session
   never counts as a fake jump; "[2 crowns]" shows when you used more than one. The "Crown" line shows the
   crown you're wearing, its total out of 1B, and how long until it maxes at your session rate.
@@ -105,12 +137,61 @@ What it tracks, for the current **session** and the current **mayor term** (show
 - **Profit** = loot value + burrow coins + crown coins (turn off "Count Crown Coins as Profit" if you'd rather
   not count coins sitting in the helmet).
 
+Panels (each has its own Show switch, and Edit HUD moves them):
+- **Diana Loot**: drops, burrows, profit and profit per burrow. The percent next to a rare drop is how often its mob
+  dropped it (Chimeras per Minos Inquisitor you dug out).
+- **Diana Mobs**: mobs dug out, their share of all mobs and mobs per hour. "Mobs Order" sorts by rarity or by count.
+- **Diana Treasures**: what treasure burrows gave you, read from "RARE DROP! You dug out a ..." and "Wow! You dug out X
+  coins!". Coins are split by size ("One Line per Coin Size" off puts them on one line). They count here even when a
+  Crown of Avarice takes them. Counted since 0.19.0, so its per hour numbers only use the time since then.
+- **Diana Stats** and **Crown of Avarice**.
+- "Dark Box Behind Diana Panels" turns the box behind all of them on or off.
+
 Session totals reset with the Session > Reset button or when you restart the game. Mayor-term totals are saved in
-`config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Mayor Terms > Print to Chat"
-lists every term you've tracked.
+`config/skyhub_diana.json` and keep going until the next mayor takes office; "Past Diana Events > Open"
+lists every term, and a click on one shows its drops, mobs and treasures.
+
+**Import from SBO** (in the Diana Tracker settings and on the Past Diana Events screen) reads the events SkyblockOverhaul
+saved in `config/sbo/<your account>` on this computer. SBO's files are never changed.
+- Both mods count the same digs, so nothing is added up: of each number the higher one is kept. You can import again any time.
+- Also imported: Scavenger and Four-Eyed Fish coins, shards and loot shared drops, which Mod by Vi doesn't count itself, and
+  the "mobs since" numbers when SBO saw at least as much of the latest event.
+- SBO doesn't save which treasures a burrow gave, so Diana Treasures stays as it was. Session also stays.
+- Your numbers from before the first import are kept in `config/skyhub_diana.before-sbo.json`. To go back, close the game and
+  rename it to `skyhub_diana.json`.
 
 If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and send me the `[diana chat]` /
 `[diana crown]` lines from logs/latest.log.
+
+## Burrow Finder (Events > Diana, on by default)
+
+- **Mark Burrows Near You**: burrows within about 30 blocks, from their particles, while you hold your spade. Start is
+  green, Mob red, Treasure gold.
+- **Find Next Burrow From The Arrow**: reads the arrow above a burrow you dug. It points exactly at the next one.
+- **Find Burrow From Your Spade (Echo)**: works out the end of the spade's trail from its first drips.
+- A guess goes away or moves to the next block that fits once you are close, spade in hand, and see no burrow there
+  for about 4 seconds in a row. Putting the spade away starts that wait over.
+- **Tell Me When To Use My Spade**: when a chain is done with no burrow within 90 blocks, or when an arrow wasn't read.
+- **Try Spots I've Found Burrows On First**: every block you see a burrow on is remembered in
+  `config/skyhub_burrow_spots.json`. When an arrow fits several places, those are tried first.
+- **Warps**: shows the Hub warp that gets you there soonest and the seconds it saves. It learns your travel speed, how long
+  warps take and what you lose after landing from your last trips (`config/skyhub_burrow_travel.json`). The **Warp Key**
+  has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
+- Each burrow is a block of solid color that shows through walls. Colors are under **Colors**.
+- **Only With A Griffin** (Events > Diana, on by default) hides the Diana panels, burrow markers, hints and mob glow while no Griffin is out: 60 seconds after you swap pets, and not while a mob you dug up is still near. Cocoon markers stay. Tracking goes on. The pet comes from the tab list ("Pet:"), chat and the Pets menu; while it is not known, everything shows.
+- Guesses only show on grass, also with a plant, leaves or a fence on top. The mod remembers the ground of the Hub parts you passed since starting the game, so far guesses are checked too. In a part you have not been near yet, a guess can still look like it floats until you get closer.
+- Markers only show in the Hub. Burrows are forgotten once you have been out of the Hub for 2 minutes, logging off included. Change it with **Forget Burrows After Leaving The Hub** (0 = at once). In the Hub they are kept for 30 minutes.
+
+It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or
+missing: turn on Dev > Diana > "Log Burrow Finder (debug)" and send me the `[burrow finder]` lines from logs/latest.log.
+
+## Burrow Speed (Events > Diana, on by default)
+
+- **Last 10 min** and **Best 10 min**: burrows per hour over 10 minutes of digging. The best is kept until you reset it.
+- **Traveling / Fighting / Searching / Digging**: share of your time and seconds per burrow. Fighting is from the mob coming
+  out until that burrow is finished, Searching is while no burrow is marked, Digging is while you stand at one. The biggest
+  is orange. Breaks longer than "Pause When Idle" aren't counted.
+- Shows in the Hub for 5 minutes after your last dig. Click the grey word under it for Event, Total or Session.
 
 ## Diana Mob Highlight (Events > Diana, on by default)
 
@@ -188,10 +269,13 @@ use the real instant-sell price, so those numbers will read a bit lower (and cor
 Turn them on in the menu: **Fishing > Fishing Tracker**, **Foraging > Foraging Tracker**, **Items & Pets > Rare Drop
 Animation**. Move/resize the panels with Mod Settings > Edit HUD.
 
-**Session or Total, from your inventory.** Open your inventory (or any chest/menu) and the tracker panels are drawn on
-top of it. Their header tags are buttons: click **Session / Total** to switch. On the Fishing Profit panel, click the
-**type** tag (e.g. "Auto: Water") to switch fishing type: Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
-The same choices are in the feature settings.
+**Tracker panels** (Mining, Glacite, Hunting, Slayer, Diana, Fishing, Foraging, Inferno Minions). The grey word under a
+panel says what it shows: **Session**, **Daily** (starts again at midnight) or **Total**. The Diana
+panels show **Event** (the mayor term), **Total** or **Session** instead. Open your inventory (or any chest/menu) and click the word to switch. On Session there is also a red **Reset
+Session** line: click it, then click **Confirm Reset** within 4 seconds. Daily and Total are kept. **Pause When Idle
+(min)** in each tracker's settings stops the timer when nothing new has arrived for that long (0 = never, and Inferno
+Minions starts at 0). On the Fishing Profit panel, click the **type** tag (e.g. "Auto: Water") to switch fishing type:
+Auto > Water > Lava > Treasure > Trophy Fish > Trophy Frogs.
 
 **Fishing Tracker** keeps a separate pile for every *area + fishing type* (e.g. "Crimson Isle | Trophy Fish",
 "Galatea | Water"), each for the session and for all time (`config/skyhub_fishing.json`).
@@ -227,7 +311,7 @@ trophy fish/frog tier, Tree Gift bonus drops. Optional totem sound. "Test With H
 
 **Not confirmed in-game yet**: the Trophy Frog chat wording (I match "TROPHY FROG! You caught ... TIER"), the
 exact Tree Gift hover text, and the inventory-click buttons. Debug toggles: "Log Fishing Chat / Bait / Items",
-"Log Tree Gift Chat", "Log Drops", and Mod Settings > Verbose Debug Logging for `[item feed]` lines.
+"Log Tree Gift Chat", "Log Drops", and Dev > Mod Settings > "Extra Debug Logs" for `[item feed]` lines.
 
 # Hook & Bobber Timer (Fishing > Hook & Bobber Timer)
 
@@ -321,6 +405,27 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
 - Buttons: "I Just Used It" starts the timer by hand (if the message wasn't caught), "Mark Cube As Ready" clears it.
 - If the timer doesn't start on its own: turn on "Log Rift Chat Lines (debug)", play a match, and send the
   `[ubik cube]` lines from `logs/latest.log`.
+
+## Split or Steal Rounds (Rift tab)
+
+- Counts the rounds of each Split or Steal game from Hypixel's "ROUND 7 (FINAL): You chose ..." lines and keeps your
+  average. The panel shows on top of the menu while you play; a chat line only you see sums up each game.
+- The NPC's name changes, so it's recognised by what it does: a game counts when your opponent split in every round,
+  worked out from the Motes you got. "Count Games With: Anyone" counts every game. All games are saved in
+  `config/skyhub_split_or_steal.json`, so changing this applies to old games too (games from before 0.33.0 all count).
+- A game you leave early isn't counted.
+- If a game is counted wrong: turn on "Log Split or Steal Rounds (debug)" (Dev tab), play a game, and send the
+  `[split or steal]` lines from `logs/latest.log`.
+---
+# Century Cake Reminder (Items & Pets > Century Cake Reminder)
+
+- Reads "Yum! You gain +1 Magic Find for 48 hours!" and "Big Yum! You refresh ..." and starts a 48-hour timer per cake.
+  Saved per SkyBlock profile in `config/skyhub_cakes.json`, so it keeps counting while the game is closed.
+- Reminds you before they run out (30 minutes, can be changed) and when they have. Cakes eaten together give one reminder.
+  "Remind Again Every" repeats it until you eat them. In Dungeons and Kuudra it waits until you leave.
+- The panel shows how many are active and when the next one runs out: in the last 3 hours, always, or never.
+- A cake you have not eaten again for 7 days is forgotten. "Forget This Profile's Cakes" clears them all.
+- Cakes are remembered while the feature is off too. Debug: `[century cakes]` lines ("Log Century Cakes" on the Dev tab).
 ---
 # New in this batch (settings search, alerts, slayer timer, calendar, chat cleanup, waypoints, prices)
 
@@ -359,6 +464,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   `config/skyhub_chat_filters.txt` (one per line), then press Reload. [Sacks] lines are never hidden. Debug: `[chat cleanup]`.
 - **Custom Waypoints** (Social > Waypoints): `/viwp add <name>`, `/viwp addat <x> <y> <z> <name>`, `/viwp list`,
   `/viwp remove <name or number>`, `/viwp clear`. Saved per island in `config/skyhub_waypoints.json`.
+  Ones saved while the mod could not tell the island ("Unknown" in the file) show on every island.
   Coordinates posted in party chat ("x: 12, y: 70, z: -5" or "12 70 -5") make a temporary orange waypoint that
   disappears after a few minutes or when you reach it. Debug: `[waypoints]`.
 - **Item Price Tooltip** (Items & Pets): Bazaar instant-buy / instant-sell and NPC sell price on SkyBlock items,
@@ -389,7 +495,7 @@ Rift tab > Ubik's Cube Timer (toggle on, click the card for settings).
   fishing panels are up.
 - **Hoppity Egg Alert** (Events > Chocolate Factory): alert when a Hoppity's Hunt egg appears. Debug: `[hoppity egg]`.
 - **Edit HUD snapping**: dragged panels snap to screen edges, the centre and other panels' edges (blue guide line).
-- **Peek mode** (Mod Settings): the Fishing and Foraging tracker panels only show while an inventory is open.
+- **Peek mode** (Mod Settings): the tracker panels only show while an inventory is open.
 - **Show Panel** (in each tracker's settings): off hides that panel but the tracker keeps counting. Fishing and Diana have
   one switch per panel. Edit HUD still shows hidden panels so you can move them.
 
@@ -460,6 +566,19 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - **F7 / M7 Terminals** (Boss): progress of each Goldor section, time per section, and terminals per teammate.
 - **Reward Chest Value** (Loot): in Wood to Bedrock reward chests (also from Croesus): each item's price, total, cost
   and profit. Bazaar first, then auction lowest BIN (from moulberry.codes, refreshed every 5 minutes).
+- **Dungeon Profit** (Loot): runs, chests opened, loot, chest and Kismet Feather cost, profit per hour and per floor.
+  A chest counts when the "CHEST REWARDS" chat line appears. Saved in `config/skyhub_dungeon_profit.json`; turn on
+  "Log Dungeon Profit" if a chest is not counted.
+
+**Dungeon Waypoints (beta, Map)**
+
+Imports the text Odin's `/dwp export` makes (Base64 or plain JSON): copy it, then press Import or use `/vidwp import`.
+Importing again replaces the list, and the old one is kept as `config/skyhub_dungeon_waypoints.previous.json`. Unlike
+Odin, walls hide the waypoints, and links are not loaded. Rooms are recognised with Odin's room list (BSD 3-Clause, see
+`assets/modbyvi/dungeons/ODIN_LICENSE.txt`). With the Dungeon Debug Log on, `[dungeon] room` lines say which room it
+found and `[dungeon] unknown room` lines which ones it doesn't know. A waypoint marked as a secret hides for the rest of
+the run when you click its chest, lever or skull, its chest is open, its item is picked up near you or a bat dies there;
+`[dungeon] secret` lines say which one and why. Lists imported before 0.32.0 must be imported again for this.
 
 **Dungeon Map (beta, Map)**
 - Redraws the rooms from the dungeon map item in hotbar slot 9 (nothing else: no block or mob scanning, no secrets).
@@ -480,7 +599,7 @@ list, sidebar and menus, and only draw panels, tooltips and alerts. Nothing clic
 - Debug: with "Dungeon Debug Log" on, `[dungeon] map ...` lines list the grid, every room and its owner, and
   `[dungeon] map secrets` lines show the action bar text each count came from.
 
-**If something doesn't trigger:** turn on Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
+**If something doesn't trigger:** turn on Dev > Dungeons > "Dungeon Debug Log" (and "Log Reward Chest Items" for chest
 value), play a run, then send the `[dungeon]` lines from `logs/latest.log`.
 
 ## Working alongside other SkyBlock mods
@@ -499,7 +618,7 @@ confirmed in `logs/latest.log`).
 - **Slayer Loot Tracker** (Combat > Slayers): drops from `RARE DROP!` style lines while a slayer quest is on the
   sidebar or for 30 s after the boss dies, Bazaar value, bosses/hour, coins/hour. Prices in
   `config/skyhub_slayer_prices.json`. Only chat drop lines count, so armour swaps and storage moves can't add loot.
-  The timer behind the hourly numbers pauses after 5 minutes without a boss kill ("Pause After No Boss Kill", 0 = never).
+  The timer behind the hourly numbers pauses when there is no kill, drop or boss fight for "Pause When Idle" minutes.
 - **Garden Visitors** (Farming): who is waiting (tab list "Visitors: (N)"), next visitor timer, alerts on a new visitor
   and a full queue.
 - **Crop Fever Timer** (Farming): alert and countdown when you catch Crop Fever, count per session.
@@ -507,3 +626,61 @@ confirmed in `logs/latest.log`).
 - **Sack Pickup Log** (Items & Pets): short fading list of what went into your sacks, from the `[Sacks]` hover text.
   Lets you hide the sack spam and still see pickups.
 - **Quiver Warning** (Combat): alert when the quiver is low or empty.
+
+## Item Search and Shopping List
+
+- Item Search: press **O** (rebindable) or type `/lodestone search`. It only knows what it has seen, so open your
+  ender chest, backpacks, sacks, wardrobe, accessory bag, vault and island chests once. Tabs on the left pick All,
+  Storage, Sacks or Island Chests. Sort by amount, price or rarity; **$** shows the total value (no auction prices).
+  Click an item to light up every place it is in, shift-click to add it to the shopping list, right-click to pick one
+  place or forget a place. It never opens anything for you. Right-click the search box to clear it. Vanilla also puts
+  the Friends List on O; on SkyBlock, Item Search takes the key. Layout adapted from SkyOcean (MIT), see
+  `assets/modbyvi/itemsearch/SKYOCEAN_LICENSE.txt`.
+- Shopping List: shift-click an item in Item Search, or use **Add Items** in the Shopping List settings. It shows left
+  of any open inventory or chest. Shift with + or - changes by 64. Clicking a Bazaar item's name runs `/bz`.
+- Sack counts follow the `[Sacks]` chat messages (and "Moved ... from your Sacks"), so keep Sack Notifications on
+  in SkyBlock's settings, under Chat Feedback. A sack marked "partial" is only known from messages: open it once.
+  Debug: turn on "Log Sack Updates (debug)" and send the `[item search]` lines from `logs/latest.log`.
+- Each profile has its own remembered items (told apart by Hypixel's "Profile ID:" line). The Shopping List is shared.
+- Saved in `config/skyhub_item_index.json` and `config/skyhub_shopping_list.json`.
+- Menu titles are not confirmed in game yet. If a place never shows up, send the menu's title.
+
+**Kuudra** (Dungeons & Kuudra): Run and Profit panels. Chat lines, the salvage formula, key costs and chest slots
+come from IQ Addons (github.com/pehenrii/IQ), Apache License 2.0, see `assets/modbyvi/kuudra/IQ_ADDONS_LICENSE.txt`.
+Key costs are estimates. Not yet tested in real runs: turn on both Kuudra debug toggles for your first run.
+
+
+# Deployable Alerts (Combat > Deployable Alerts)
+
+A small panel with the time left on your own power orb, flare, lantern, umberella, black hole or totem, with alerts
+for running out soon, ran out and out of range (each can be turned off). Move it in Edit HUD.
+It picks up a deployable when you use the item and it appears next to you; a totem is found by its Owner line.
+Not yet tested on Hypixel: turn on "Log Deployable Lines (debug)" or Test Mode and search the log for [deployable].
+Flares with a deployable skin are not recognised.
+
+## Cookie & God Potion Timers and Pet XP Per Hour
+
+- Cookie & God Potion Timers (Items & Pets, off by default): time left on both, per SkyBlock profile, with a warning when low and when gone. Move it in Edit HUD. Saved in `config/skyhub_buffs.json`. Debug tag `[buffs]`.
+- Pet XP Per Hour (Active Pet Display setting, off by default): a line on the pet panel with XP per hour and time to level 100 or 200. Needs the tab list Pet widget (`/widget`).
+
+# Greenhouse Planner and Greenhouse Panel (Farming > Greenhouse, 0.36.0)
+
+Open it from Farming > Greenhouse Planner or with `/lodestone greenhouse`. Display only: it never plants, waters or clicks.
+
+- **Planner**: pick a plant on the left, click slots to place it, right-click takes it away, dragging paints. For a mutation,
+  *Free Spot* keeps a spot open for it to grow in (yellow = the recipe is right, red = something is missing) and *Plant* places
+  the mutation itself. A green dot is an empty slot where something could grow. North is up; *Turn* turns the whole layout.
+  *Copy* and *Paste* share a layout as text.
+- **My Slots**: click the slots you haven't unlocked. *All Slots* ignores that for one layout (second and third greenhouse).
+- **What To Grow**: an estimate of coins a day. It counts the spots that fit, the chance to appear, growth time, how often you
+  harvest and your Farming Fortune (both in the settings), and the time to regrow mutations that get used up. It does not count
+  rare drops, armor crops, the Harvest Bounty or the mutation item itself.
+- "Analyzed" is ticked by you: Hypixel's menu for it isn't read yet.
+- **Plan in the greenhouse**: found by the Carpenter NPC. If it doesn't show, stand in the greenhouse and type
+  `/lodestone greenhouse here`.
+- **Greenhouse Panel**: right-click a plant with the Plant Diagnostics Tool to add it. The length of a growth cycle is learned from
+  two checks in different cycles; until then only the next growth is known.
+- Debug: `[greenhouse]`. Saved per profile in `skyhub_greenhouse.json`.
+- Plant data and pictures come from SkyShards (greenhouse.skyshards.com, MIT), see
+  `assets/modbyvi/greenhouse/SKYSHARDS_LICENSE.txt`. The suggested layouts are made by this mod.
+- Not confirmed in game yet: how plant heads are named, what a locked slot looks like, Timestalk's drops and the Godseed rule.

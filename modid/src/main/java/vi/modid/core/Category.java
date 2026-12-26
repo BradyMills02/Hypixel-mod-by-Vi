@@ -21,7 +21,9 @@ public enum Category {
     EVENTS("Events", "Diana", "Chocolate Factory", "Calendar"),
     SOCIAL("Social", "Party", "Chat", "Waypoints"),
     ITEMS_PETS("Items & Pets"),
-    MISC("Misc");
+    MISC("Misc"),
+    /** Filled by {@link DevCard} with every feature's debug settings. Features don't go here themselves. */
+    DEV("Dev");
 
     private final String displayName;
     private final List<String> subcategories;

@@ -2,6 +2,7 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -10,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import vi.modid.core.Features;
 import vi.modid.diana.DianaChat;
 import vi.modid.diana.DianaHighlightFeature;
+import vi.modid.render.HiddenParticles;
 import vi.modid.render.WorldRender;
 import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.SkyBlockLocation;
@@ -65,13 +67,15 @@ public final class DianaHighlightClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(DianaHighlightClient::tick);
         WorldRender.register(DianaHighlightClient::render);
+        HiddenParticles.register((particle, x, y, z) ->
+                particle.getType() == ParticleTypes.ANGRY_VILLAGER && hidesAngryParticle(x, y, z));
     }
 
     private static void tick(Minecraft mc) {
         mobs.clear();
         lynxes.clear();
         if (!feature.isEnabled() || mc.player == null || mc.level == null
-                || !(SkyBlockLocation.is("Hub") || Features.DIANA.diggingInHub())) {
+                || !SkyBlockLocation.inHub()) {
             known.clear(); dug.clear(); logged.clear(); hittable.clear(); twins.clear();
             glowing = Map.of();
             return;
@@ -128,7 +132,8 @@ public final class DianaHighlightClient {
                 if (!hitBody) mobs.putIfAbsent(twin.getId(), new Mob(twin, name(tag), rgb));
             }
         }
-        glowing = glow;
+        if (GriffinClient.shows()) glowing = glow;
+        else { glowing = Map.of(); mobs.clear(); }
         known.removeIf(id -> mc.level.getEntity(id) == null);
         dug.retainAll(known);
         logged.retainAll(known);
@@ -138,6 +143,19 @@ public final class DianaHighlightClient {
 
     /** Called for every angry villager particle the server sends: the lynx under it is the one that can be hit. */
     public static void onAngryParticle(double x, double y, double z) {
+        Entity best = lynxUnder(x, y, z);
+        if (best == null) return;
+        double bestD = Math.hypot(x - best.getX(), z - best.getZ());
+        Entity twin = twinOf(Minecraft.getInstance(), best);
+        // too close together to tell whose particle it is: wait for the next one
+        if (twin != null && Math.hypot(x - twin.getX(), z - twin.getZ()) - bestD < 0.25) return;
+        if (twin != null) hittable.remove(twin.getId());
+        if (hittable.add(best.getId()) && feature.debug.get())
+            SkyHubClient.LOGGER.info("[diana highlight] lynx to hit is now {} (particle {} blocks from it)", best, bestD);
+    }
+
+    /** The nearest Siamese Lynx below a particle, or null. */
+    private static Entity lynxUnder(double x, double y, double z) {
         Entity best = null;
         double bestD = LYNX_PARTICLE_RANGE;
         for (Entity e : lynxes) {
@@ -146,13 +164,19 @@ public final class DianaHighlightClient {
             double d = Math.hypot(x - e.getX(), z - e.getZ());
             if (d < bestD) { bestD = d; best = e; }
         }
-        if (best == null) return;
-        Entity twin = twinOf(Minecraft.getInstance(), best);
-        // too close together to tell whose particle it is: wait for the next one
-        if (twin != null && Math.hypot(x - twin.getX(), z - twin.getZ()) - bestD < 0.25) return;
-        if (twin != null) hittable.remove(twin.getId());
-        if (hittable.add(best.getId()) && feature.debug.get())
-            SkyHubClient.LOGGER.info("[diana highlight] lynx to hit is now {} (particle {} blocks from it)", best, bestD);
+        return best;
+    }
+
+    /**
+     * True for an angry particle that says nothing the glow doesn't already show: it is over the lynx we know is the
+     * one to hit, and that pair is glowing. Any other angry particle stays visible, so the sign is never lost.
+     */
+    private static boolean hidesAngryParticle(double x, double y, double z) {
+        if (lynxes.isEmpty() || !feature.isEnabled() || !feature.hideLynxParticles.get()) return false;
+        Entity lynx = lynxUnder(x, y, z);
+        if (lynx == null || !hittable.contains(lynx.getId())) return false;
+        Integer twin = twins.get(lynx.getId()); // right after a swap the glow is still on the other one
+        return glowing.containsKey(lynx.getId()) || twin != null && glowing.containsKey(twin);
     }
 
     /** Used by the glow mixins: the outline colour (RGB) of this entity, or null if it shouldn't glow. */

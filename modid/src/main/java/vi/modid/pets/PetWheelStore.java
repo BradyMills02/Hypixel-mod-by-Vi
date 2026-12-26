@@ -1,5 +1,6 @@
 package vi.modid.pets;
 
+import vi.modid.core.Profiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
@@ -15,7 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-/** The pets the wheel has seen and the wheels you have set up, saved to config/skyhub_pet_wheel.json. */
+/** The pets the wheel has seen and the wheels you have set up, saved per SkyBlock profile in skyhub_pet_wheel.json. */
 public final class PetWheelStore {
     public static final int PER_PAGE = 6;
     /** Islands a wheel can be set to show on, as the tab list names them. */
@@ -29,6 +30,7 @@ public final class PetWheelStore {
         public int level;
         public String skill = "";
         public boolean favourite;
+        public int page; // of the Pets menu it was last seen on
     }
 
     public static final class Wheel {
@@ -50,8 +52,10 @@ public final class PetWheelStore {
 
     private PetWheelStore() {}
 
-    public static void load(Path configDir) {
-        file = configDir.resolve("skyhub_pet_wheel.json");
+    public static void init() { Profiles.store(PetWheelStore::save, PetWheelStore::load); }
+
+    private static void load() {
+        file = Profiles.file("skyhub_pet_wheel.json");
         Data loaded = SafeFiles.readJson(file, GSON, Data.class, LOGGER);
         if (loaded == null) {
             data = new Data();
@@ -127,10 +131,16 @@ public final class PetWheelStore {
         return true;
     }
 
+    public static boolean seenOnPage(String key, int page) {
+        Pet p = data.pets.get(key);
+        if (p == null || p.page == page) return false;
+        p.page = page;
+        return true;
+    }
+
     /** Forgets the learned pets; the wheels keep their islands. */
     public static void forgetPets() {
-        data.pets.clear();
-        for (Wheel w : data.wheels) w.pets.clear();
+        data.pets.clear(); // the wheels keep their lists: relearned pets have the same keys
         save();
     }
 

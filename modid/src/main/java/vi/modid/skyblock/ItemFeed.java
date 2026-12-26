@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import vi.modid.client.SkyHubClient;
-import vi.modid.mining.SackParser;
+import vi.modid.lodestone.sacks.SackLedger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,6 +25,7 @@ import java.util.Set;
  *
  * Sacks: [Sacks] chat messages. With Personal Compactors now compacting inside the sacks, a message can hold
  * "+1 Enchanted X" and "-160 X"; both are passed on so trackers end up with the compacted item, not both.
+ * Items you sell, take out or supercraft are not passed on ({@link SackLedger}).
  *
  * Inventory: only items that are really new to you count. Things that are NOT a drop:
  *  - anything moved while a menu is open (chests, wardrobe, equipment, bazaar, crafting...) or just after;
@@ -38,7 +39,7 @@ import java.util.Set;
 public final class ItemFeed {
     public enum Source { SACK, INVENTORY }
 
-    /** amount is negative only for sack compaction (raw items turned into their compacted form). */
+    /** amount is negative only for sack items that turned into a compacted form. */
     public interface Listener { void gained(String name, long amount, Source source); }
 
     private record Entry(BooleanSupplier wanted, Listener listener) {}
@@ -57,6 +58,7 @@ public final class ItemFeed {
     private static final Set<String> SEEN_UUIDS = new HashSet<>();
     private static final Map<String, Loss> LOSSES = new HashMap<>();
 
+    private static final SackLedger LEDGER = new SackLedger(false);
     private static final long SACK_MENU_MS = 10_000; // putting items into sacks from a sack menu isn't loot
     private static final long WORLD_SETTLE_MS = 3_500; // inventory loads in pieces after changing lobby
 
@@ -77,9 +79,13 @@ public final class ItemFeed {
 
     public static void setDebug(boolean d) { debug = d; }
 
+    /** A sack menu was just open, so a [Sacks] message is probably items you put in, not loot. */
+    public static boolean sackMenuRecently() { return System.currentTimeMillis() - lastSackMenu < SACK_MENU_MS; }
+
     // ------------------------------------------------------------------ chat
 
     public static void onChat(Component message, String plain) {
+        LEDGER.onChat(plain);
         // items that came from storage, a shop, a trade or a craft - not from the world
         if (isNotADrop(plain)) {
             log("pause: " + plain);
@@ -87,13 +93,12 @@ public final class ItemFeed {
             return;
         }
         if (!plain.startsWith("[Sacks]") || !anyWanted()) return;
-        if (System.currentTimeMillis() - lastSackMenu < SACK_MENU_MS) { log("sack message ignored: sack menu was open"); return; }
+        if (sackMenuRecently()) { log("sack message ignored: sack menu was open"); return; }
         String hover = Text.allHoverText(message);
         if (hover == null) return;
-        for (SackParser.Entry e : SackParser.parseChanges(hover)) {
-            String name = Text.dropParens(Text.strip(e.name()));
-            log("sack " + (e.amount() > 0 ? "+" : "") + e.amount() + " " + name);
-            emit(name, e.amount(), Source.SACK);
+        for (SackLedger.Change e : LEDGER.read(hover)) {
+            log("sack " + (e.amount() > 0 ? "+" : "") + e.amount() + " " + e.name());
+            emit(e.name(), e.amount(), Source.SACK);
         }
     }
 
@@ -115,6 +120,14 @@ public final class ItemFeed {
         PENDING.clear();
         last = null;
         ignoreUntil = System.currentTimeMillis() + SETTLE_MS;
+    }
+
+    /** Another SkyBlock profile has another inventory, and none of it was just found. */
+    public static void profileChanged() {
+        PENDING.clear();
+        LOSSES.clear();
+        last = null;
+        ignoreUntil = System.currentTimeMillis() + WORLD_SETTLE_MS;
     }
 
     public static void tick(Minecraft mc) {

@@ -17,7 +17,8 @@ import java.util.Set;
  *   Skill   = 20 + 80 x cleared - 10 per failed/unfinished puzzle - 2 per death   (20..100)
  *   Explore = 60 x cleared + 40 x min(1, secrets / secrets needed)                (0..100)
  *   Speed   = 100 (assumed), Bonus = crypts (max 5) + Mimic + Paul
- * "cleared" is rooms cleared / rooms in the dungeon (Hypixel's sidebar "Cleared: N%").
+ * "cleared" is rooms cleared / rooms in the dungeon (Hypixel's sidebar "Cleared: N%"), with blood and boss counted ahead.
+ *   Bonus also has +1 for a Prince and +1 for a Bat.
  */
 public final class ScorePlanner {
     private ScorePlanner() {}
@@ -33,6 +34,10 @@ public final class ScorePlanner {
         public int puzzlePenalty; // failed + not yet done puzzles (each -10)
         public int deaths;
         public int bonus;
+        /** Rooms that count for score though not completed yet (blood and boss). */
+        public int roomsAhead;
+        /** Rooms that count but are not drawn on the map (the boss room). */
+        public int offMapRooms;
     }
 
     public static final class Plan {
@@ -64,12 +69,12 @@ public final class ScorePlanner {
             mapRooms++;
             if (r.done() || r.type == Type.ENTRANCE) mapCleared++;
         }
-        p.totalRooms = in.totalRooms > 0 ? in.totalRooms : (p.mapComplete ? mapRooms : -1);
+        p.totalRooms = in.totalRooms > 0 ? in.totalRooms : (p.mapComplete ? mapRooms + in.offMapRooms : -1);
         p.clearedRooms = in.clearedRooms >= 0 ? in.clearedRooms : mapCleared;
         if (p.totalRooms <= 0) return p;
         p.scoreIfAllCleared = score(1, in);
         for (int n = 0; n <= p.totalRooms; n++) {
-            if (score((double) n / p.totalRooms, in) >= 300) { p.roomsForSPlus = n; break; }
+            if (score(Math.min(1.0, (double) (n + in.roomsAhead) / p.totalRooms), in) >= 300) { p.roomsForSPlus = n; break; }
         }
         if (p.roomsForSPlus < 0) return p;
         p.moreNeeded = Math.max(0, p.roomsForSPlus - p.clearedRooms);
@@ -77,7 +82,8 @@ public final class ScorePlanner {
 
         // how many unfinished rooms can be left
         int unfinished = 0;
-        for (Room r : lay.rooms) if (!r.done() && r.type != Type.ENTRANCE) unfinished++;
+        for (Room r : lay.rooms)
+            if (!r.done() && r.type != Type.ENTRANCE && !(in.roomsAhead > 0 && r.type == Type.BLOOD)) unfinished++;
         int canSkip = unfinished - p.moreNeeded;
         if (canSkip <= 0) return p;
 

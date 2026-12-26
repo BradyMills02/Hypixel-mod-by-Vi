@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import vi.modid.client.SkyHubClient;
+import vi.modid.lodestone.HypixelLocation;
 import vi.modid.skyblock.Sidebar;
 import vi.modid.skyblock.SkyBlockLocation;
 import vi.modid.skyblock.TabList;
@@ -35,6 +36,8 @@ import java.util.regex.Pattern;
 public final class DungeonRun {
     private DungeonRun() {}
 
+    private static final Pattern ICONS = Pattern.compile("[\\uE000-\\uF8FF] ?");
+
     // ---- patterns (wording from memory of the game; the Dungeon Debug toggle logs the real lines) ----
     private static final Pattern FLOOR = Pattern.compile("\\((E|F[1-7]|M[1-7])\\)");
     private static final Pattern MORT_START = Pattern.compile("^\\[NPC] Mort: Here, I found this map when I first entered the dungeon\\.?$");
@@ -48,6 +51,9 @@ public final class DungeonRun {
     private static final Pattern CORE_OPEN = Pattern.compile("^The Core entrance is opening!?$");
     private static final Pattern DEATH = Pattern.compile("^☠ (\\w{1,16}) (?:was killed by |were killed by )?(.+?) and became a ghost\\.?$");
     private static final Pattern BLESSING = Pattern.compile("^DUNGEON BUFF! .*?Blessing of (\\w+) ([IVX]+)!?.*$");
+
+    private static final Pattern PARTY_PRINCE = Pattern.compile("(?i)^party > .*\\bprince (dead|killed)!?$");
+    private static final Pattern PARTY_BAT = Pattern.compile("(?i)^party > .*\\bbat (dead|killed)!?$");
 
     private static final Pattern TAB_SECRETS = Pattern.compile("^Secrets Found: ([\\d.]+)%$");
     private static final Pattern TAB_CRYPTS = Pattern.compile("^Crypts: (\\d+)$");
@@ -77,6 +83,10 @@ public final class DungeonRun {
     public static String floor = "";
     public static long start, bloodOpen, watcherSpawned, bloodDone, bossEntry, end;
     public static String bossName = "";
+    /** True once Mort's start line was seen; false when the run clock only comes from the sidebar (joined late, reconnected). */
+    public static boolean startSeen;
+    /** True once the "Defeated ... in" line was seen, so the run was won. */
+    public static boolean defeated;
     /** F7 / M7 phase start times (Maxor, Storm, Goldor, Core opened, Necron, Wither King). */
     public static final Map<String, Long> phases = new LinkedHashMap<>();
     public static double secretsPct = -1;
@@ -86,7 +96,7 @@ public final class DungeonRun {
     public static String rank = "";
     public static final Map<String, Member> party = new LinkedHashMap<>();
     public static final Map<String, Integer> blessings = new LinkedHashMap<>();
-    public static boolean mimicDead;
+    public static boolean mimicDead, princeDead, batDead;
     /** Deaths this run per player (in the order they first died), and what killed them last. */
     public static final Map<String, Integer> deathsBy = new LinkedHashMap<>();
     public static final Map<String, String> deathCause = new LinkedHashMap<>();
@@ -109,7 +119,7 @@ public final class DungeonRun {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (!overlay) {
-                try { chat(Text.strip(message.getString())); }
+                try { chat(clean(Text.strip(message.getString()))); }
                 catch (RuntimeException e) { SkyHubClient.LOGGER.warn("[dungeon] chat handler failed", e); }
             }
             return true;
@@ -117,14 +127,46 @@ public final class DungeonRun {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonRun::tick);
     }
 
-    /** True while the tab list says you are in the Catacombs. */
+    /** True in the Catacombs: the tab list says so, or Hypixel's own location info does (some setups show no location in tab). */
     public static boolean inDungeon() {
-        return SkyBlockLocation.island().toLowerCase(Locale.ROOT).contains("catacombs");
+        return HypixelLocation.isInDungeon() || SkyBlockLocation.island().toLowerCase(Locale.ROOT).contains("catacombs");
     }
+
+    /** Takes out Hypixel's private-use icon characters (U+E0xx) so patterns still match lines, names and lore. */
+    public static String clean(String s) { return ICONS.matcher(s).replaceAll("").trim(); }
 
     public static boolean isFloor7() { return floor.equals("F7") || floor.equals("M7"); }
 
     public static boolean running() { return start > 0 && end == 0; }
+
+    /**
+     * Blood and boss rooms that count for score although not done yet: the run will finish them anyway.
+     * Both before blood is cleared, the boss room until you are in it (the Entrance floor only counts one).
+     */
+    public static int roomsAhead() {
+        if (bossEntry > 0) return 0;
+        if (bloodDone > 0) return 1;
+        return floor.equals("E") ? 1 : 2;
+    }
+
+    /** Cleared part (0..1) used by the score estimate, with the rooms ahead counted. */
+    public static double clearedForScore() {
+        double shown = Math.max(0, clearedPct) / 100.0;
+        if (completedRooms <= 0 || clearedPct <= 0) return shown;
+        double total = Math.round(completedRooms * 100.0 / clearedPct);
+        return Math.min(1, (completedRooms + roomsAhead()) / total);
+    }
+
+    /**
+     * True if we were there when a part that began at {@code from} started: Mort's line was seen, or something else
+     * happened before it in this world. After a reconnect mid-boss the first boss line is not the start of anything.
+     */
+    public static boolean sawStart(long from) {
+        if (startSeen) return true;
+        for (long t : new long[]{bloodOpen, watcherSpawned, bloodDone, bossEntry}) if (t > 0 && t < from) return true;
+        for (long t : phases.values()) if (t < from) return true;
+        return false;
+    }
 
     /** Run time so far (or the final time once it ended). Uses the sidebar clock when we missed the start line. */
     public static long elapsed() {
@@ -149,6 +191,8 @@ public final class DungeonRun {
         floor = "";
         start = bloodOpen = watcherSpawned = bloodDone = bossEntry = end = 0;
         bossName = "";
+        startSeen = false;
+        defeated = false;
         phases.clear();
         secretsPct = -1;
         crypts = deaths = puzzles = completedRooms = clearedPct = -1;
@@ -158,7 +202,7 @@ public final class DungeonRun {
         rank = "";
         party.clear();
         blessings.clear();
-        mimicDead = false;
+        mimicDead = princeDead = batDead = false;
         deathsBy.clear();
         deathCause.clear();
     }
@@ -170,6 +214,7 @@ public final class DungeonRun {
         Matcher m;
         if (MORT_START.matcher(s).matches()) {
             if (start == 0) start = now;
+            startSeen = true;
         } else if (BLOOD_OPEN.matcher(s).matches()) {
             if (bloodOpen == 0) bloodOpen = now;
         } else if (WATCHER_SPAWNED.matcher(s).matches()) {
@@ -199,6 +244,7 @@ public final class DungeonRun {
         } else if (CORE_OPEN.matcher(s).matches()) {
             if (!phases.containsKey("Core")) phases.put("Core", now);
         } else if ((m = DEFEATED.matcher(s)).matches()) {
+            defeated = true;
             finish(now);
         } else if (EXTRA_STATS.matcher(s).matches()) {
             finish(now);
@@ -218,6 +264,10 @@ public final class DungeonRun {
             blessings.put(Text.titleCase(m.group(1)), roman(m.group(2)) + blessings.getOrDefault(Text.titleCase(m.group(1)), 0));
         } else if (s.toLowerCase(Locale.ROOT).matches("^party > .*mimic (dead|killed).*$|^mimic (dead|killed)!?$")) {
             mimicDead = true;
+        } else if (s.equals("A Prince falls. +1 Bonus Score") || PARTY_PRINCE.matcher(s).matches()) {
+            princeDead = true;
+        } else if (s.equals("A Bat has been slain. +1 Bonus Score") || PARTY_BAT.matcher(s).matches()) {
+            batDead = true;
         } else {
             known = false;
         }
@@ -280,7 +330,7 @@ public final class DungeonRun {
         boolean inPuzzles = false;
         List<String> logged = debug ? new ArrayList<>() : null;
         for (String raw : lines) {
-            String l = raw.trim();
+            String l = clean(raw);
             if (l.isEmpty()) { inPuzzles = false; continue; }
             Matcher m;
             if ((m = TAB_SECRETS.matcher(l)).matches()) { secretsPct = parse(m.group(1)); log(logged, l); }

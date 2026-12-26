@@ -1,5 +1,8 @@
 package vi.modid.client;
 
+import net.fabricmc.loader.api.FabricLoader;
+import vi.modid.skyblock.SkyBlockLocation;
+import vi.modid.lodestone.HypixelLocation;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -34,7 +37,6 @@ import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.Text;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
@@ -47,21 +49,31 @@ public final class PetWheelClient {
 
     private static PetWheelFeature feature;
     private static KeyMapping openKey;
+    private static boolean waitRelease; // the wheel key has not been let go since it was last used
     private static String wanted; // key of the pet to point out
     private static long wantedUntil;
 
     private PetWheelClient() {}
 
-    public static void register(PetWheelFeature f, KeyMapping.Category category, Path configDir) {
+    public static void register(PetWheelFeature f, KeyMapping.Category category) {
         feature = f;
-        PetWheelStore.load(configDir);
+        PetWheelStore.init();
         openKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.pet_wheel", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, category));
         feature.key.attach(openKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            PetWheelPassThrough.tick(mc);
+            boolean down = isDown(openKey);
+            if (!down) waitRelease = false;
+            else if (mc.gui.screen() != null) waitRelease = true;
             while (openKey.consumeClick()) {
-                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null) PetWheelScreen.open(openKey);
+                if (waitRelease) continue;
+                if (feature.isEnabled() && mc.player != null && mc.gui.screen() == null && onHypixel(mc)) {
+                    if (feature.equipFromWheel.get()) PetWheelPassThrough.open(openKey);
+                    else PetWheelScreen.open(openKey);
+                    waitRelease = isDown(openKey);
+                }
             }
         });
 
@@ -71,6 +83,7 @@ public final class PetWheelClient {
             int[] ticks = {0};
             ScreenEvents.afterTick(screen).register(t -> { if (ticks[0]++ % 5 == 0) read(menu); });
             ScreenEvents.afterExtract(screen).register(PetWheelClient::highlight);
+            PetWheelPassThrough.attach(menu);
         });
 
         ChatFeed.register((message, overlay) -> {
@@ -81,6 +94,17 @@ public final class PetWheelClient {
             PetWheelStore.Pet w = wanted == null ? null : PetWheelStore.pet(wanted);
             if (w != null && w.name.equals(now)) wanted = null;
         });
+    }
+
+    private static boolean isDown(KeyMapping key) {
+        var bound = KeyMappingHelper.getBoundKeyOf(key);
+        return bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
+    }
+
+    /** By address, or because SkyBlock's tab list is there (some players join through another address). */
+    private static boolean onHypixel(Minecraft mc) {
+        return HypixelLocation.onHypixel(mc) || !SkyBlockLocation.island().isEmpty()
+                || FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
     /** One command for your one click, then the pet is lit up in the menu for you to click. */
@@ -100,13 +124,13 @@ public final class PetWheelClient {
         player.connection.sendCommand("pets");
     }
 
-    private static List<String> lore(ItemStack stack) {
+    static List<String> lore(ItemStack stack) {
         return stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream()
                 .map(l -> Text.strip(l.getString())).toList();
     }
 
     /** Which pet this stack is, as the key it is saved under, or null if it is not one of your pets. */
-    private static String keyOf(ItemStack stack, PetText.Name name) {
+    static String keyOf(ItemStack stack, PetText.Name name) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null) {
             String info = data.copyTag().getStringOr("petInfo", "");
@@ -126,6 +150,7 @@ public final class PetWheelClient {
 
     private static void read(AbstractContainerScreen<?> menu) {
         boolean changed = false;
+        int page = PetText.page(menu.getTitle().getString());
         for (Slot slot : menu.getMenu().slots) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
@@ -135,7 +160,11 @@ public final class PetWheelClient {
             if (!PetText.isOwnedPet(lore)) continue;
             changed |= PetWheelStore.seen(keyOf(stack, name), name.name(), name.level(), skin(stack),
                     PetText.skill(lore), name.favourite());
-            if (PetText.isEquipped(lore)) PetWheelStore.setEquipped(name.name());
+            changed |= PetWheelStore.seenOnPage(keyOf(stack, name), page);
+            if (PetText.isEquipped(lore)) {
+                PetWheelStore.setEquipped(name.name());
+                GriffinClient.seenInMenu(name.name());
+            }
         }
         if (changed) PetWheelStore.save();
     }
@@ -175,7 +204,11 @@ public final class PetWheelClient {
             else if (title.equals("Next Page")) next = slot;
             else if (title.equals("Previous Page")) previous = slot;
         }
-        Slot light = found != null ? found : next != null ? next : previous;
+        int page = PetText.page(menu.getTitle().getString());
+        boolean loaded = menu.getMenu().slots.stream().anyMatch(s -> PetText.item(Text.name(s.getItem())) != null);
+        if (found == null && loaded && pet.page == page) pet.page = 0;
+        Slot arrow = pet.page > 0 && pet.page < page && previous != null ? previous : next != null ? next : previous;
+        Slot light = found != null ? found : arrow;
         String note = found != null ? "Click the lit " + pet.name + " to equip it"
                 : light != null ? pet.name + " is on another page" : pet.name + " is not in this menu";
         g.nextStratum();

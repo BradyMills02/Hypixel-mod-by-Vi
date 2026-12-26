@@ -36,16 +36,20 @@ public class OtherModsFeature extends Feature {
                     "Chat: turn off hiding or compacting [Sacks] messages (our trackers read them)",
                     "Fishing: turn off shortened / compact sea creature messages",
                     "Fishing, Mining, Slayer: hide its profit trackers where ours does the same (clutter)",
+                    "Mining, Crystal Hollows: turn off Powder Chest Timer, Metal Detector Solver, Nucleus Tracker, Golden Goblin Highlight and Area Walls (we have them)",
                     "Garden: Visitor and Pest panels overlap ours; keep only one"}),
             new Advice("skyblocker", "Skyblocker", "config/skyblocker.json", new String[]{
                     "Chat: turn off options that hide ability / cooldown messages or mana use (Ability Cooldowns reads them)",
                     "Item Tooltip: turn off Bazaar / Lowest BIN price lines if Price Tooltip is on (shown twice)",
+                    "Mining, Crystal Hollows Waypoints: keep Enabled Waypoints and Find Waypoints In Chat ON. Our map and route use the places it finds and gets from other Skyblocker users",
+                    "Mining: turn off the Crystal Hollows Map, Wishing Compass Solver, Treasure Chest Highlighter, Powder Mining Tracker and Metal Detector Helper (we have them)",
                     "Slayer, Dungeons, Fishing: hide panels that duplicate ours"}),
             new Advice("odin", "Odin", "config/odin/", new String[]{
                     "Chat Commands / party auto-replies: OFF (auto party chat is against your rules)",
                     "Splits, Party Finder, Leap overlays: keep one set (ours or Odin's)"}),
             new Advice("skyocean", "SkyOcean", "config/skyocean/", new String[]{
                     "Chat cleanup: turn off hiding [Sacks] and RARE DROP lines",
+                    "Mining: turn off the worm announcer and cooldown, metal detector and Crystal Hollows walls (we have them)",
                     "Fishing / hook timer panels duplicate ours"}),
             new Advice("sbo", "Skyblock Overhaul (SBO)", "config/sbo/", new String[]{
                     "Diana: its tracker duplicates ours; turn off any Diana chat hiding (we read the dig lines)"}),
@@ -56,7 +60,7 @@ public class OtherModsFeature extends Feature {
             new Advice("feesh", "Feesh", "config/feesh/", new String[]{
                     "Compact catch messages: OFF (our fishing tracker reads the catch lines)"}),
             new Advice("iq", "IQ Addons", "config/", new String[]{
-                    "Kuudra tools: keep (we have no Kuudra features yet)"}),
+                    "Kuudra tools: our run and profit panels overlap, turn one set off. Its Custom Supply Message can hide our supply count"}),
             new Advice("hypixel", "Hypixel Mod API", "", new String[]{
                     "Keep it: Party Glow uses it"}));
 

@@ -19,7 +19,8 @@ import static vi.modid.hud.Panel.*;
  *   Blood Clear  blood door -> Watcher's "You have proven yourself"
  *   Portal       blood cleared -> first [BOSS] line
  *   Boss         boss entry -> run end   (F7/M7: Maxor, Storm, Terminals, Goldor, Necron, Wither King instead)
- * Best times are only saved when the run really finished (Defeated / EXTRA STATS / Team Score line).
+ * Best times are only saved when the run really finished (Defeated / EXTRA STATS / Team Score line), and only for
+ * parts seen from their start (see DungeonRun.sawStart).
  */
 public final class DungeonSplitsClient {
     private static DungeonSplitsFeature feature;
@@ -89,9 +90,9 @@ public final class DungeonSplitsClient {
         List<Seg> segs = segments();
         DungeonSplitsFeature.FloorStats st = feature.stats(floor);
         long prevBest = st.best.getOrDefault("Total", 0L);
-        boolean pb = prevBest == 0 || total < prevBest;
+        boolean pb = DungeonRun.startSeen && (prevBest == 0 || total < prevBest);
         for (Seg seg : segs) {
-            if (seg.to() <= 0) continue;
+            if (seg.to() <= 0 || !DungeonRun.sawStart(seg.from())) continue;
             long len = seg.length(seg.to());
             Long b = st.best.get(seg.name());
             if (len > 0 && (b == null || len < b)) st.best.put(seg.name(), len);
@@ -113,6 +114,7 @@ public final class DungeonSplitsClient {
             b.append("§6").append(floor).append("§r done in §b").append(DungeonRun.splitTime(total)).append("§r");
             if (pb && prevBest > 0) b.append(" §a(new best! was ").append(DungeonRun.splitTime(prevBest)).append(")");
             else if (pb) b.append(" §a(first recorded run)");
+            else if (!DungeonRun.startSeen) b.append(" §7(start not seen, best time not changed)");
             else b.append(" §7(best ").append(DungeonRun.splitTime(prevBest)).append(")");
             if (DungeonRun.teamScore > 0) b.append(" §r· Score §e").append(DungeonRun.teamScore).append(" ").append(DungeonRun.rank);
             Chat.say(b.toString());

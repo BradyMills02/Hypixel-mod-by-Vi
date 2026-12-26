@@ -21,7 +21,7 @@
   "name": "Iron Ingot",
   "id": "IRON_INGOT",
   "enchanted": {
-   "name": "Enchanted Iron",
+   "name": "Enchanted Iron Ingot",
    "id": "ENCHANTED_IRON",
    "ratio": 160
   }
@@ -30,7 +30,7 @@
   "name": "Gold Ingot",
   "id": "GOLD_INGOT",
   "enchanted": {
-   "name": "Enchanted Gold",
+   "name": "Enchanted Gold Ingot",
    "id": "ENCHANTED_GOLD",
    "ratio": 160
   }
@@ -54,10 +54,10 @@
   }
  },
  {
-  "name": "Redstone",
+  "name": "Redstone Dust",
   "id": "REDSTONE",
   "enchanted": {
-   "name": "Enchanted Redstone",
+   "name": "Enchanted Redstone Dust",
    "id": "ENCHANTED_REDSTONE",
    "ratio": 160
   }
@@ -109,12 +109,7 @@
  },
  {
   "name": "Gravel",
-  "id": "GRAVEL",
-  "enchanted": {
-   "name": "Enchanted Gravel",
-   "id": "ENCHANTED_GRAVEL",
-   "ratio": 160
-  }
+  "id": "GRAVEL"
  },
  {
   "name": "Flint",
@@ -145,7 +140,7 @@
  },
  {
   "name": "Red Sand",
-  "id": "RED_SAND",
+  "id": "SAND:1",
   "enchanted": {
    "name": "Enchanted Red Sand",
    "id": "ENCHANTED_RED_SAND",
@@ -217,7 +212,7 @@
  },
  {
   "name": "Sulphur",
-  "id": "SULPHUR",
+  "id": "SULPHUR_ORE",
   "enchanted": {
    "name": "Enchanted Sulphur",
    "id": "ENCHANTED_SULPHUR",

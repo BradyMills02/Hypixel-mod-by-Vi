@@ -1,7 +1,6 @@
 package vi.modid.crystalhollows;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -28,25 +27,6 @@ public final class CrystalHollowsClient {
 
     public static void register(KeyMapping.Category category) {
         CrystalHollowsState state = Features.CH_STATE;
-
-        // /lodestone scan: record the blocks around you, so the same spot can be found in any lobby.
-        BlockScans scans = Features.CRYSTAL_PATH.scans;
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
-                ClientCommands.literal("lodestone").then(ClientCommands.literal("scan")
-                        .then(ClientCommands.literal("list").executes(ctx -> {
-                            scans.list();
-                            return 1;
-                        }))
-                        .then(ClientCommands.literal("remove")
-                                .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
-                                    scans.remove(StringArgumentType.getString(ctx, "name"));
-                                    return 1;
-                                })))
-                        .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
-                            scans.record(StringArgumentType.getString(ctx, "name"));
-                            return 1;
-                        })))));
-        ClientTickEvents.END_CLIENT_TICK.register(scans::tick);
 
         // /lodestone jungle: switch the key requirement off and on for testing.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
@@ -106,7 +86,7 @@ public final class CrystalHollowsClient {
     }
 
     /** A movable one line piece of screen text that shows while it has something to say. */
-    private static void line(String name, Setting.Slider x, Setting.Slider y, Setting.Slider scale,
+    static void line(String name, Setting.Slider x, Setting.Slider y, Setting.Slider scale,
                              Supplier<String> live, String sample, int color) {
         HudManager.register(new HudWidget(name, x, y, scale, () -> live.get() != null, preview -> {
             String text = preview ? sample : live.get();

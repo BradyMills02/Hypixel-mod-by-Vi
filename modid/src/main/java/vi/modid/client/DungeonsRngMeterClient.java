@@ -47,7 +47,7 @@ public final class DungeonsRngMeterClient {
 			if (!feature.isEnabled()) {
 				return;
 			}
-			String text = message.getString().trim();
+			String text = vi.modid.dungeons.DungeonRun.clean(vi.modid.skyblock.Text.strip(message.getString()));
 
 			Matcher selectionMatcher = SELECTION_PATTERN.matcher(text);
 			if (selectionMatcher.matches()) {
@@ -93,7 +93,7 @@ public final class DungeonsRngMeterClient {
 				return;
 			}
 			String floorLabel = titleMatcher.group(1);
-			scanAndRepeat(client, containerScreen, floorLabel, 0);
+			scanAndRepeat(client, containerScreen, floorLabel);
 		});
 
 		// Where.ANYWHERE on purpose, same reasoning as Glacite Tunnels -- real gating goes
@@ -105,24 +105,13 @@ public final class DungeonsRngMeterClient {
 				.where(HudWidget.Where.ANYWHERE).when(HudWidget.When.DUNGEON));
 	}
 
-	private static void scanAndRepeat(Minecraft client, AbstractContainerScreen<?> containerScreen, String floorLabel, int repeatIndex) {
+	/** Scans now, then every 9 ticks while the menu is open, because its items arrive after it does. */
+	private static void scanAndRepeat(Minecraft client, AbstractContainerScreen<?> containerScreen, String floorLabel) {
 		scan(client, containerScreen, floorLabel);
-		if (repeatIndex >= 6) {
-			return;
-		}
-		client.schedule(() -> scheduleTicksLater(client, 9, () -> {
-			if (client.gui.screen() == containerScreen) {
-				scanAndRepeat(client, containerScreen, floorLabel, repeatIndex + 1);
-			}
-		}));
-	}
-
-	private static void scheduleTicksLater(Minecraft client, int ticksLeft, Runnable task) {
-		if (ticksLeft > 0) {
-			client.schedule(() -> scheduleTicksLater(client, ticksLeft - 1, task));
-		} else {
-			task.run();
-		}
+		int[] ticks = {0};
+		ScreenEvents.afterTick(containerScreen).register(screen -> {
+			if (++ticks[0] <= 54 && ticks[0] % 9 == 0) scan(client, containerScreen, floorLabel);
+		});
 	}
 
 	private static void scan(Minecraft client, AbstractContainerScreen<?> containerScreen, String floorLabel) {

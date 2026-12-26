@@ -11,6 +11,8 @@ import vi.modid.core.Setting;
 public class DianaHighlightFeature extends Feature {
     public final Setting.Bool onlyMine = add(new Setting.Bool("only_mine", "Only Highlight My Mobs", true));
     public final Setting.Bool showName = add(new Setting.Bool("show_name", "Show Mob Name Above It", false));
+    public final Setting.Bool hideLynxParticles = add(new Setting.Bool("hide_lynx_particles",
+            "Hide Angry Particles On The Glowing Lynx", true));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Mob / Spawned By Lines (debug)", false));
 
     public DianaHighlightFeature() {

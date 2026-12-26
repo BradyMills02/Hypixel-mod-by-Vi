@@ -55,12 +55,12 @@ public final class AbilityCooldownClient {
     private static final Pattern MANA = Pattern.compile("^Mana Cost: ([\\d,]+)");
     private static final Pattern DURATION_PART = Pattern.compile("([\\d.]+)\\s*([hms])");
     private static final Pattern MANA_USE = Pattern.compile("-([\\d,.]+) Mana \\(([^)]+)\\)");
-    private static final Pattern HEALTH = Pattern.compile("([\\d,]+)/([\\d,]+)❤");
+    private static final Pattern HEALTH = Pattern.compile("([\\d,]+)/([\\d,]+)[❤\\uE010]");
     private static final Pattern ON_COOLDOWN = Pattern.compile("on cooldown for ([\\d.]+)s", Pattern.CASE_INSENSITIVE);
     private static final Pattern NO_MANA = Pattern.compile("not have enough mana|not enough mana", Pattern.CASE_INSENSITIVE);
     private static final Pattern CLASS_READY = Pattern.compile("^(.+) is now available!$");
     private static final long PENDING_MS = 700, SAME_USE_MS = 1500, READY_SHOWN_MS = 3000, HEAL_HINT_EVERY_MS = 8000,
-            BOSS_HINT_DELAY_MS = 1500;
+            BOSS_HINT_DELAY_MS = 1500, ARRIVAL_MS = 5000, ARRIVAL_MAX_MS = 20_000;
 
     record Ability(String name, String click, long cooldownMs, int mana, String item) {}
 
@@ -79,6 +79,10 @@ public final class AbilityCooldownClient {
     private static String lastBarAbility, lastLoggedBar = "";
     private static long barHealthAt, lastHealHint, bossHintAt;
     private static double barHealth = 1;
+    /** The world the health is read in, when you got there, and whether your health there can be trusted yet. */
+    private static Object healthWorld;
+    private static long healthWorldAt;
+    private static boolean healthSettled;
     private static boolean bossUp;
     private static ItemStack icon;
     /** Per hotbar slot: the stack last parsed and its abilities, so lore is only read again when the slot changes. */
@@ -307,14 +311,29 @@ public final class AbilityCooldownClient {
     private static boolean ready(Ability a) { return a.cooldownMs() > 0 && !readyAt.containsKey(a.name()); }
 
     private static void healHint(Minecraft mc, long now) {
+        // Right after a server switch Hypixel is still loading your stats, so your health can look low when it is not.
+        // Wait a few seconds, then until it has looked fine once. If it stays low for longer, it really is low.
+        if (mc.level != healthWorld) {
+            healthWorld = mc.level;
+            healthWorldAt = now;
+            healthSettled = false;
+            barHealthAt = 0; // that reading was from the last server
+        }
+        long here = now - healthWorldAt;
+        if (here < ARRIVAL_MS) return;
         if (!feature.healHint.get() || now - lastHealHint < HEAL_HINT_EVERY_MS) return;
-        double ratio = now - barHealthAt < 3000 ? barHealth
+        boolean fromBar = now - barHealthAt < 3000;
+        double ratio = fromBar ? barHealth
                 : mc.player.getMaxHealth() > 0 ? mc.player.getHealth() / mc.player.getMaxHealth() : 1;
-        if (ratio <= 0 || ratio * 100 >= feature.healAt.get()) return;
+        boolean low = ratio * 100 < feature.healAt.get();
+        if (!low || here >= ARRIVAL_MAX_MS) healthSettled = true;
+        if (ratio <= 0 || !low || !healthSettled) return;
         for (Ability a : known.values()) {
             if (!a.name().toLowerCase(Locale.ROOT).contains("heal") || !ready(a)) continue;
             lastHealHint = now;
             Alerts.show("Low health: use " + a.name() + "!", ORANGE, false);
+            if (feature.debug.get()) SkyHubClient.LOGGER.info("[ability cd] low health hint at {}% from the {}, {}s after arriving",
+                    Math.round(ratio * 100), fromBar ? "action bar" : "hearts", here / 1000);
             if (feature.readySound.get()) Alerts.ding(0.8f);
             return;
         }

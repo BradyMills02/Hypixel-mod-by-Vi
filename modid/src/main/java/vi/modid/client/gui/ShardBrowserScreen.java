@@ -46,7 +46,6 @@ public class ShardBrowserScreen extends Screen {
             ROW_H = 23, ROW_GAP = 1;
 
     /** Turn on to look at the layout with made-up rows. Leave off. */
-    private static final boolean SAMPLE_ROWS = false;
 
     // remembered between openings, and (except the search) across restarts
     private static Goal goal = Goal.DAMAGE;
@@ -546,7 +545,7 @@ public class ShardBrowserScreen extends Screen {
         if (now.equals(asked) && version == askedVersion) return;
         asked = now;
         askedVersion = version;
-        rows = SAMPLE_ROWS ? sampleRows() : Planner.rows(now);
+        rows = Planner.rows(now);
         coverage = Planner.coverage();
         statsNote = Planner.statsNote();
     }
@@ -557,18 +556,6 @@ public class ShardBrowserScreen extends Screen {
     private void changed() {
         scroll = 0;
         save();
-    }
-
-    private static List<Row> sampleRows() {
-        List<Row> out = new ArrayList<>();
-        for (int i = 0; i < 40; i++) {
-            double cost = i % 7 == 0 ? Double.NaN : 1_234_567d * (i + 1);
-            out.add(new Row("C" + (i + 1), "Sample Shard " + i, "A Rather Long Attribute Name " + i,
-                    ShardRarity.values()[i % 5].name(), "Grants extra Strength while doing things", i % 11, 10,
-                    "+5 Strength", i % 3 == 0, i, i % 20, 32, cost, cost * 0.8,
-                    i % 4 == 0 ? "Ready" : "Bazaar", 1.0 / (i + 1), i == 39 ? Double.NaN : 2.3, i % 6 == 0));
-        }
-        return out;
     }
 
     private static Path file() {
