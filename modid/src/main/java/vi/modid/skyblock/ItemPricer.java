@@ -37,6 +37,14 @@ public final class ItemPricer {
     private static final Pattern ENCHANT = Pattern.compile("^(.+?) ([IVX]+)$");
     private static final Pattern BOOK = Pattern.compile("^Enchanted Book\\s*\\((.+)\\)$", Pattern.CASE_INSENSITIVE);
 
+    /** Enchants shown in game under another name than their id: shown name -> id (without "ultimate_"). */
+    public static final Map<String, String> RENAMED_ENCHANTS = Map.ofEntries(
+            Map.entry("Duplex", "reiterate"), Map.entry("Turbo-Cacti", "turbo_cactus"), Map.entry("Turbo-Cocoa", "turbo_coco"),
+            Map.entry("Prismatic", "pristine"), Map.entry("Dragon Tracer", "aiming"), Map.entry("Drain", "syphon"),
+            Map.entry("Gravity", "dragon_hunter"), Map.entry("Woodsplitter", "arcane"), Map.entry("Pyroclasm", "magmarizer"),
+            Map.entry("Vivacious Vitality", "ferocious_mana"), Map.entry("Hardened Vitality", "hardened_mana"),
+            Map.entry("Strong Vitality", "strong_mana"), Map.entry("Vampiric Vitality", "mana_vampire"));
+
     public enum Source { MANUAL, BAZAAR, NPC, NONE }
 
     public record Price(double each, Source source) {
@@ -99,7 +107,9 @@ public final class ItemPricer {
         if (b.matches()) n = b.group(1).trim();
         Matcher ench = ENCHANT.matcher(n);
         if (ench.matches()) {
-            String base = ench.group(1).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+            String shown = ench.group(1);
+            for (var e : RENAMED_ENCHANTS.entrySet()) if (e.getKey().equalsIgnoreCase(shown)) shown = e.getValue();
+            String base = shown.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
             int lvl = roman(ench.group(2));
             for (String cand : new String[]{"ENCHANTMENT_ULTIMATE_" + base + "_" + lvl, "ENCHANTMENT_" + base + "_" + lvl}) {
                 if (bazaar().hasPrice(cand, false) || bazaar().hasPrice(cand, true)) return cand;
