@@ -1,5 +1,6 @@
 package vi.modid.dungeons;
 
+import vi.modid.core.Profiles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -25,7 +26,6 @@ import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
 import vi.modid.tracker.WhenPriced;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
@@ -67,10 +67,12 @@ public class DungeonProfitFeature extends DungeonFeature {
                         + "chests opened at Croesus.", "Loot");
     }
 
-    public void install(Path configDir) {
-        // before the save below, so loot still waiting for auction prices is not lost on quit
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis()));
-        TrackerFiles.bind(log, configDir.resolve("skyhub_dungeon_profit.json"), DungeonProfitLogic.Pile.class);
+    public void install() {
+        // before the save below, so loot still waiting for auction prices is not lost on quit or booked on another profile
+        Runnable bookNow = () -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> bookNow.run());
+        Profiles.store(bookNow, () -> {});
+        TrackerFiles.bind(log, "skyhub_dungeon_profit.json", DungeonProfitLogic.Pile.class);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
             onChat(DungeonRun.clean(Text.strip(message.getString())));

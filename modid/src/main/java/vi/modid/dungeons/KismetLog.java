@@ -1,5 +1,6 @@
 package vi.modid.dungeons;
 
+import vi.modid.core.Profiles;
 import com.google.gson.Gson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -7,7 +8,7 @@ import vi.modid.core.SafeFiles;
 
 import java.nio.file.Path;
 
-/** Reward chest rerolls, saved to config/skyhub_kismet.json. Every reroll uses one Kismet Feather. */
+/** Reward chest rerolls, saved per SkyBlock profile to skyhub_kismet.json. Every reroll uses one Kismet Feather. */
 public final class KismetLog {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
     private static final Gson GSON = new Gson();
@@ -27,10 +28,13 @@ public final class KismetLog {
     private Totals total = new Totals();
     private Path file;
 
-    public void load(Path configDir) {
-        file = configDir.resolve("skyhub_kismet.json");
+    public void init() { Profiles.store(this::save, this::load); }
+
+    private void load() {
+        file = Profiles.file("skyhub_kismet.json");
         Totals t = SafeFiles.readJson(file, GSON, Totals.class, LOGGER);
-        if (t != null) total = t;
+        total = t == null ? new Totals() : t;
+        clearSession();
     }
 
     public Totals total() { return total; }
@@ -43,9 +47,13 @@ public final class KismetLog {
 
     public void reset() {
         total = new Totals();
+        clearSession();
+        save();
+    }
+
+    private void clearSession() {
         session.rerolls = session.unpriced = 0;
         session.coins = 0;
-        save();
     }
 
     private void save() {

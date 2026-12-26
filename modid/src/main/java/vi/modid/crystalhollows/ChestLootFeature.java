@@ -72,7 +72,7 @@ public class ChestLootFeature extends Feature {
 
     void install(Path configDir) {
         pricer.init(configDir, "skyhub_chest_loot_prices.json", new LinkedHashMap<>());
-        TrackerFiles.bind(log, configDir.resolve("skyhub_chest_loot_periods.json"), Pile.class);
+        TrackerFiles.bind(log, "skyhub_chest_loot_periods.json", Pile.class);
         HudManager.register(new HudWidget("Powder Chest Loot", x, y, scale,
                 () -> isEnabled() && showPanel.get() && Features.CH_STATE.inCrystalHollows()
                         && System.currentTimeMillis() - lastLoot < SHOW_MS,

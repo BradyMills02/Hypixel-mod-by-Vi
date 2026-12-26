@@ -17,8 +17,10 @@ import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -174,6 +176,23 @@ public final class WorldRender {
             ps.translate(-cam.x, -cam.y, -cam.z);
             ctx.submitNodeCollector().submitCustomGeometry(ps, RenderTypes.debugQuads(), (pose, buf) -> {
                 for (Vec3 v : new Vec3[]{a, b, c, d}) buf.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(argb);
+            });
+            ps.popPose();
+        }
+
+        /** A picture on a flat sheet, seen from both sides. Corners go top left, bottom left, bottom right, top right. Always hidden behind blocks. */
+        public void picture(Identifier texture, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argb) {
+            Vec3 cam = camera.position();
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            ctx.submitNodeCollector().submitCustomGeometry(ps, RenderTypes.entityTranslucent(texture), (pose, buf) -> {
+                Vec3[] v = {a, b, c, d};
+                for (int i = 0; i < 4; i++) {
+                    buf.addVertex(pose, (float) v[i].x, (float) v[i].y, (float) v[i].z).setColor(argb)
+                            .setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(15728880).setNormal(pose, 0, 1, 0);
+                }
             });
             ps.popPose();
         }

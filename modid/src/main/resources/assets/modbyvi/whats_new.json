@@ -8,6 +8,50 @@
     ]
   },
   {
+    "version": "0.36.0",
+    "title": "Greenhouse Planner",
+    "lines": [
+      "New: plan your greenhouse on a 10x10 grid. Open it under Farming, or type /lodestone greenhouse. It shows which mutations can grow in every free slot and what each plant does to the ones beside it.",
+      "Pick a mutation and press Suggest A Layout to get a layout with as many spots as possible. Mark your locked slots under My Slots and it only uses the others.",
+      "What To Grow lists every mutation by how many coins a day it should make at today's prices, which ones you can grow right now, and which you have not analyzed yet.",
+      "The Shopping List tab shows what a layout still needs, what you already have and what the rest costs.",
+      "Standing in your greenhouse, the plan shows on the real slots: blue is still missing, red is the wrong plant, brown is the wrong ground, yellow stays free. It never shows through walls.",
+      "New Greenhouse Panel: when it grows next, what is ready and what needs water, with alerts. Check a few plants with the Plant Diagnostics Tool so it can learn this."
+    ]
+  },
+  {
+    "version": "0.35.0",
+    "title": "Separate stats for each SkyBlock profile",
+    "lines": [
+      "Every SkyBlock profile now has its own stats and trackers: minions, profit trackers, Diana, fishing, slayer, dungeons, shards, the Pet Wheel, the Shopping List and more. They change by themselves when you switch profile.",
+      "What you had so far is kept and goes to the profile you played last. If that is the wrong one, go to the right profile and type /lodestone profile claim.",
+      "Minions from another profile that are already in your list stay there. Remove them one by one in the Minion Fuel settings.",
+      "Your settings, panel positions, prices, waypoints and routes are still the same on every profile."
+    ]
+  },
+  {
+    "version": "0.34.3",
+    "title": "No more burrow guesses in the air",
+    "lines": [
+      "Diana burrow guesses now only show on grass, where a burrow can really be. A guess that turns out to be in the air moves to the right spot or goes away.",
+      "Burrows with a plant, leaves or a fence on top are found too."
+    ]
+  },
+  {
+    "version": "0.34.2",
+    "title": "Dug burrows clear right away",
+    "lines": [
+      "A Diana burrow marker now goes away the moment you finish digging it, also if you already clicked another block or used your spade."
+    ]
+  },
+  {
+    "version": "0.34.1",
+    "title": "No false heal warning after a warp",
+    "lines": [
+      "The \"Low health: use Huge Heal!\" warning no longer pops up while a new island is still loading your health."
+    ]
+  },
+  {
     "version": "0.34.0",
     "title": "Timers, deployable alerts and pet XP rate",
     "lines": [

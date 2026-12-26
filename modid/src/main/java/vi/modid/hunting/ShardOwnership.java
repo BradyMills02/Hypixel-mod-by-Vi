@@ -1,5 +1,6 @@
 package vi.modid.hunting;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -37,8 +38,12 @@ public final class ShardOwnership {
 
     private ShardOwnership() {}
 
-    public static void init(Path configDir) {
-        file = configDir.resolve("skyhub_shards.json");
+    public static void init() { Profiles.store(ShardOwnership::saveIfDirty, ShardOwnership::load); }
+
+    private static void load() {
+        file = Profiles.file("skyhub_shards.json");
+        DATA.clear();
+        dirty = false;
         Map<String, Entry> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Entry>>() {}.getType(), LOGGER);
         if (m != null) DATA.putAll(m);
         DATA.values().removeIf(java.util.Objects::isNull);

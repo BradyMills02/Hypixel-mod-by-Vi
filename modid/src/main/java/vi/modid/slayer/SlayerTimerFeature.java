@@ -1,5 +1,6 @@
 package vi.modid.slayer;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -65,8 +66,12 @@ public class SlayerTimerFeature extends Feature {
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
 
-    public void init(Path configDir) {
-        file = configDir.resolve("skyhub_slayer.json");
+    public void init() { Profiles.store(this::save, this::load); }
+
+    private void load() {
+        file = Profiles.file("skyhub_slayer.json");
+        best.clear();
+        resetSession();
         Map<String, Long> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Long>>() {}.getType(), LOGGER);
         if (m != null) m.forEach((boss, ms) -> { if (ms != null) best.put(boss, ms); });
     }

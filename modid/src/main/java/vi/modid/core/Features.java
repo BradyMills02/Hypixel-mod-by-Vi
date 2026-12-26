@@ -139,6 +139,8 @@ public final class Features {
     public static vi.modid.kuudra.KuudraProfitFeature KUUDRA_PROFIT;
     public static vi.modid.farming.VisitorsFeature VISITORS;
     public static vi.modid.farming.CropFeverFeature CROP_FEVER;
+    public static vi.modid.greenhouse.GreenhouseFeature GREENHOUSE;
+    public static vi.modid.greenhouse.GreenhousePanelFeature GREENHOUSE_PANEL;
     public static vi.modid.mining.GlaciteFeature GLACITE;
     public static vi.modid.items.SackLogFeature SACK_LOG;
     public static vi.modid.itemsearch.ItemSearchFeature ITEM_SEARCH;
@@ -167,6 +169,8 @@ public final class Features {
         PEST_SWAP = FeatureRegistry.register(new PestSwapFeature());
         VISITORS = FeatureRegistry.register(new vi.modid.farming.VisitorsFeature());
         CROP_FEVER = FeatureRegistry.register(new vi.modid.farming.CropFeverFeature());
+        GREENHOUSE = FeatureRegistry.register(new vi.modid.greenhouse.GreenhouseFeature(vi.modid.client.GreenhouseClient::openScreen));
+        GREENHOUSE_PANEL = FeatureRegistry.register(new vi.modid.greenhouse.GreenhousePanelFeature(vi.modid.client.GreenhouseClient::forgetPlants));
 
         FISHING = FeatureRegistry.register(new FishingFeature());
         HOOK_TIMER = FeatureRegistry.register(new HookTimerFeature());

@@ -1,5 +1,6 @@
 package vi.modid.lodestone.attributes;
 
+import vi.modid.core.Profiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,9 +44,14 @@ public final class AttributeShardProgress {
 	private AttributeShardProgress() {
 	}
 
-	public static void load(Path configDir, Logger log) {
+	public static void init(Logger log) {
 		logger = log;
-		file = configDir.resolve("skyhub_lodestone_attribute_shards.json");
+		Profiles.store(AttributeShardProgress::save, AttributeShardProgress::load);
+	}
+
+	private static void load() {
+		file = Profiles.file("skyhub_lodestone_attribute_shards.json");
+		entries = new LinkedHashMap<>();
 		try {
 			if (Files.exists(file)) {
 				Map<String, Entry> loaded = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8),

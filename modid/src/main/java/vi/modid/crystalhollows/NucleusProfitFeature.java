@@ -82,7 +82,7 @@ public class NucleusProfitFeature extends Feature {
 
     void install(Path configDir) {
         pricer.init(configDir, "skyhub_nucleus_prices.json", new LinkedHashMap<>());
-        TrackerFiles.bind(log, configDir.resolve("skyhub_nucleus_periods.json"), Pile.class);
+        TrackerFiles.bind(log, "skyhub_nucleus_periods.json", Pile.class);
         HudManager.register(new HudWidget("Nucleus Profit", x, y, scale,
                 () -> isEnabled() && showPanel.get() && Features.CH_STATE.inCrystalHollows()
                         && System.currentTimeMillis() - lastRun < SHOW_MS,

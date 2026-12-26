@@ -122,6 +122,14 @@ public final class ItemFeed {
         ignoreUntil = System.currentTimeMillis() + SETTLE_MS;
     }
 
+    /** Another SkyBlock profile has another inventory, and none of it was just found. */
+    public static void profileChanged() {
+        PENDING.clear();
+        LOSSES.clear();
+        last = null;
+        ignoreUntil = System.currentTimeMillis() + WORLD_SETTLE_MS;
+    }
+
     public static void tick(Minecraft mc) {
         if (mc.player == null) { last = null; PENDING.clear(); SEEN_UUIDS.clear(); LOSSES.clear(); return; }
         long now = System.currentTimeMillis();

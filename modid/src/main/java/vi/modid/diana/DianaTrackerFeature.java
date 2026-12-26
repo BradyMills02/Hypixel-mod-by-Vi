@@ -1,5 +1,6 @@
 package vi.modid.diana;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -149,16 +150,20 @@ public class DianaTrackerFeature extends Feature {
 
     public void init(Path configDir) {
         prices.init(configDir);
-        file = configDir.resolve("skyhub_diana.json");
+        Profiles.store(this::saveOnExit, this::load);
+    }
+
+    private void load() {
+        file = Profiles.file("skyhub_diana.json");
         Map<Integer, DianaStats> terms = new LinkedHashMap<>();
         Map<Integer, DianaStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<Integer, DianaStats>>() {}.getType(), LOGGER);
         if (loaded != null) terms.putAll(loaded);
         terms.values().removeIf(java.util.Objects::isNull);
         tracker = new DianaTracker(terms);
-        periodsFile = configDir.resolve("skyhub_diana_periods.json");
+        periodsFile = Profiles.file("skyhub_diana_periods.json");
         tracker.load(SafeFiles.readJson(periodsFile, GSON, new TypeToken<Periods<DianaStats>>() {}.getType(), LOGGER));
 
-        sinceFile = configDir.resolve("skyhub_diana_since.json");
+        sinceFile = Profiles.file("skyhub_diana_since.json");
         DianaSince.Data sd = SafeFiles.readJson(sinceFile, GSON, DianaSince.Data.class, LOGGER);
         since = new DianaSince(sd);
     }
@@ -477,7 +482,7 @@ public class DianaTrackerFeature extends Feature {
         save();
         try {
             // the numbers from before the first import, in case you want them back
-            Path before = file.resolveSibling("skyhub_diana.before-sbo.json");
+            Path before = Profiles.file("skyhub_diana.before-sbo.json");
             if (Files.exists(file) && !Files.exists(before)) Files.copy(file, before);
         } catch (java.io.IOException e) {
             LOGGER.warn("Could not back up {}", file, e);

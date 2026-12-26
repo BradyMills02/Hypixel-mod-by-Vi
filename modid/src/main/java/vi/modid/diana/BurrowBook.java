@@ -27,6 +27,7 @@ public final class BurrowBook {
         Spot origin;                // the burrow whose arrow points here
         long since;
         long born;                  // since when you could see where to go
+        int badTicks;               // ticks in a row its block couldn't hold a burrow
         int nearTicks;              // ticks in a row next to it, spade in hand, without seeing its particles
 
         Target(Spot spot, Source source, long now) { this.spot = spot; this.source = source; this.since = now; this.born = now; }
@@ -41,11 +42,17 @@ public final class BurrowBook {
 
     /** Hypixel shows a burrow's particles from about 31 blocks away, and repeats them about once a second. */
     private static final double SEE_RANGE = 28;
+    /** A block you hit can look like air for a moment, so a guess with nowhere else to go waits this long. */
+    private static final int BAD_TICKS = 10;
     private static final int GUESS_TICKS = 66, SEEN_TICKS = 120, DUG_TICKS = 1_200;
     /** The particles only start about half a second after you take the spade out. */
     private static final int SPADE_OUT_TICKS = 15;
     /** A burrow's last particles can arrive just after you dug it. */
     private static final long DUG_QUIET_MS = 1_500;
+    /** Once chat says a burrow is dug, nothing that was still on its way (particles, a spade trail) brings it back. */
+    private static final long DUG_OVER_MS = 10_000;
+    /** A half dug burrow this close to you is the one a "dug out" line means, if your clicks don't tell. */
+    private static final double IN_REACH = 8;
     /** A chain is lost half an hour after its last burrow. */
     private static final long CHAIN_MS = 30 * 60_000;
     /** An estimate this close to a burrow you can see was that burrow. */
@@ -55,6 +62,7 @@ public final class BurrowBook {
     private final Map<Spot, Target> targets = new LinkedHashMap<>();
     private final Map<Spot, Dig> digs = new HashMap<>();
     private final Map<Spot, Long> removed = new HashMap<>();
+    private final Map<Spot, Long> over = new HashMap<>(); // dug for good, says chat
     private int spadeTicks;        // how long you've had the spade in hand
     private boolean particlesWork; // some burrow's particles were seen, so not seeing any means something
     private Target next;
@@ -63,14 +71,14 @@ public final class BurrowBook {
 
     public Target at(Spot s) { return targets.get(s); }
 
-    public void clear() { targets.clear(); digs.clear(); removed.clear(); next = null; }
+    public void clear() { targets.clear(); digs.clear(); removed.clear(); over.clear(); next = null; }
 
     // ---- what the game showed ------------------------------------------------------------------
 
     /** Burrow particles on this block. type is null for the kind every burrow has. Returns true if it's a new burrow. */
     public boolean seen(Spot s, Type type, long now) {
         Long gone = removed.get(s);
-        if (gone != null && now - gone < DUG_QUIET_MS) return false;
+        if (gone != null && now - gone < DUG_QUIET_MS || isOver(s, now)) return false;
         particlesWork = true;
         Target t = targets.get(s);
         boolean fresh = t == null || !t.seen();
@@ -97,7 +105,9 @@ public final class BurrowBook {
     }
 
     /** An arrow over the burrow at origin points at these blocks, most likely first. */
-    public void arrow(Spot origin, List<Spot> spots, long now) {
+    public void arrow(Spot origin, List<Spot> found, long now) {
+        List<Spot> spots = new ArrayList<>(found);
+        spots.removeIf(s -> isOver(s, now));
         if (spots.isEmpty()) return;
         Target t = null;
         for (Spot s : spots) { t = targets.get(s); if (t != null) break; } // already known from particles or the spade
@@ -112,8 +122,9 @@ public final class BurrowBook {
         if (d != null) number(t, d);
     }
 
-    /** The spade's trail leads to this block. */
+    /** The spade's trail leads to this block. Null if you dug that one up while the trail was still going. */
     public Target spade(Spot s, long now) {
+        for (Spot o : over.keySet()) if (o.distance(s) <= SAME && isOver(o, now)) return null;
         Target t = targets.get(s);
         if (t == null) {
             t = new Target(s, Source.SPADE, now);
@@ -124,6 +135,7 @@ public final class BurrowBook {
                 t.step = o.step; t.total = o.total; t.origin = o.origin;
                 break;
             }
+            targets.values().removeIf(o -> o.source == Source.SPADE && o.spot.distance(s) <= SAME); // a rougher estimate of this one
             targets.put(s, t);
         }
         t.others = List.of();
@@ -141,9 +153,46 @@ public final class BurrowBook {
         t.nearTicks = 0;
     }
 
+    /**
+     * The burrow a chat line is about. The line comes a moment after the click that dug it, and by then you may have
+     * clicked other blocks, so your last click is only the answer if none of them was a burrow.
+     * clicked: the blocks you clicked in the last seconds, newest first.
+     */
+    public Spot clickedBurrow(List<Spot> clicked) {
+        for (Spot s : clicked) if (isBurrow(s)) return s;
+        return clicked.isEmpty() ? null : clicked.get(0);
+    }
+
+    /** Like clickedBurrow, for the line that says a burrow is done: also finds the half dug one next to you. */
+    public Spot finishedBurrow(List<Spot> clicked, double x, double y, double z) {
+        Spot s = clickedBurrow(clicked);
+        if (s != null && isBurrow(s)) return s;
+        Target best = null;
+        for (Target t : targets.values())
+            if (t.dug > 0 && t.spot.distance(x, y, z) <= IN_REACH
+                    && (best == null || t.spot.distance(x, y, z) < best.spot.distance(x, y, z))) best = t;
+        return best != null ? best.spot : s;
+    }
+
+    /** Chat says the burrow on this block is dug up, so it and any guess that meant it go away at once. */
+    public void finished(Spot s, long now) {
+        remove(s, now);
+        over.values().removeIf(at -> now - at > DUG_OVER_MS);
+        over.put(s, now);
+        targets.values().removeIf(t -> !t.seen() && !s.equals(t.origin) && (t.spot.distance(s) <= SAME || t.others.contains(s)));
+    }
+
+    /** Marked, or its last puff of smoke took the marker away just before the chat line. */
+    private boolean isBurrow(Spot s) { return targets.containsKey(s) || removed.containsKey(s) && !over.containsKey(s); }
+
+    private boolean isOver(Spot s, long now) {
+        Long at = over.get(s);
+        return at != null && now - at < DUG_OVER_MS;
+    }
+
     /** "You dug out a Griffin Burrow! (3/10)" while digging this block. */
     public void dug(Spot s, int step, int total, long now) {
-        remove(s, now);
+        finished(s, now);
         digs.values().removeIf(d -> now - d.at() > CHAIN_MS);
         if (step >= total) return;
         Dig d = new Dig(step, total, now);
@@ -181,15 +230,20 @@ public final class BurrowBook {
             if (now - t.since > CHAIN_MS) { it.remove(); dropped.add(t); continue; }
             boolean shouldShow = particlesWork && spadeTicks > SPADE_OUT_TICKS && t.spot.distance(x, y, z) <= SEE_RANGE;
             t.nearTicks = shouldShow ? t.nearTicks + 1 : 0;
+            if (!t.others.isEmpty()) t.others = t.others.stream().filter(s -> ground.at(s) != Spot.Ground.BAD).toList();
             List<Spot> rest = new ArrayList<>(t.others);
-            rest.removeIf(s -> ground.at(s) == Spot.Ground.BAD || targets.containsKey(s));
-            // an arrow's only spot gets its chance even if the block looks wrong
-            boolean badGround = t.source == Source.ARROW && !rest.isEmpty() && ground.at(t.spot) == Spot.Ground.BAD;
+            rest.removeIf(targets::containsKey);
+            // the block was too far off to check when it was guessed, and turns out to be air or not grass
+            boolean bad = !t.seen() && t.dug == 0 && ground.at(t.spot) == Spot.Ground.BAD;
+            t.badTicks = bad ? t.badTicks + 1 : 0;
+            Spot beside = bad && t.source == Source.SPADE ? Spot.nearest(t.spot.x() + 0.5, t.spot.y() + 1, t.spot.z() + 0.5, ground) : null;
+            if (beside != null && !targets.containsKey(beside)) rest.add(0, beside); // the spade's estimate can be a bit off
+            boolean badGround = bad && (!rest.isEmpty() || t.badTicks > BAD_TICKS);
             if (!badGround && t.nearTicks <= (t.dug > 0 ? DUG_TICKS : t.seen() ? SEEN_TICKS : GUESS_TICKS)) continue;
             it.remove();
             dropped.add(t);
-            if (t.source != Source.ARROW || rest.isEmpty()) continue;
-            Target n = new Target(rest.remove(0), Source.ARROW, t.since);
+            if (rest.isEmpty()) continue;
+            Target n = new Target(rest.remove(0), t.source, t.since);
             n.others = rest; n.step = t.step; n.total = t.total; n.origin = t.origin; n.born = now;
             moved.add(n);
         }

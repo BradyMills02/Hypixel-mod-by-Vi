@@ -10,6 +10,7 @@
 - Kuudra Profit: set your faction and Key Discount, then check the key cost against the in game shop. [kuudra chest]
 - Kuudra Run: check run time, each phase, supplies, the summary and the chest reminder. [kuudra]
 - Profit Summary (Misc Settings): check the numbers match the single trackers and the 14 day chart.
+- Separate profiles: switch SkyBlock profile, check the Minion Fuel list and trackers change, switch back and check they return. [profiles]
 
 # 2. Never tried on Hypixel: items
 - Item Search (press O): open each storage once. Try tabs, sorting, prices and clicking an item to light it up.
@@ -28,6 +29,8 @@
 - Cookie & God Potion Timers: check both times against the tab list, open the SkyBlock Menu and /effects (filter on God Potion Effects), eat a cookie, drink a potion, visit your island. [buffs]
 - Pet XP Per Hour (Active Pet Display setting): train a few minutes, then check the line on the pet panel. [pet display]
 - Equip From The Wheel (Pet Wheel, off by default, at your own risk): one click equips the pet.
+- Greenhouse Planner: stand in your greenhouse with a layout open. Check that placed plants are not marked and missing ones are. [greenhouse]
+- Greenhouse Panel: right-click plants with the Plant Diagnostics Tool, again after the next growth. Check the times, water and alerts. [greenhouse]
 
 # 4. Wording not confirmed yet
 - Shard Planner: open /huntingbox and /am, syphon a shard, catch one. [shard menu] [shard syphon] [shard chat]
