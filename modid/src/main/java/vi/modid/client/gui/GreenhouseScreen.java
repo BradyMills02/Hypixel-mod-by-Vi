@@ -248,12 +248,12 @@ public class GreenhouseScreen extends Screen {
         }
         for (Layout.Piece p : layout().pieces) {
             int size = p.plant().size() * cell, x = gridX + p.x * cell, y = gridY + p.z * cell;
+            if (p.plant().size() > 1) g.fill(x, y, x + size - 1, y + size - 1, groundColor(p.plant().ground()));
             if (p.grows) {
                 boolean good = rules().canGrow(p.plant(), p.x, p.z);
                 outline(g, x, y, size - 1, good ? GOLD : Ui.RED);
                 picture(g, p.id, x + 1, y + 1, size - 3, 0x90FFFFFF);
             } else {
-                if (p.plant().size() > 1) g.fill(x, y, x + size - 1, y + size - 1, groundColor(p.plant().ground()));
                 picture(g, p.id, x, y, size - 1);
             }
             if (!fitsOpen(p, open)) outline(g, x, y, size - 1, Ui.RED);
