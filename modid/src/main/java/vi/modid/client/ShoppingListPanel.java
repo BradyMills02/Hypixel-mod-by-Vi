@@ -132,7 +132,7 @@ public final class ShoppingListPanel {
     }
 
     /** Inventory and armor read now, everything else from what Item Search remembers. */
-    private static Map<String, Long> count(Player player) {
+    public static Map<String, Long> count(Player player) {
         Map<String, Long> m = new HashMap<>(ItemSearchClient.INDEX.storedCounts(ItemStacks::idByName));
         Inventory inv = player.getInventory();
         for (int i = 0; i < Inventory.INVENTORY_SIZE && i < inv.getContainerSize(); i++) add(m, inv.getItem(i));

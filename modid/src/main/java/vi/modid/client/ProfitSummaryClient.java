@@ -1,5 +1,6 @@
 package vi.modid.client;
 
+import vi.modid.core.Profiles;
 import com.google.gson.Gson;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -48,16 +49,20 @@ public final class ProfitSummaryClient {
 
     private ProfitSummaryClient() {}
 
-    public static void register(Path configDir) {
-        file = configDir.resolve("skyhub_profit_days.json");
-        history = SafeFiles.readJson(file, GSON, ProfitDays.class, LOGGER);
-        if (history == null) history = new ProfitDays();
-        history.fixNulls();
+    public static void register() {
+        Profiles.store(ProfitSummaryClient::record, ProfitSummaryClient::load);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level != null && ++ticks % RECORD_EVERY_TICKS == 0) record();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> record());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> record());
+    }
+
+    private static synchronized void load() {
+        file = Profiles.file("skyhub_profit_days.json");
+        history = SafeFiles.readJson(file, GSON, ProfitDays.class, LOGGER);
+        if (history == null) history = new ProfitDays();
+        history.fixNulls();
     }
 
     /**

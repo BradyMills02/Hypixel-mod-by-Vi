@@ -1,5 +1,6 @@
 package vi.modid.minions;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -16,7 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Every minion we've read, keyed by its block position ("x,y,z"), saved to config/skyhub_minions.json.
+ * Every minion we've read, keyed by its block position ("x,y,z"), saved per SkyBlock profile in skyhub_minions.json.
  * An entry is only changed by opening that minion's menu again, so moving items around never touches it.
  */
 public final class MinionStore {
@@ -127,8 +128,11 @@ public final class MinionStore {
 
     public static String key(int x, int y, int z) { return x + "," + y + "," + z; }
 
-    public static void init(Path configDir) {
-        file = configDir.resolve("skyhub_minions.json");
+    public static void init() { Profiles.store(MinionStore::save, MinionStore::load); }
+
+    private static void load() {
+        file = Profiles.file("skyhub_minions.json");
+        DATA.clear();
         Map<String, Minion> m = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, Minion>>() {}.getType(), LOGGER);
         if (m != null) DATA.putAll(m);
         DATA.values().removeIf(java.util.Objects::isNull);

@@ -39,7 +39,7 @@ public class MiningProfitFeature extends Feature {
 
     public void init(Path configDir) {
         db.loadDefaults(configDir);
-        TrackerFiles.bind(session.log, configDir.resolve("skyhub_mining_periods.json"), MiningSession.Pile.class);
+        TrackerFiles.bind(session.log, "skyhub_mining_periods.json", MiningSession.Pile.class);
     }
 
     public void resetSession() { session.reset(); }

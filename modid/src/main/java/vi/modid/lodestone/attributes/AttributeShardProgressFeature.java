@@ -1,6 +1,5 @@
 package vi.modid.lodestone.attributes;
 
-import java.nio.file.Path;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,8 +28,9 @@ public class AttributeShardProgressFeature extends Feature {
 				Category.HUNTING);
 	}
 
-	public void init(Path configDir) {
-		AttributeShardProgress.load(configDir, LOGGER);
+	public void init() {
+		AttributeShardProgress.init(LOGGER);
+		PlayerStats.init();
 		// remembers Strength and Crit Damage for the Shard Planner while you play
 		ClientTickEvents.END_CLIENT_TICK.register(PlayerStats::tick);
 	}

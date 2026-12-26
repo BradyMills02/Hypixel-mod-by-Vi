@@ -1,6 +1,5 @@
 package vi.modid.lodestone.dungeons;
 
-import java.nio.file.Path;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +45,7 @@ public class DungeonsRngMeterFeature extends Feature {
 				Category.DUNGEONS, "Loot");
 	}
 
-	public void init(Path configDir) {
-		state.load(configDir, LOGGER);
+	public void init() {
+		state.init(LOGGER);
 	}
 }

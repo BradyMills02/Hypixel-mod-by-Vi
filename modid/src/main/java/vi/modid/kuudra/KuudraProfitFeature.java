@@ -1,5 +1,6 @@
 package vi.modid.kuudra;
 
+import vi.modid.core.Profiles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -25,7 +26,6 @@ import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
 import vi.modid.tracker.WhenPriced;
 
-import java.nio.file.Path;
 import java.util.List;
 
 import static vi.modid.hud.Panel.*;
@@ -70,10 +70,12 @@ public class KuudraProfitFeature extends Feature {
 
     private <S extends Setting<?>> S inLayout(S s) { s.setGroup(layout); return add(s); }
 
-    public void install(Path configDir) {
-        // before the save below, so loot still waiting for auction prices is not lost on quit
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis()));
-        TrackerFiles.bind(log, configDir.resolve("skyhub_kuudra_profit.json"), KuudraChestLogic.Pile.class);
+    public void install() {
+        // before the save below, so loot still waiting for auction prices is not lost on quit or booked on another profile
+        Runnable bookNow = () -> pricing.run(ItemPricer.pricesLoaded(), true, System.currentTimeMillis());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> bookNow.run());
+        Profiles.store(bookNow, () -> {});
+        TrackerFiles.bind(log, "skyhub_kuudra_profit.json", KuudraChestLogic.Pile.class);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
             onChat(Text.strip(message.getString()));

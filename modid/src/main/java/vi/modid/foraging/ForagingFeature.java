@@ -1,5 +1,6 @@
 package vi.modid.foraging;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -75,13 +76,17 @@ public class ForagingFeature extends Feature {
 
     public void init(Path configDir) {
         pricer.init(configDir, "skyhub_foraging_prices.json", Map.of());
-        file = configDir.resolve("skyhub_foraging.json");
+        Profiles.store(this::saveOnExit, this::load);
+    }
+
+    private void load() {
+        file = Profiles.file("skyhub_foraging.json");
         Map<String, ForagingStats> saved = new LinkedHashMap<>();
         Map<String, ForagingStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, ForagingStats>>() {}.getType(), LOGGER);
         if (loaded != null) saved.putAll(loaded);
         saved.values().removeIf(java.util.Objects::isNull);
         tracker = new ForagingTracker(saved);
-        periodsFile = configDir.resolve("skyhub_foraging_periods.json");
+        periodsFile = Profiles.file("skyhub_foraging_periods.json");
         tracker.load(SafeFiles.readJson(periodsFile, GSON, new TypeToken<Periods<Map<String, ForagingStats>>>() {}.getType(), LOGGER));
     }
 
