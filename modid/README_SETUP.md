@@ -648,3 +648,7 @@ Flares with a deployable skin are not recognised.
 
 - Cookie & God Potion Timers (Items & Pets, off by default): time left on both, per SkyBlock profile, with a warning when low and when gone. Move it in Edit HUD. Saved in `config/skyhub_buffs.json`. Debug tag `[buffs]`.
 - Pet XP Per Hour (Active Pet Display setting, off by default): a line on the pet panel with XP per hour and time to level 100 or 200. Needs the tab list Pet widget (`/widget`).
+
+## Forge Timers
+
+- Forge Timers (Mining, off by default): what is in each forge slot and the time left, per SkyBlock profile, with an alert when something is ready. Open The Forge once to read it. The tab list Forges widget also updates it. Move it in Edit HUD. Saved in `config/skyhub_forge.json`. Debug tag `[forge]`.

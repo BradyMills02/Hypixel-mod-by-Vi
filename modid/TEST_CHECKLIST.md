@@ -44,6 +44,7 @@
 - Garden: pests, visitors, crop fever. [pest alert] [pest swap] [visitors] [crop fever]
 - Beacon Reminder on Galatea. [beacon]
 - Sack Pickup Log: pick up a few things into sacks. [sack log]
+- Forge Timers (Mining, off by default): put items in the forge, open The Forge, check names and times in the panel. Collect one and check it leaves. Turn on the tab list Forges widget and check it updates without the menu. Wait for one to finish on another island, and once with the game closed. [forge]
 - Commissions, Active Pet Display, Quiver Warning, Hoppity Egg Alert. [mining info] [pet display] [quiver] [hoppity egg]
 - Diana: highlight, cocoon marker, crown. [diana highlight] [cocoon marker] [diana crown]
 
