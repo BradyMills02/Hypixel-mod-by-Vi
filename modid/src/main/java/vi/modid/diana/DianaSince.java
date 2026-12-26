@@ -37,6 +37,8 @@ public final class DianaSince {
     }
 
     private Data data;
+    /** Each counter's {current, last} from before it last reset, last -1 = none. */
+    private final Map<String, long[]> beforeReset = new java.util.HashMap<>();
 
     public DianaSince(Data saved) {
         data = saved == null ? new Data() : saved;
@@ -60,6 +62,18 @@ public final class DianaSince {
         }
     }
 
+    /** The drop was taken away again (Archfiend Helmet), so the streak it ended goes on. */
+    public synchronized void onDropDeleted(String item) {
+        String n = item.toLowerCase(Locale.ROOT);
+        for (Counter c : COUNTERS) {
+            long[] before = c.resetDrop() != null && n.contains(c.resetDrop()) ? beforeReset.remove(c.id()) : null;
+            if (before == null) continue;
+            data.current.merge(c.id(), before[0], Long::sum);
+            if (before[1] < 0) data.last.remove(c.id());
+            else data.last.put(c.id(), before[1]);
+        }
+    }
+
     public synchronized long current(String id) { return data.current.getOrDefault(id, 0L); }
 
     /** -1 when the counter has never reset. */
@@ -68,9 +82,10 @@ public final class DianaSince {
     /** Takes over the streaks another tracker saved. */
     public synchronized void take(Map<String, Long> streaks) { data.current.putAll(streaks); }
 
-    public synchronized void resetAll() { data = new Data(); }
+    public synchronized void resetAll() { data = new Data(); beforeReset.clear(); }
 
     private void reset(String id) {
+        beforeReset.put(id, new long[]{data.current.getOrDefault(id, 0L), last(id)});
         data.last.put(id, data.current.getOrDefault(id, 0L));
         data.current.put(id, 0L);
     }

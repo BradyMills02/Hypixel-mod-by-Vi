@@ -66,12 +66,13 @@ public final class BurrowBook {
     private int spadeTicks;        // how long you've had the spade in hand
     private boolean particlesWork; // some burrow's particles were seen, so not seeing any means something
     private Target next;
+    private Spot mobSpot;          // the burrow your last mob came out of
 
     public Collection<Target> targets() { return targets.values(); }
 
     public Target at(Spot s) { return targets.get(s); }
 
-    public void clear() { targets.clear(); digs.clear(); removed.clear(); over.clear(); next = null; }
+    public void clear() { targets.clear(); digs.clear(); removed.clear(); over.clear(); next = null; mobSpot = null; }
 
     // ---- what the game showed ------------------------------------------------------------------
 
@@ -147,10 +148,21 @@ public final class BurrowBook {
     public void halfDug(Spot s, Type type, long now) {
         Target t = targets.get(s);
         if (t == null) return;
+        if (type == Type.MOB) mobSpot = s;
         t.type = type;
         t.dug = 1;
         t.since = now;
         t.nearTicks = 0;
+    }
+
+    /** A mob killed you: the burrow yours came out of is gone. Returns it, or null if none was waiting for a second dig. */
+    public Spot killed(long now) {
+        Spot s = mobSpot;
+        mobSpot = null;
+        Target t = s == null ? null : targets.get(s);
+        if (t == null || t.type != Type.MOB || t.dug == 0) return null;
+        finished(s, now);
+        return s;
     }
 
     /**

@@ -66,7 +66,7 @@ public final class SboImport {
         ITEMS.put("MINOS_HUNTER_SHARD", "Minos Hunter Shard");
         ITEMS.put("MYTHOLOGICAL_DYE", "Mythological Dye");
         ITEMS.put("MYTH_THE_FISH", "Myth the Fish");
-        ITEMS.put("Shuriken", "Shuriken");
+        // not SBO's "Shuriken": that counts the ones you used up, it is not loot
     }
 
     /** What SBO has: its events by mayor term (election year, the same numbers as ours) and its current streaks. */

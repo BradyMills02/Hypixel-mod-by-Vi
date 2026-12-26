@@ -45,7 +45,9 @@ public final class DianaPrices {
     /** Display name (normalised) -> Bazaar product id, where the item list can't tell us. */
     private static final Map<String, String> IDS = Map.of(
             "chimera i", "ENCHANTMENT_ULTIMATE_CHIMERA_1",
-            "chimera", "ENCHANTMENT_ULTIMATE_CHIMERA_1");
+            "chimera", "ENCHANTMENT_ULTIMATE_CHIMERA_1",
+            // Hypixel moved Looting VII to a new id, the old one has no orders
+            "looting vii", "ENCHANTMENT_LOOTING_NEW_7");
 
     /** NPC sell prices from the Mythological Ritual v2 patch notes, used until the live item list loads. */
     private static final Map<String, Double> NPC_FALLBACK = Map.of(
@@ -64,7 +66,7 @@ public final class DianaPrices {
 
     /** Drops worth showing even without a price, so they can't end up hidden under "+N more". */
     private static final Set<String> RARE_DROPS = Set.of("manticore", "fateful stinger", "chimera i", "chimera", "brain food",
-            "shimmering wool", "daedalus stick", "minos relic", "crown of greed", "braided griffin feather");
+            "shimmering wool", "daedalus stick", "minos relic", "crown of greed", "braided griffin feather", "looting vii");
 
     /** Name to look prices up by: book wrapper removed, and "Chimera 1" (as chat writes it) as "Chimera I". */
     String lookupName(String name) {
@@ -139,6 +141,8 @@ public final class DianaPrices {
     public String bazaarId(String name) {
         name = lookupName(name);
         String n = DianaChat.norm(name);
+        String id = IDS.get(n);
+        if (id != null) return id;
         // any enchanted book, e.g. "Chimera I": try the ultimate-enchant id, then the normal one
         java.util.regex.Matcher ench = ENCHANT.matcher(name.trim());
         if (ench.matches()) {
@@ -148,8 +152,6 @@ public final class DianaPrices {
                 if (bazaar.hasPrice(cand, false) || bazaar.hasPrice(cand, true)) return cand;
             }
         }
-        String id = IDS.get(n);
-        if (id != null) return id;
         SkyBlockItems.Info info = items.find(name);
         if (info == null && n.endsWith(" shard")) return "SHARD_" + n.substring(0, n.length() - 6).toUpperCase(Locale.ROOT).replace(' ', '_');
         return info != null ? info.id() : n.toUpperCase(Locale.ROOT).replace(' ', '_');
@@ -157,7 +159,7 @@ public final class DianaPrices {
 
     /** Rarities for Diana drops, used until the live item list loads (or if it has no tier). */
     private static final Map<String, String> TIER_FALLBACK = Map.ofEntries(
-            Map.entry("chimera i", "MYTHIC"), Map.entry("chimera", "MYTHIC"),
+            Map.entry("chimera i", "MYTHIC"), Map.entry("chimera", "MYTHIC"), Map.entry("looting vii", "EPIC"),
             Map.entry("griffin feather", "RARE"), Map.entry("mythos fragment", "EPIC"),
             Map.entry("ancient claw", "RARE"), Map.entry("enchanted ancient claw", "EPIC"),
             Map.entry("enchanted gold", "UNCOMMON"), Map.entry("enchanted gold block", "RARE"),

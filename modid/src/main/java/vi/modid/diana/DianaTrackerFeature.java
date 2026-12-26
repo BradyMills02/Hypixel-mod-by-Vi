@@ -205,20 +205,52 @@ public class DianaTrackerFeature extends Feature {
 
     public void onChat(String plain) {
         DianaChat.Event e = DianaChat.parse(plain);
-        if (e == null) return;
+        if (e == null) {
+            if (isEnabled()) otherLine(plain);
+            return;
+        }
         // Burrow lines only happen while digging in the Hub. Remembered even with the tracker off,
         // so other features (Mining Profit) can tell you're doing Diana.
         if (e.kind() != DianaChat.Kind.DROP || e.dugOut()) { lastDigMs = System.currentTimeMillis(); leftMs = 0; }
         if (!isEnabled()) return;
         if (debug.get()) LOGGER.info("[diana chat] '{}' -> {}", plain, e);
+        if (debug.get() && e.kind() == DianaChat.Kind.DROP && !DianaDrops.counts(e))
+            LOGGER.info("[diana chat] not counted, not a known Diana drop: '{}'", e.item());
         long now = System.currentTimeMillis();
         if (e.kind() == DianaChat.Kind.MOB) since.onMob(e.item());
-        if (e.kind() == DianaChat.Kind.DROP && (e.dugOut() || tracker.dianaRecentlyNow(now))) since.onDrop(e.item());
+        // a drop from someone else's mob does not end your own "since" streak
+        if (e.kind() == DianaChat.Kind.DROP && DianaDrops.counts(e) && !tracker.shared(e, now)
+                && (e.dugOut() || tracker.dianaRecentlyNow(now)))
+            since.onDrop(e.item());
         tracker.onChat(e, now);
     }
 
+    /** Lines that are not a dig, mob or drop themselves but change what a drop means. */
+    private void otherLine(String plain) {
+        long now = System.currentTimeMillis();
+        if (DianaChat.isLootShare(plain)) {
+            if (debug.get()) LOGGER.info("[diana chat] loot share: '{}'", plain);
+            tracker.onLootShare(now);
+            return;
+        }
+        DianaChat.Helmet helmet = DianaChat.helmet(plain);
+        if (helmet == null) {
+            if (debug.get() && (plain.contains("JACKPOT!") || plain.contains("WOMP WOMP!")))
+                LOGGER.info("[diana helmet] line not understood: '{}'", plain);
+            return;
+        }
+        DianaTracker.MobDrop drop = tracker.onArchfiend(helmet, now);
+        if (debug.get()) LOGGER.info("[diana helmet] '{}' -> {}", plain, drop == null ? "no Diana drop to change" : drop);
+        // a deleted drop never happened, so its "since" streak goes on
+        if (drop != null && !helmet.doubled() && !drop.shared()) since.onDropDeleted(drop.item());
+    }
+
     public void onSackItem(String name, long amount) {
-        if (isEnabled()) tracker.onSackItem(name, amount, System.currentTimeMillis());
+        if (!isEnabled()) return;
+        long now = System.currentTimeMillis();
+        if (debug.get() && amount > 0 && tracker.dianaRecentlyNow(now) && !DianaDrops.isDianaItem(name))
+            LOGGER.info("[diana sack] not counted, not a known Diana drop: {} x{}", name, amount);
+        tracker.onSackItem(name, amount, now);
     }
 
     public void onHelmet(String crownUuid, long coins) {

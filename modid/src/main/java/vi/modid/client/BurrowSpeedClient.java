@@ -90,6 +90,7 @@ public final class BurrowSpeedClient {
 
     private static void onChat(String line) {
         if (feature == null || !feature.isEnabled()) return;
+        if (DianaChat.isKilled(line)) { mobSince = 0; return; } // that fight is over
         DianaChat.Event e = DianaChat.parse(line);
         if (e == null || e.kind() == DianaChat.Kind.DROP && !e.dugOut()) return;
         long now = System.currentTimeMillis();

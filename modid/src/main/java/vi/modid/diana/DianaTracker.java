@@ -26,6 +26,10 @@ public final class DianaTracker {
     static final long LATE_SACK_MS = 30_000;
     /** A RARE DROP chat line and the later [Sacks] line for the same item are one drop, not two. */
     static final long SACK_DEDUPE_MS = 90_000;
+    /** A drop this soon after a LOOT SHARE line came from someone else's mob. */
+    static final long SHARE_MS = 2_000;
+    /** The Archfiend Helmet's line comes right after the drop it changed. */
+    static final long HELMET_MS = 2_000;
     /** A crown gain this soon after a "Wow! You dug out X coins!" line came from that treasure burrow. */
     static final long TREASURE_LINK_MS = 5_000;
 
@@ -37,7 +41,8 @@ public final class DianaTracker {
     private final Map<Integer, DianaStats> terms;
     private final Map<String, Long> crownLast = new HashMap<>();
     private final Map<String, Deque<Long>> recentDrops = new HashMap<>();
-    private long lastActivity, lastCoinLine;
+    private final Deque<MobDrop> mobDrops = new ArrayDeque<>(); // counted just now, the helmet may still change them
+    private long lastActivity, lastCoinLine, lastShare;
     private long leftAt; // when you left the island you dug on, 0 = still there
     private String currentCrown;
     private long currentCrownCoins;
@@ -82,14 +87,58 @@ public final class DianaTracker {
             case MOB -> { activity(now); each(now, s -> s.mobs.merge(e.item(), 1L, Long::sum)); }
             case DROP -> {
                 // a dug out drop can only be Diana, so the first one after you arrive counts too
-                if (!e.dugOut() && !dianaRecently(now)) return;
+                if (!DianaDrops.counts(e) || !e.dugOut() && !dianaRecently(now)) return;
                 activity(now);
                 if (e.dugOut()) each(now, s -> s.treasures.merge(e.item(), 1L, Long::sum));
                 each(now, s -> s.addItem(e.item(), e.amount()));
-                Deque<Long> q = recentDrops.computeIfAbsent(DianaChat.norm(e.item()), k -> new ArrayDeque<>());
-                for (long i = 0; i < Math.min(e.amount(), 1000); i++) q.add(now);
+                // kept apart, so it does not count towards your own mobs' drop chance
+                if (shared(e, now)) each(now, s -> s.lootShared.merge(e.item(), e.amount(), Long::sum));
+                expectInSacks(e.item(), e.amount(), now);
+                mobDrops.removeIf(d -> now - d.at() > HELMET_MS);
+                // the helmet leaves what you dig out alone
+                if (!e.dugOut()) mobDrops.add(new MobDrop(e.item(), e.amount(), shared(e, now), now));
             }
         }
+    }
+
+    /** A counted drop from a mob. */
+    public record MobDrop(String item, long amount, boolean shared, long at) {}
+
+    /** So the [Sacks] line that follows a drop message doesn't count the same items again. */
+    private void expectInSacks(String item, long amount, long now) {
+        Deque<Long> q = recentDrops.computeIfAbsent(DianaChat.norm(item), k -> new ArrayDeque<>());
+        for (long i = 0; i < Math.min(amount, 1000); i++) q.add(now);
+    }
+
+    /** The High Class Archfiend Helmet doubled or deleted a drop. Returns the drop it was, or null if none of ours. */
+    public synchronized MobDrop onArchfiend(DianaChat.Helmet h, long now) {
+        String name = DianaChat.norm(h.item());
+        mobDrops.removeIf(d -> now - d.at() > HELMET_MS);
+        MobDrop drop = mobDrops.stream().filter(d -> DianaChat.norm(d.item()).equals(name)).findFirst()
+                // "a Chimera" for the drop "Chimera I"
+                .orElseGet(() -> mobDrops.stream().filter(d -> DianaChat.norm(d.item()).startsWith(name + " "))
+                        .findFirst().orElse(null));
+        if (drop == null) return null;
+        mobDrops.remove(drop); // one helmet line for each drop
+        long change = h.doubled() ? drop.amount() : -drop.amount();
+        each(now, s -> {
+            s.items.merge(drop.item(), change, (have, more) -> have + more > 0 ? have + more : null);
+            if (drop.shared()) s.lootShared.merge(drop.item(), change, (have, more) -> have + more > 0 ? have + more : null);
+        });
+        if (h.doubled()) expectInSacks(drop.item(), drop.amount(), now);
+        else {
+            Deque<Long> q = recentDrops.get(DianaChat.norm(drop.item()));
+            for (long i = 0; q != null && !q.isEmpty() && i < drop.amount(); i++) q.pollLast();
+        }
+        return drop;
+    }
+
+    /** A LOOT SHARE line: you helped with someone else's mob. */
+    public synchronized void onLootShare(long now) { lastShare = now; }
+
+    /** Whether this drop is from someone else's mob. */
+    public synchronized boolean shared(DianaChat.Event e, long now) {
+        return !e.dugOut() && lastShare != 0 && now - lastShare <= SHARE_MS;
     }
 
     /** You left the island: Diana is over until you dig again. */
@@ -105,7 +154,8 @@ public final class DianaTracker {
             each(now, s -> s.items.computeIfPresent(used, (k, have) -> have + back > 0 ? have + back : null));
             return;
         }
-        if (amount == 0) return;
+        // your other gathering goes into the sacks too, so only items Diana can drop count
+        if (amount == 0 || !DianaDrops.isDianaItem(name)) return;
         Deque<Long> q = recentDrops.get(DianaChat.norm(name));
         while (q != null && !q.isEmpty() && amount > 0) {
             if (now - q.peekFirst() <= SACK_DEDUPE_MS) amount--; // already counted from the drop message

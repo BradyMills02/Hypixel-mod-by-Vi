@@ -164,6 +164,11 @@ public final class BurrowFinderClient {
         if (feature == null || !feature.isEnabled()) return;
         long now = System.currentTimeMillis();
         if (line.startsWith("Poof! You have cleared your griffin burrows!")) { clear(); return; }
+        if (DianaChat.isKilled(line)) {
+            Spot lost = book.killed(now);
+            if (lost != null) log("killed by your mob, burrow {} removed", lost);
+            return;
+        }
         if (line.startsWith("Warping...") && (warpAsked == 0 || now - warpAsked > LAND_MS)) { warpAsked = now; warpByKey = false; }
         if (warpedTo != null && now - warpedAt < 3_000 && line.toLowerCase(Locale.ROOT).contains("unlocked this fast travel")) {
             feature.disallow(warpedTo);
