@@ -89,6 +89,7 @@ public class SkyHubClient implements ClientModInitializer {
         PetDisplayClient.register(Features.PET_DISPLAY);
         PetXpClient.register();
         BuffTimersClient.register(Features.BUFF_TIMERS, FabricLoader.getInstance().getConfigDir());
+        ForgeTimersClient.register(Features.FORGE_TIMERS, configDir);
         BazaarAlertClient.register(Features.BAZAAR_ALERTS, configDir);
         PestAlertClient.register(Features.PEST_ALERT);
         PestSwapClient.register(Features.PEST_SWAP);
