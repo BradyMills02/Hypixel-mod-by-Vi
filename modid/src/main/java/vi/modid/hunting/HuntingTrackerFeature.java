@@ -9,7 +9,6 @@ import vi.modid.tracker.TrackerFiles;
 import vi.modid.tracker.TrackerUi;
 import vi.modid.tracker.Views;
 
-import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -59,8 +58,8 @@ public class HuntingTrackerFeature extends Feature {
         return add(s);
     }
 
-    public void init(Path configDir) {
-        TrackerFiles.bind(log, configDir.resolve("skyhub_hunting_periods.json"), Pile.class);
+    public void init() {
+        TrackerFiles.bind(log, "skyhub_hunting_periods.json", Pile.class);
     }
 
     public void onShard(ShardData.Shard s, int amount) {

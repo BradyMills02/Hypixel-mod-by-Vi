@@ -83,7 +83,7 @@ public class SlayerLootFeature extends Feature {
 
     public void install(Path configDir) {
         pricer.init(configDir, "skyhub_slayer_prices.json", new LinkedHashMap<>());
-        TrackerFiles.bind(log, configDir.resolve("skyhub_slayer_periods.json"), Pile.class);
+        TrackerFiles.bind(log, "skyhub_slayer_periods.json", Pile.class);
         ChatFeed.register((message, overlay) -> {
             if (overlay || !isEnabled()) return;
             onChat(Text.strip(message.getString()));

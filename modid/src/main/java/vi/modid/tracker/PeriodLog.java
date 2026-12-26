@@ -34,9 +34,13 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
 
     /** Takes over what was saved (null = nothing) and how to save it from now on. */
     synchronized void bind(Periods<T> saved, Runnable saver) {
+        clock.stop(); // time held back belongs to what was there before
         load(saved);
+        dirty = false;
         save = saver;
     }
+
+    synchronized void save() { save.run(); }
 
     /**
      * Also keeps a pile per event. eventNow names the current one; the pile starts again when the name changes.
@@ -60,6 +64,8 @@ public final class PeriodLog<T extends PeriodLog.Pile> {
         if (data.daily != null) data.daily.fixNulls();
         data.session.fixNulls();
         data.total.fixNulls();
+        if (data.event == null) data.eventName = null; // makes roll() start one
+        else data.event.fixNulls();
         roll();
     }
 

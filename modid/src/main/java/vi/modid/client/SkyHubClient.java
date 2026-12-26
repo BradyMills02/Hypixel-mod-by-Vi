@@ -30,23 +30,25 @@ public class SkyHubClient implements ClientModInitializer {
         Features.registerAll();
         var configDir = FabricLoader.getInstance().getConfigDir();
         ConfigManager.init(configDir);
+        vi.modid.core.Profiles.init(configDir); // before every tracker, they load their files from it
+        ProfilesClient.register();
         Features.MINING_PROFIT.init(configDir);
-        Features.HUNTING_TRACKER.init(configDir);
+        Features.HUNTING_TRACKER.init();
         Features.DIANA.init(configDir);
         Features.FISHING.init(configDir);
         Features.FORAGING.init(configDir);
-        Features.SLAYER_TIMER.init(configDir);
+        Features.SLAYER_TIMER.init();
         Features.CHAT_CLEANUP.init(configDir);
         Features.WAYPOINTS.init(configDir);
-        Features.DUNGEON_SPLITS.init(configDir);
+        Features.DUNGEON_SPLITS.init();
         Features.PARTY_FINDER.init(configDir);
         ShardData.init(configDir);
-        ShardOwnership.init(configDir);
-        vi.modid.minions.MinionStore.init(configDir);
-        Features.GLACITE_TUNNELS.init(configDir);
-        Features.INFERNO_MINIONS.init(configDir);
-        Features.DUNGEONS_RNG_METER.init(configDir);
-        Features.ATTRIBUTE_SHARD_PROGRESS.init(configDir);
+        ShardOwnership.init();
+        vi.modid.minions.MinionStore.init();
+        Features.GLACITE_TUNNELS.init();
+        Features.INFERNO_MINIONS.init();
+        Features.DUNGEONS_RNG_METER.init();
+        Features.ATTRIBUTE_SHARD_PROGRESS.init();
         vi.modid.lodestone.HypixelLocation.register();
         vi.modid.lodestone.attributes.AttributeMenuScanner.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
         vi.modid.lodestone.attributes.AttributeSiphonTracker.register(vi.modid.lodestone.attributes.AttributeShardProgressFeature.LOGGER);
@@ -73,8 +75,8 @@ public class SkyHubClient implements ClientModInitializer {
         vi.modid.party.PartyGlowClient.register(Features.PARTY_GLOW);
         MinionProfitClient.register(Features.MINION_PROFIT, configDir);
         MinionClient.register(Features.MINION_FUEL);
-        UbikCubeClient.register(Features.UBIK_CUBE, configDir);
-        SplitOrStealClient.register(Features.SPLIT_OR_STEAL, configDir);
+        UbikCubeClient.register(Features.UBIK_CUBE);
+        SplitOrStealClient.register(Features.SPLIT_OR_STEAL);
         CakeReminderClient.register(Features.CENTURY_CAKES, configDir);
         vi.modid.alerts.Alerts.register(Features.ALERTS);
         SeaCreatureAlertClient.register(Features.SEA_CREATURE_ALERT);
@@ -99,19 +101,20 @@ public class SkyHubClient implements ClientModInitializer {
         // gaps filled from other SkyBlock mods (display / alerts only)
         Features.OTHER_MODS.install();
         Features.SLAYER_LOOT.install(configDir);
-        Features.KUUDRA_RUN.init(configDir);
+        Features.KUUDRA_RUN.init();
         vi.modid.kuudra.KuudraRun.register();
         Features.KUUDRA_RUN.register();
-        Features.KUUDRA_PROFIT.install(configDir);
+        Features.KUUDRA_PROFIT.install();
         vi.modid.kuudra.KuudraRun.onEnd(Features.KUUDRA_PROFIT::runEnded);
         Features.VISITORS.install();
         Features.CROP_FEVER.install();
+        GreenhouseClient.register(Features.GREENHOUSE, Features.GREENHOUSE_PANEL);
         Features.GLACITE.install();
         Features.SACK_LOG.install();
         Features.QUIVER_WARNING.install();
         registerDungeons();
         vi.modid.whatsnew.WhatsNew.register(configDir);
-        ProfitSummaryClient.register(configDir);
+        ProfitSummaryClient.register();
         vi.modid.core.SettingsTidy.apply(); // after every feature has added its settings
 
         KeyMapping.Category category =
@@ -119,7 +122,7 @@ public class SkyHubClient implements ClientModInitializer {
         CrystalHollowsClient.register(category);
         BurrowFinderClient.registerKey(category);
         vi.modid.crystalhollows.HollowsClient.register(configDir);
-        PetWheelClient.register(Features.PET_WHEEL, category, FabricLoader.getInstance().getConfigDir());
+        PetWheelClient.register(Features.PET_WHEEL, category);
         ItemSearchClient.register(Features.ITEM_SEARCH, category, FabricLoader.getInstance().getConfigDir());
         ShoppingListPanel.register(Features.SHOPPING_LIST);
         openMenuKey = KeyMappingHelper.registerKeyMapping(
@@ -152,6 +155,15 @@ public class SkyHubClient implements ClientModInitializer {
                                             Minecraft.getInstance().schedule(vi.modid.client.gui.ProfitSummaryScreen::open);
                                             return 1;
                                         }))
+                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("profile")
+                                        .executes(ctx -> {
+                                            ProfilesClient.show();
+                                            return 1;
+                                        })
+                                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("claim").executes(ctx -> {
+                                            ProfilesClient.claim();
+                                            return 1;
+                                        })))
                                 .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("search").executes(ctx -> {
                                     Minecraft.getInstance().schedule(ItemSearchClient::openSearch);
                                     return 1;
@@ -168,8 +180,10 @@ public class SkyHubClient implements ClientModInitializer {
     private static final String[] HELP = {
             "/lodestone - open the menu",
             "/lodestone search - find any item you own",
+            "/lodestone greenhouse - plan your greenhouse and see which mutations to grow",
             "/lodestone whatsnew - what changed in each version",
             "/lodestone profit - profit from all trackers",
+            "/lodestone profile - which SkyBlock profile the trackers show",
             "/lodestone inferno fuel <slot> <type> - set Inferno minion fuel",
             "/lodestone jungle - turn the jungle key requirement on or off (for testing)",
             "/vidwp import - dungeon waypoints copied from Odin",
@@ -192,7 +206,7 @@ public class SkyHubClient implements ClientModInitializer {
         LeapHelperClient.register(Features.LEAP_HELPER);
         TerminalsClient.register(Features.TERMINALS);
         ChestValueClient.register(Features.CHEST_VALUE);
-        Features.DUNGEON_PROFIT.install(FabricLoader.getInstance().getConfigDir());
+        Features.DUNGEON_PROFIT.install();
         DungeonSecretChimeClient.register(Features.SECRET_CHIME);
         GlaciteTunnelsClient.register(Features.GLACITE_TUNNELS);
         InfernoMinionsClient.register(Features.INFERNO_MINIONS);

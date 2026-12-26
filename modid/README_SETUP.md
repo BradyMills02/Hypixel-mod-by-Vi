@@ -13,13 +13,26 @@
 6. In game press Right Shift to open the menu (rebindable in Controls).
 
 **Mod id is now `modbyvi`** (it was the template's `modid`). When you update, delete the old `modid-*.jar` from the
-mods folder, or both copies load. Your settings and trackers are kept (they live in `config/skyhub*.json`). If you had
+mods folder, or both copies load. Your settings and trackers are kept (settings live in `config/skyhub*.json`, trackers in
+`config/skyhub_profiles`). If you had
 changed the menu key, set it again in Controls.
 
 If the build fails, paste me the errors. The most likely spots are in
 `SkyHubClient.java` (keybind API) and `SkyHubScreen.java` (rendering/mouse API).
 
 ---
+# Separate stats for each SkyBlock profile (0.35.0)
+
+Stats and trackers are kept per SkyBlock profile and change by themselves when you switch. The profile comes from Hypixel's
+"Profile ID" chat line. Settings, panel positions, own prices, waypoints and routes are shared by all profiles.
+
+- Files: `config/skyhub_profiles/<profile id>/`. `profiles.json` next to those folders lists which ID is which profile.
+  Where a section below names a tracker file such as `config/skyhub_minions.json`, it is in that folder now.
+- Files from before 0.35.0 went to the profile you played last. The originals are in `config/skyhub_profiles/before_profiles`.
+- `/lodestone profile` says which profile is shown. `/lodestone profile claim` gives the old stats to the profile you are on
+  now; what was already counted on it goes to the other profile in return.
+- The Inferno Minion slots are set per profile too, since they describe the minions on it.
+
 # Mining Profit Tracker (v0.2)
 
 Enable it in the menu: Mining tab > Mining Profit Tracker (toggle on, click the card to open settings).
@@ -166,6 +179,7 @@ If something isn't counted: turn on "Log Diana Chat / Crown Reads (debug)" and s
   has no key at first. One press sends one `/warp`. Turn off warps you haven't unlocked (Taylor and Dark Auction start off).
 - Each burrow is a block of solid color that shows through walls. Colors are under **Colors**.
 - **Only With A Griffin** (Events > Diana, on by default) hides the Diana panels, burrow markers, hints and mob glow while no Griffin is out: 60 seconds after you swap pets, and not while a mob you dug up is still near. Cocoon markers stay. Tracking goes on. The pet comes from the tab list ("Pet:"), chat and the Pets menu; while it is not known, everything shows.
+- Guesses only show on grass, also with a plant, leaves or a fence on top. The mod remembers the ground of the Hub parts you passed since starting the game, so far guesses are checked too. In a part you have not been near yet, a guess can still look like it floats until you get closer.
 - Markers only show in the Hub. Burrows are forgotten once you have been out of the Hub for 2 minutes, logging off included. Change it with **Forget Burrows After Leaving The Hub** (0 = at once). In the Hub they are kept for 30 minutes.
 
 It reads what the server sends, so it also works with particles turned down in the video settings. If a guess is wrong or
@@ -648,3 +662,25 @@ Flares with a deployable skin are not recognised.
 
 - Cookie & God Potion Timers (Items & Pets, off by default): time left on both, per SkyBlock profile, with a warning when low and when gone. Move it in Edit HUD. Saved in `config/skyhub_buffs.json`. Debug tag `[buffs]`.
 - Pet XP Per Hour (Active Pet Display setting, off by default): a line on the pet panel with XP per hour and time to level 100 or 200. Needs the tab list Pet widget (`/widget`).
+
+# Greenhouse Planner and Greenhouse Panel (Farming > Greenhouse, 0.36.0)
+
+Open it from Farming > Greenhouse Planner or with `/lodestone greenhouse`. Display only: it never plants, waters or clicks.
+
+- **Planner**: pick a plant on the left, click slots to place it, right-click takes it away, dragging paints. For a mutation,
+  *Free Spot* keeps a spot open for it to grow in (yellow = the recipe is right, red = something is missing) and *Plant* places
+  the mutation itself. A green dot is an empty slot where something could grow. North is up; *Turn* turns the whole layout.
+  *Copy* and *Paste* share a layout as text.
+- **My Slots**: click the slots you haven't unlocked. *All Slots* ignores that for one layout (second and third greenhouse).
+- **What To Grow**: an estimate of coins a day. It counts the spots that fit, the chance to appear, growth time, how often you
+  harvest and your Farming Fortune (both in the settings), and the time to regrow mutations that get used up. It does not count
+  rare drops, armor crops, the Harvest Bounty or the mutation item itself.
+- "Analyzed" is ticked by you: Hypixel's menu for it isn't read yet.
+- **Plan in the greenhouse**: found by the Carpenter NPC. If it doesn't show, stand in the greenhouse and type
+  `/lodestone greenhouse here`.
+- **Greenhouse Panel**: right-click a plant with the Plant Diagnostics Tool to add it. The length of a growth cycle is learned from
+  two checks in different cycles; until then only the next growth is known.
+- Debug: `[greenhouse]`. Saved per profile in `skyhub_greenhouse.json`.
+- Plant data and pictures come from SkyShards (greenhouse.skyshards.com, MIT), see
+  `assets/modbyvi/greenhouse/SKYSHARDS_LICENSE.txt`. The suggested layouts are made by this mod.
+- Not confirmed in game yet: how plant heads are named, what a locked slot looks like, Timestalk's drops and the Godseed rule.

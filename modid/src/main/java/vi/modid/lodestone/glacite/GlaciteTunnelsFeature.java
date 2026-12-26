@@ -1,6 +1,5 @@
 package vi.modid.lodestone.glacite;
 
-import java.nio.file.Path;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -63,9 +62,9 @@ public class GlaciteTunnelsFeature extends Feature {
 				Category.MINING);
 	}
 
-	public void init(Path configDir) {
-		ore = new PeriodTracker(configDir.resolve("skyhub_lodestone_glacite_ore.json"), LOGGER);
-		corpse = new PeriodTracker(configDir.resolve("skyhub_lodestone_glacite_corpse.json"), LOGGER);
+	public void init() {
+		ore = new PeriodTracker("skyhub_lodestone_glacite_ore.json", LOGGER);
+		corpse = new PeriodTracker("skyhub_lodestone_glacite_corpse.json", LOGGER);
 	}
 
 	public void tick() {

@@ -1,5 +1,6 @@
 package vi.modid.client;
 
+import vi.modid.core.Profiles;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -92,7 +93,7 @@ public final class ItemSearchClient {
     public static void register(ItemSearchFeature f, KeyMapping.Category category, Path configDir) {
         feature = f;
         INDEX.load(configDir.resolve("skyhub_item_index.json"));
-        LIST.load(configDir.resolve("skyhub_shopping_list.json"));
+        Profiles.store(() -> {}, () -> LIST.load(Profiles.file("skyhub_shopping_list.json"))); // saved on every change
         openKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.item_search", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
         feature.key.attach(openKey);

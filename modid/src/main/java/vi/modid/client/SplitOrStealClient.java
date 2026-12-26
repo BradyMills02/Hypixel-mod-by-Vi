@@ -1,5 +1,6 @@
 package vi.modid.client;
 
+import vi.modid.core.Profiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -24,7 +25,7 @@ import static vi.modid.hud.Panel.*;
 
 /**
  * Split or Steal rounds: a panel on top of the game's menu while you play, and a chat line (only you see it) when the
- * game ends. Every finished game is saved in config/skyhub_split_or_steal.json together with whether the
+ * game ends. Every finished game is saved in skyhub_split_or_steal.json (per SkyBlock profile) together with whether the
  * opponent split in every round, so changing "Count Games With" also applies to games you already played.
  */
 public final class SplitOrStealClient {
@@ -45,11 +46,9 @@ public final class SplitOrStealClient {
 
     private SplitOrStealClient() {}
 
-    public static void register(SplitOrStealFeature f, Path configDir) {
+    public static void register(SplitOrStealFeature f) {
         feature = f;
-        file = configDir.resolve("skyhub_split_or_steal.json");
-        List<Game> saved = SafeFiles.readJson(file, GSON, new TypeToken<List<Game>>() {}.getType(), SkyHubClient.LOGGER);
-        if (saved != null) for (Game g : saved) if (g != null) ROUNDS.add(g);
+        Profiles.store(() -> {}, SplitOrStealClient::load); // saved after every game
         ChatFeed.register((message, overlay) -> {
             if (!overlay) onChat(Text.strip(message.getString()));
         });
@@ -57,6 +56,14 @@ public final class SplitOrStealClient {
         HudManager.register(new HudWidget("Split or Steal Rounds", f.x, f.y, f.scale,
                 SplitOrStealClient::visible, SplitOrStealClient::panel)
                 .where(HudWidget.Where.RIFT).when(HudWidget.When.ALWAYS).interactive());
+    }
+
+    private static void load() {
+        file = Profiles.file("skyhub_split_or_steal.json");
+        ROUNDS.clear();
+        round = 0;
+        List<Game> saved = SafeFiles.readJson(file, GSON, new TypeToken<List<Game>>() {}.getType(), SkyHubClient.LOGGER);
+        if (saved != null) for (Game g : saved) if (g != null) ROUNDS.add(g);
     }
 
     private static boolean onlySplitter() { return !feature.opponent.get().equals("Anyone"); }
