@@ -210,7 +210,7 @@ def main():
     out = []
     for a, item in zip(attrs, items):
         out.append({"id": a["shardId"], "name": a["abilityName"], "shard": a["displayName"],
-                    "bazaarId": a["bazaarName"], "rarity": a["rarity"], "family": a.get("family", []),
+                    "bazaarId": a["bazaarName"] or "SHARD_" + a["displayName"].upper().replace(" ", "_"), "rarity": a["rarity"], "family": a.get("family", []),
                     "consumable": a["bazaarName"] not in unconsumable,
                     "text": level_one_text(item, a["abilityName"])})
     for o in out:
