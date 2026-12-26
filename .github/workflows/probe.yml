@@ -11,16 +11,14 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v5
-      - run: chmod +x gradlew && ./gradlew compileJava --no-daemon
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers imagemagick > /dev/null
       - run: |
-          J=$(find ~/.gradle . -name "minecraft-merged*.jar" | head -1); echo "$J"
-          p() { echo "=== $1"; javap -cp "$J" -protected "$1" | grep -E "$2" || true; }
-          p net.minecraft.client.gui.GuiGraphicsExtractor "blit"
-          p net.minecraft.client.renderer.rendertype.RenderTypes "ntity|Quads|ext"
-          p com.mojang.blaze3d.vertex.VertexConsumer "."
-          p net.minecraft.world.entity.Display\$ItemDisplay "."
-          p net.minecraft.world.entity.Display\$TextDisplay "ext"
-          p net.minecraft.client.renderer.LightTexture "."
-          p net.minecraft.client.renderer.texture.OverlayTexture "."
-          p net.minecraft.world.level.block.Blocks "WHEAT|POTATO|CARROT|MELON|PUMPKIN|COCOA|CACTUS|CANE|WART|MUSHROOM|SUNFLOWER|DEAD|ROSE|FIRE|FARMLAND|MYCEL"
-          p net.minecraft.client.Minecraft "hitResult|crosshair"
+          chmod +x gradlew
+          cat >> build.gradle <<'G'
+          fabricApi { configureTests { createSourceSet = true; modId = "ghtest"; enableGameTests = false; enableClientGameTests = true; eula = true } }
+          G
+          timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon 2>&1 | tail -150
+      - if: always()
+        run: |
+          for f in $(find . -name "*.png" -path "*screenshots*" | sort); do
+            convert "$f" -resize 1280x -quality 60 /tmp/s.jpg; echo "SHOT $(basename $f)"; base64 -w 4000 /tmp/s.jpg; echo "ENDSHOT"; done
