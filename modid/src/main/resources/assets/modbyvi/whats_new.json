@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.36.0",
+    "title": "Greenhouse Planner",
+    "lines": [
+      "New: plan your greenhouse on a 10x10 grid. Open it under Farming, or type /lodestone greenhouse. It shows which mutations can grow in every free slot and what each plant does to the ones beside it.",
+      "Pick a mutation and press Suggest A Layout to get a layout with as many spots as possible. Mark your locked slots under My Slots and it only uses the others.",
+      "What To Grow lists every mutation by how many coins a day it should make at today's prices, which ones you can grow right now, and which you have not analyzed yet.",
+      "The Shopping List tab shows what a layout still needs, what you already have and what the rest costs.",
+      "Standing in your greenhouse, the plan shows on the real slots: blue is still missing, red is the wrong plant, brown is the wrong ground, yellow stays free. It never shows through walls.",
+      "New Greenhouse Panel: when it grows next, what is ready and what needs water, with alerts. Check a few plants with the Plant Diagnostics Tool so it can learn this."
+    ]
+  },
+  {
     "version": "0.35.0",
     "title": "Separate stats for each SkyBlock profile",
     "lines": [

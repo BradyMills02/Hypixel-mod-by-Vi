@@ -18,6 +18,11 @@ public final class GreenhousePrices {
         return best > 0 ? best : -1;
     }
 
-    /** Coins to buy one of this item right now, 0 if the Bazaar doesn't have it. */
-    public static double buy(String id) { return id.isEmpty() ? 0 : Math.max(0, ItemPricer.bazaar().instantBuy(id)); }
+    /** Coins to buy one of these to plant right now, 0 if the Bazaar doesn't have it. */
+    public static double buy(Plant p) {
+        double price = ItemPricer.bazaar().instantBuy(p.itemId());
+        // seeds that aren't sold are crafted from the crop
+        if (price <= 0 && !p.mutation()) price = ItemPricer.bazaar().instantBuy(Plant.cropItemId(p.id()));
+        return Math.max(0, price);
+    }
 }

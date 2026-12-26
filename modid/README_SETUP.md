@@ -662,3 +662,25 @@ Flares with a deployable skin are not recognised.
 
 - Cookie & God Potion Timers (Items & Pets, off by default): time left on both, per SkyBlock profile, with a warning when low and when gone. Move it in Edit HUD. Saved in `config/skyhub_buffs.json`. Debug tag `[buffs]`.
 - Pet XP Per Hour (Active Pet Display setting, off by default): a line on the pet panel with XP per hour and time to level 100 or 200. Needs the tab list Pet widget (`/widget`).
+
+# Greenhouse Planner and Greenhouse Panel (Farming > Greenhouse, 0.36.0)
+
+Open it from Farming > Greenhouse Planner or with `/lodestone greenhouse`. Display only: it never plants, waters or clicks.
+
+- **Planner**: pick a plant on the left, click slots to place it, right-click takes it away, dragging paints. For a mutation,
+  *Free Spot* keeps a spot open for it to grow in (yellow = the recipe is right, red = something is missing) and *Plant* places
+  the mutation itself. A green dot is an empty slot where something could grow. North is up; *Turn* turns the whole layout.
+  *Copy* and *Paste* share a layout as text.
+- **My Slots**: click the slots you haven't unlocked. *All Slots* ignores that for one layout (second and third greenhouse).
+- **What To Grow**: an estimate of coins a day. It counts the spots that fit, the chance to appear, growth time, how often you
+  harvest and your Farming Fortune (both in the settings), and the time to regrow mutations that get used up. It does not count
+  rare drops, armor crops, the Harvest Bounty or the mutation item itself.
+- "Analyzed" is ticked by you: Hypixel's menu for it isn't read yet.
+- **Plan in the greenhouse**: found by the Carpenter NPC. If it doesn't show, stand in the greenhouse and type
+  `/lodestone greenhouse here`.
+- **Greenhouse Panel**: right-click a plant with the Plant Diagnostics Tool to add it. The length of a growth cycle is learned from
+  two checks in different cycles; until then only the next growth is known.
+- Debug: `[greenhouse]`. Saved per profile in `skyhub_greenhouse.json`.
+- Plant data and pictures come from SkyShards (greenhouse.skyshards.com, MIT), see
+  `assets/modbyvi/greenhouse/SKYSHARDS_LICENSE.txt`. The suggested layouts are made by this mod.
+- Not confirmed in game yet: how plant heads are named, what a locked slot looks like, Timestalk's drops and the Godseed rule.

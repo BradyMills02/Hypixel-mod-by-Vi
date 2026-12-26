@@ -35,6 +35,8 @@ public record Plant(String id, String name, boolean mutation, int size, String g
             case "wheat" -> "SEEDS";
             case "potato" -> "POTATO_ITEM";
             case "carrot" -> "CARROT_ITEM";
+            case "pumpkin" -> "PUMPKIN_SEEDS";
+            case "melon" -> "MELON_SEEDS";
             case "cocoa_beans" -> "INK_SACK:3";
             case "nether_wart" -> "NETHER_STALK";
             case "sunflower" -> "DOUBLE_PLANT";

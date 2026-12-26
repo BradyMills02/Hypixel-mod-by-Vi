@@ -57,7 +57,7 @@ public class GhTest implements FabricClientGameTest {
             ctx.takeScreenshot("c_behind_wall");
             srv.runCommand("fill -5 74 6 5 77 6 minecraft:air");
             // the diagnostics menu, twice, two hours apart in what it says
-            for (String next : new String[]{"1h 10m 5s", "3h 10m 5s"}) {
+            for (String next : new String[]{"1h 10m 5s", "2h 50m 5s"}) {
                 ctx.runOnClient(mc -> {
                     ChestMenu m = ChestMenu.sixRows(5, mc.player.getInventory());
                     m.getSlot(4).set(item("Choconut", "A mutation"));
@@ -93,7 +93,7 @@ public class GhTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> { GreenhouseClient.DATA.addEmpty(); for (int k = 0; k < 100; k++) GreenhouseClient.DATA.open()[k] = k / 10 >= 3 && k / 10 < 7 && k % 10 > 2 && k % 10 < 6; });
             click(ctx, 14 + 72 + 30, 18, InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(60);
-            ctx.takeScreenshot("j_slots");
+            ctx.takeScreenshot("j_slots"); click(ctx, 330, 251, InputConstants.MOUSE_BUTTON_LEFT); ctx.takeScreenshot("j2_myslots"); click(ctx, 14 + 9 + 18*4, 34 + 9 + 18*8, InputConstants.MOUSE_BUTTON_LEFT); click(ctx, 134 + 3*20 + 10, 34 + 3*20 + 10, InputConstants.MOUSE_BUTTON_LEFT); click(ctx, 14 + 9, 34 + 9, InputConstants.MOUSE_BUTTON_LEFT); click(ctx, 134 + 5*20 + 10, 34 + 5*20 + 10, InputConstants.MOUSE_BUTTON_LEFT); ctx.takeScreenshot("j3_big");
             ctx.runOnClient(mc -> { mc.options.guiScale().set(3); mc.resizeGui(); });
             click(ctx, 60 + 8 + 72 + 80, 27, InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(80);

@@ -15,7 +15,7 @@ public class GreenhouseFeature extends Feature {
     public final Setting.Slider visit = add(new Setting.Slider("visit", "Hours Between Your Harvests (For Profit)", 12, 1, 48, 1));
     public final Setting.Number fortune = add(new Setting.Number("fortune", "Your Farming Fortune (For Profit)", 1000, 0, 10000));
     public final Setting.Choice prices = add(new Setting.Choice("prices", "Sell Crops By",
-            List.of("Sell Offer", "Instant Sell"), "Sell Offer"));
+            List.of("Sell Offer", "Instant Sell"), "Instant Sell"));
     public final Setting.Bool debug = add(new Setting.Bool("debug", "Log Greenhouse Plants And Menus (debug)", false));
     public final Setting.Group layout = add(new Setting.Group("layout", "Panel Position & Size"));
     public final Setting.Slider x = inLayout(new Setting.Slider("x", "Panel X (%)", 2, 0, 100, 1));

@@ -588,10 +588,10 @@ public class GreenhouseScreen extends Screen {
             ui.card(g, left, y, right - left - 7, ROW - 2, hover);
             picture(g, p.id(), left + 3, y + 2, 16);
             Map<String, Integer> lack = lacking(p);
-            int nameW = spots - 40 - left - 24;
-            ui.whole(g, p.name(), left + 24, y + 1, nameW, Ui.WHITE);
+            int nameW = spots - 40 - left - 24, nameY = y + (ROW - 2 - ui.lineH() * 2) / 2 + 1;
+            ui.whole(g, p.name(), left + 24, nameY, nameW, Ui.WHITE);
             ui.whole(g, r.spots() == 0 ? done < total && !Suggestions.known(p.id()) ? "Working it out..." : "Does not fit in your slots"
-                    : lack.isEmpty() ? "You can grow this now" : "Grow first: " + names(lack), left + 24, y + 1 + ui.lineH() - 1, nameW,
+                    : lack.isEmpty() ? "You can grow this now" : "Grow first: " + names(lack), left + 24, nameY + ui.lineH(), nameW,
                     r.spots() == 0 ? Ui.RED : lack.isEmpty() ? Ui.GREEN : Ui.GRAY);
             int ty = ui.textY(y, ROW - 2);
             ui.textRight(g, r.spots() == 0 ? "-" : String.valueOf(r.spots()), spots, ty, Ui.WHITE);
@@ -630,7 +630,7 @@ public class GreenhouseScreen extends Screen {
         rankedDone = Suggestions.done();
         count();
         double cycle = data.clock().cycle > 0 ? data.clock().cycle / 3_600_000.0 : 3;
-        ranks = new MutationRanker(p -> Suggestions.get(p.id()), GreenhousePrices::sell, id -> GreenhousePrices.buy(Plants.get(id).itemId()),
+        ranks = new MutationRanker(p -> Suggestions.get(p.id()), GreenhousePrices::sell, id -> GreenhousePrices.buy(Plants.get(id)),
                 new MutationRanker.Setup(cycle, feature.visit.get(), 1 + feature.fortune.get() / 100)).rank();
     }
 
@@ -683,7 +683,7 @@ public class GreenhouseScreen extends Screen {
             long need = id.equals("fire") ? 1 : n;
             SkyBlockItems.Info info = ItemPricer.items().byId(item);
             String name = id.equals("fire") ? "Flint and Steel (" + n + " Fire)" : info == null || p.mutation() ? p.name() : info.name();
-            out.add(new Need(item, name, id, need, owned.getOrDefault(item, 0L), GreenhousePrices.buy(item), p.mutation()));
+            out.add(new Need(item, name, id, need, owned.getOrDefault(item, 0L), GreenhousePrices.buy(p), p.mutation()));
         });
         out.sort(Comparator.comparing((Need n) -> n.missing() == 0).thenComparing(n -> !n.grow()));
         return out;
