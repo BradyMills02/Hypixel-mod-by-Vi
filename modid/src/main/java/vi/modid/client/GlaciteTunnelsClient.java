@@ -25,6 +25,8 @@ import vi.modid.lodestone.glacite.MineshaftAdvisor;
 import vi.modid.lodestone.glacite.GlaciteTunnelsFeature;
 import vi.modid.lodestone.sacks.SackLedger;
 import vi.modid.lodestone.sacks.SackMessages;
+import vi.modid.skyblock.ItemPricer;
+import vi.modid.skyblock.LowestBinPrices;
 import vi.modid.skyblock.Text;
 import vi.modid.tracker.TrackerUi;
 
@@ -79,7 +81,12 @@ public final class GlaciteTunnelsClient {
 			onCorpseLine(trimmed, plain);
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> feature.tick());
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			feature.tick();
+			if (feature.isEnabled() && HypixelLocation.isInGlaciteTunnels()) {
+				tickItemPrices();
+			}
+		});
 
 		// Where.ANYWHERE on purpose: the generic Where filter checks SkyBlockLocation's
 		// tab-list reading, confirmed unreliable on real Hypixel setups (see HypixelLocation's
@@ -291,6 +298,7 @@ public final class GlaciteTunnelsClient {
 	/** For the Profit Summary: {ore, corpse loot, keys spent, active ms}, worked out the same way as the panel. */
 	public static double[] summary(PeriodTracker.Mode mode) {
 		feature.prices.tick();
+		tickItemPrices();
 		feature.ore.tick(); // starts a new day even while the tracker is off
 		feature.corpse.tick();
 		double ore = 0, corpse = 0, keys = 0;
@@ -303,9 +311,22 @@ public final class GlaciteTunnelsClient {
 		return new double[]{ore, corpse, keys, activeMs};
 	}
 
+	private static void tickItemPrices() {
+		ItemPricer.tickShared();
+		LowestBinPrices.SHARED.tick();
+	}
+
+	/** Bazaar price less tax; items that are not sold there count at lowest BIN (no tax). 0 if neither is known. */
 	private static double worth(String name, double count) {
 		String id = GlaciteItems.bazaarId(name);
-		return id == null ? 0 : count * feature.prices.price(id, feature.sellOffer()) * (1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction());
+		if (id == null) {
+			id = ItemPricer.idFor(name);
+		}
+		double bazaar = feature.prices.price(id, feature.sellOffer());
+		if (bazaar > 0) {
+			return count * bazaar * (1 - vi.modid.core.Features.MOD_SETTINGS.taxFraction());
+		}
+		return count * LowestBinPrices.SHARED.price(id);
 	}
 
 	private static HudWidget.Content footer(Panel p) {
