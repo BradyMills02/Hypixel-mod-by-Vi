@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.37.2",
+    "title": "Sven glow",
+    "lines": [
+      "The Sven T5 helper now makes the pup to hit glow, only when you can see it."
+    ]
+  },
+  {
     "version": "0.37.1",
     "title": "Lots of fixes",
     "lines": [

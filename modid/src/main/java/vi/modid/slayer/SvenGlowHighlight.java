@@ -32,6 +32,11 @@ public final class SvenGlowHighlight {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> update(feature, tracker));
 	}
 
+	/** For the glow mixin: setGlowingTag alone does nothing on the client. */
+	public static boolean shouldGlow(Entity entity) {
+		return entity.getId() == glowingEntityId;
+	}
+
 	private static void update(SvenT5Feature feature, SvenT5Tracker tracker) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || !feature.isEnabled() || !tracker.active()) {
@@ -39,7 +44,8 @@ public final class SvenGlowHighlight {
 			return;
 		}
 
-		SvenT5Tracker.Chief target = tracker.target();
+		// while Sven is out, the boss is what to hit, so no pup glows
+		SvenT5Tracker.Chief target = tracker.bossHidden() ? tracker.target() : null;
 		SvenT5Tracker.Pup pup = target == null ? null : tracker.pups().get(target);
 		Entity body = pup == null ? null : pup.body;
 		// Only glow what you can already see: the vanilla outline would otherwise show through walls.
