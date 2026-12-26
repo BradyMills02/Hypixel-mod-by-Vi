@@ -62,7 +62,22 @@ public final class GlaciteItems {
 			Map.entry("Glacite Jewel", "GLACITE_JEWEL"),
 			Map.entry("Tungsten Plate", "TUNGSTEN_PLATE"),
 			Map.entry("Umber Plate", "UMBER_PLATE"),
-			Map.entry("Mithril Plate", "MITHRIL_PLATE"));
+			Map.entry("Mithril Plate", "MITHRIL_PLATE"),
+			// other Frozen Corpse drops (not all of them are sold on the Bazaar)
+			Map.entry("Refined Mithril", "REFINED_MITHRIL"),
+			Map.entry("Refined Titanium", "REFINED_TITANIUM"),
+			Map.entry("Bejeweled Handle", "BEJEWELED_HANDLE"),
+			Map.entry("Enchanted Book (Ice Cold I)", "ENCHANTMENT_ICE_COLD_1"),
+			Map.entry("Dwarven O's Metallic Minis", "DWARVEN_OS_METALLIC_MINIS"),
+			Map.entry("Frozen Scute", "FROZEN_SCUTE"),
+			Map.entry("Shattered Locket", "SHATTERED_PENDANT"),
+			Map.entry("Caged Wisp", "CAGED_WISP"),
+			Map.entry("Frostbitten Dye", "DYE_FROSTBITTEN"),
+			Map.entry("Goblin Egg", "GOBLIN_EGG"),
+			Map.entry("Green Goblin Egg", "GOBLIN_EGG_GREEN"),
+			Map.entry("Blue Goblin Egg", "GOBLIN_EGG_BLUE"),
+			Map.entry("Red Goblin Egg", "GOBLIN_EGG_RED"),
+			Map.entry("Yellow Goblin Egg", "GOBLIN_EGG_YELLOW"));
 
 	private static final String[] GEM_TYPES = {
 			"Ruby", "Amber", "Jade", "Amethyst", "Sapphire", "Topaz",

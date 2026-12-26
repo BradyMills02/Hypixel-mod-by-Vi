@@ -42,7 +42,8 @@ import static vi.modid.hud.Panel.*;
  *    when you right-click with the item. A right-click with a mana ability also counts unless Hypixel answers
  *    "not enough mana" or "on cooldown" within a moment;
  *  - "This ability is on cooldown for 3s." corrects the timer to what Hypixel says.
- * Dungeon class abilities announce themselves ("... is now available!"); those are passed on as an alert.
+ * Dungeon class and pickaxe abilities announce themselves ("... is now available!"): a running timer for that
+ * ability ends there, and it is passed on as an alert.
  * Hotbar: each hotbar slot whose item has an ability cooling down gets a countdown (and a darkening that shrinks as
  * the cooldown runs out), so you can see it at a glance while swapping items, wherever you are.
  * Hints: low health while a heal ability is ready, and big abilities ready when your slayer boss spawns.
@@ -206,7 +207,24 @@ public final class AbilityCooldownClient {
         if (NO_MANA.matcher(s).find()) { pending = null; return; }
 
         Matcher cls = CLASS_READY.matcher(s);
-        if (cls.matches() && feature.classAbilities.get() && s.length() < 60) remind(cls.group(1).trim());
+        if (cls.matches() && s.length() < 60) nowAvailable(cls.group(1).trim(), now);
+    }
+
+    /** "X is now available!": ends a timer still running for X (it was ready early), with one alert only. */
+    private static void nowAvailable(String name, long now) {
+        if (justReady.keySet().stream().anyMatch(name::equalsIgnoreCase)) return; // our own timer just said it
+        boolean wanted = feature.classAbilities.get();
+        for (Iterator<String> it = readyAt.keySet().iterator(); it.hasNext(); ) {
+            String n = it.next();
+            if (!n.equalsIgnoreCase(name)) continue;
+            it.remove();
+            justReady.put(n, now);
+            if (pending != null && pending.name().equals(n)) pending = null;
+            Ability a = known.get(n);
+            if (a != null && a.cooldownMs() >= feature.minCooldown.get() * 1000 && isCarried(n)) wanted = true;
+            break;
+        }
+        if (wanted) remind(name);
     }
 
     private static void tick(Minecraft mc) {
