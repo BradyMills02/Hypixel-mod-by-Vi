@@ -60,7 +60,6 @@ public final class BurrowFinderClient {
     private static final double DRAW_RANGE = 32, LONELY = 90, JUMP = 8, AT_BURROW = 5;
     private static final int OTHER_SPOT = 0xFF8C8C8C;
 
-    private record Click(Spot spot, long at) {}
     private record Aim(double[] eye, double[] look, long at) {}
 
     private static BurrowFinderFeature feature;
@@ -69,7 +68,6 @@ public final class BurrowFinderClient {
     private static long lastInHub; // when you were last in the Hub, 0 = the burrows from then are already forgotten
 
     private static final Map<Spot, Long> clicks = new HashMap<>(); // blocks you dug at in the last few seconds
-    private static Click lastClick;
     private static final Map<Spot, BurrowArrow> arrows = new HashMap<>();
     private static final Map<Spot, BurrowArrow.Reach> unsolved = new HashMap<>(); // arrows that fit no block yet
     private static long arrowWanted; // when a burrow was dug whose arrow hasn't been read yet, 0 = none
@@ -116,7 +114,7 @@ public final class BurrowFinderClient {
     public static void clear() {
         book.clear();
         clicks.clear(); arrows.clear(); unsolved.clear();
-        lastClick = null; aim = null; trail = null; estimate = null; warp = null;
+        aim = null; trail = null; estimate = null; warp = null;
         arrowWanted = 0;
     }
 
@@ -133,7 +131,6 @@ public final class BurrowFinderClient {
         if (player != Minecraft.getInstance().player || !active() || !isSpade(player.getMainHandItem())) return;
         long now = System.currentTimeMillis();
         Spot s = new Spot(pos.getX(), pos.getY(), pos.getZ());
-        lastClick = new Click(s, now);
         clicks.put(s, now);
     }
 
@@ -168,15 +165,17 @@ public final class BurrowFinderClient {
             warpedTo = null;
             return;
         }
-        Spot spot = lastClick != null && now - lastClick.at() < CLICK_MS ? lastClick.spot() : null;
         Matcher m = DUG.matcher(line);
         if (m.matches()) {
+            Player me = Minecraft.getInstance().player;
+            List<Spot> clicked = recentClicks(now);
+            Spot spot = me == null ? book.clickedBurrow(clicked) : book.finishedBurrow(clicked, me.getX(), me.getY(), me.getZ());
             int step = m.group(1) == null ? 0 : Integer.parseInt(m.group(1)), total = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
             boolean finished = line.startsWith("You finished") || (total > 0 && step == total);
-            log("dug {} step {}/{}", spot, step, total);
+            log("dug {} step {}/{}, last click {}, marked: {}", spot, step, total, clicked.isEmpty() ? null : clicked.get(0), spot != null && book.at(spot) != null);
             BurrowSpeedClient.TRAVEL.left(now);
             if (spot != null) {
-                if (finished || total == 0) book.remove(spot, now); else book.dug(spot, step, total, now);
+                if (finished || total == 0) book.finished(spot, now); else book.dug(spot, step, total, now);
             }
             if (finished) {
                 Player p = Minecraft.getInstance().player;
@@ -187,9 +186,16 @@ public final class BurrowFinderClient {
             return;
         }
         DianaChat.Event e = DianaChat.parse(line);
-        if (e == null || spot == null) return;
+        Spot spot = e == null ? null : book.clickedBurrow(recentClicks(now));
+        if (spot == null) return;
         if (e.kind() == DianaChat.Kind.MOB) book.halfDug(spot, Type.MOB, now);
         else if (e.kind() == DianaChat.Kind.COINS || e.dugOut()) book.halfDug(spot, Type.TREASURE, now);
+    }
+
+    /** The blocks you clicked in the last few seconds, newest first. */
+    private static List<Spot> recentClicks(long now) {
+        return clicks.entrySet().stream().filter(e -> now - e.getValue() < CLICK_MS)
+                .sorted(Map.Entry.<Spot, Long>comparingByValue().reversed()).map(Map.Entry::getKey).toList();
     }
 
     private static void tellUseSpade() { if (GriffinClient.shows()) Alerts.show("Use Spade!", 0xFFFFFF55, true); }
@@ -261,8 +267,7 @@ public final class BurrowFinderClient {
         if (g == null) return;
         if (estimate != null && !estimate.equals(g.spot())) { book.forget(estimate); estimate = null; }
         boolean known = book.at(g.spot()) != null;
-        book.spade(g.spot(), now);
-        if (!known) estimate = g.spot();
+        if (book.spade(g.spot(), now) != null && !known) estimate = g.spot();
         if (g.exact()) { trailDone = true; arrowWanted = 0; }
         if (g.exact() || trail.size() % 10 == 0) log("spade trail, {} drips: {} exact={}", trail.size(), g.spot(), g.exact());
     }
@@ -283,7 +288,7 @@ public final class BurrowFinderClient {
         if (mc.level != level) { // burrows stay yours in every Hub, so they are kept for a while
             level = mc.level;
             clicks.clear(); arrows.clear(); unsolved.clear();
-            lastClick = null; aim = null; trail = null;
+            aim = null; trail = null;
             arrowWanted = 0;
         }
         warp = null;

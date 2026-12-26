@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.34.2",
+    "title": "Dug burrows clear right away",
+    "lines": [
+      "A Diana burrow marker now goes away the moment you finish digging it, also if you already clicked another block or used your spade."
+    ]
+  },
+  {
     "version": "0.34.1",
     "title": "No false heal warning after a warp",
     "lines": [
