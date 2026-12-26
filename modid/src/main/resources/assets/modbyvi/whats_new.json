@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.37.0",
+    "title": "Forge Timers",
+    "lines": [
+      "New Forge Timers (under Mining, off until you turn it on): what is in each forge slot, the time left, and an alert when something is ready.",
+      "It has not been tried on Hypixel yet."
+    ]
+  },
+  {
     "version": "0.34.0",
     "title": "Timers, deployable alerts and pet XP rate",
     "lines": [
