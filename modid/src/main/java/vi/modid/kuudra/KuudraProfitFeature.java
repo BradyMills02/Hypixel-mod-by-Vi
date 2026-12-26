@@ -44,6 +44,7 @@ public class KuudraProfitFeature extends Feature {
     public final Setting.Choice faction = add(new Setting.Choice("faction", "Your Faction (key cost)", List.of("Mage", "Barbarian"), "Mage"));
     // longer than other trackers: queueing and opening chests between runs is part of the job
     public final Setting.Slider discount = add(new Setting.Slider("key_discount", "Key Discount From Reputation (%)", 0, 0, 20, 1));
+    public final Setting.Slider petBonus = add(new Setting.Slider("kuudra_pet_bonus", "Kuudra Pet Extra Crimson Essence (%)", 0, 0, 20, 1));
     public final Setting.Slider idle = add(new Setting.Slider("afk_after", "Pause When Idle (min)", 5, 0, 30, 1));
     public final Setting.Choice view = add(TrackerUi.view("view", Views.SESSION));
     private final ResetArm resetArm = new ResetArm();
@@ -122,7 +123,7 @@ public class KuudraProfitFeature extends Feature {
 
     private void book(KuudraChestLogic.Chest chest) {
         KuudraChestLogic.Type type = chest.type();
-        KuudraChestLogic.Value value = KuudraChestLogic.value(named(chest.items()), KuudraProfitFeature::sell);
+        KuudraChestLogic.Value value = KuudraChestLogic.value(named(chest.items()), KuudraProfitFeature::sell, petBonus.get());
         KuudraChestLogic.Value key = type == KuudraChestLogic.Type.FREE ? null
                 : KuudraChestLogic.keyCost(chest.tier(), faction.get().equals("Mage") ? "ENCHANTED_MYCELIUM" : "ENCHANTED_RED_SAND", discount.get(),
                         KuudraProfitFeature::price);
