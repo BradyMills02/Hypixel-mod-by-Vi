@@ -284,17 +284,20 @@ public final class BurrowFinderClient {
         int left = CHUNKS_PER_TICK;
         for (int cx = HubGround.MIN_CX; cx <= HubGround.MAX_CX; cx++) for (int cz = HubGround.MIN_CZ; cz <= HubGround.MAX_CZ; cz++) {
             int i = HubGround.chunk(cx, cz);
-            if (hubRead.get(i) || !l.hasChunk(cx, cz)) continue;
+            if (hubRead.get(i) || !loaded(l, cx, cz)) continue;
             hub.read(cx, cz, BurrowFinderClient::ground);
             hubRead.set(i);
             if (--left == 0) return;
         }
     }
 
+    /** ClientLevel.hasChunk always says yes, and a chunk that isn't there reads as air. */
+    private static boolean loaded(ClientLevel l, int cx, int cz) { return l.getChunkSource().getChunkNow(cx, cz) != null; }
+
     private static Spot.Ground ground(Spot s) {
         ClientLevel l = Minecraft.getInstance().level;
         if (l == null) return Spot.Ground.UNKNOWN;
-        if (!l.hasChunk(s.x() >> 4, s.z() >> 4)) return hub.at(s);
+        if (!loaded(l, s.x() >> 4, s.z() >> 4)) return hub.at(s);
         BlockPos pos = new BlockPos(s.x(), s.y(), s.z());
         boolean grass = l.getBlockState(pos).is(Blocks.GRASS_BLOCK) || clicks.containsKey(s) && l.getBlockState(pos).isAir();
         if (!grass) return Spot.Ground.BAD;
