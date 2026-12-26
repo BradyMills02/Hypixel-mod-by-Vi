@@ -7,10 +7,6 @@ jobs:
     steps:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for a in 17881856178:old 17883441025:mid 17884516567:new; do n=${a#*:}; gh api repos/$GITHUB_REPOSITORY/actions/artifacts/${a%%:*}/zip > $n.zip; sha256sum $n.zip; unzip -l $n.zip; mkdir -p $n/jar; unzip -q $n.zip -d $n/zip; for j in $(find $n/zip -name '*.jar'); do sha256sum $j; unzip -q -o $j -d $n/jar; done; (cd $n/jar; find . -type f | sort | xargs -d '\n' sha256sum | awk '{h=$1;$1="";print $0" "h}' > ../../$n.txt); echo "FILES $n $(wc -l < $n.txt)"; done
-          for p in "old mid" "old new"; do set -- $p; echo "DIFF $p"; diff $1.txt $2.txt | cut -c1-140 || true; done
-          echo "TYPES new"; find new/jar -type f | sed 's/.*\.//' | sort | uniq -c; echo "NOT TEXT/CLASS/IMAGE"; find new/jar -type f -print0 | xargs -0 file | grep -vE "class data|text|JSON|PNG|Ogg|TrueType" || true
-          echo "MANIFEST"; cat new/jar/META-INF/MANIFEST.MF; cat new/jar/fabric.mod.json
-          echo "SUSPECT STRINGS"; grep -rlaE "ProcessBuilder|java/lang/Runtime|defineClass|URLClassLoader" new/jar | sort > s_new; grep -rlaE "ProcessBuilder|java/lang/Runtime|defineClass|URLClassLoader" old/jar | sort > s_old; cat s_new; echo "old:"; cat s_old
-          echo "new urls:"; diff <(grep -rhoaE "https?://[A-Za-z0-9./_-]+" old/jar --include=*.class | sort -u) <(grep -rhoaE "https?://[A-Za-z0-9./_-]+" new/jar --include=*.class | sort -u) || true
-          sudo apt-get update -qq && sudo apt-get install -y -qq clamav >/dev/null 2>&1; sudo systemctl stop clamav-freshclam || true; sudo freshclam 2>&1 | tail -4; clamscan --version; clamscan -r new.zip new/zip old.zip || true
+          for a in 17884516567:new 17884277612:second; do n=${a#*:}; gh api repos/$GITHUB_REPOSITORY/actions/artifacts/${a%%:*}/zip > $n.zip; mkdir -p $n; unzip -q $n.zip -d $n; mkdir $n/jar; unzip -q $n/*.jar -d $n/jar; done
+          echo "SECOND BUILD DIFF"; diff -r new/jar second/jar && echo "all files identical"
+          echo "REFS"; for c in 'client/BurrowFinderClient' 'client/BurrowFinderClient$1' 'client/BurrowFinderClient$2' 'client/BurrowFinderClient$Aim' diana/BurrowArrow diana/BurrowBook 'diana/BurrowBook$Dig' 'diana/BurrowBook$Target' diana/HubGround diana/SpadeTrail 'diana/Spot$Ground' diana/Spot; do javap -v -p "new/jar/vi/modid/$c.class" 2>/dev/null | grep -E "= Class " | awk '{print $NF}'; done | sort -u | grep -v "^vi/modid"
