@@ -24,7 +24,8 @@ import static vi.modid.hud.Panel.*;
  * F7 / M7 Goldor phase progress, from lines like (wording from memory; Dungeon Debug Log writes the real ones):
  *   "Name activated a terminal! (3/7)"   "Name activated a lever! (5/7)"   "Name completed a device! (7/7)"
  *   "The gate has been destroyed!"        "The Core entrance is opening!"
- * A section ends when the count reaches its total (x/x); the next line with a lower count starts the next one.
+ * A section ends once the count is full (x/x) and its gate is destroyed, in either order; the last section has no gate and
+ * ends when the Core opens. If neither line shows up, the next line with a lower count ends it.
  */
 public final class TerminalsClient {
     private static final Pattern PROGRESS = Pattern.compile("^(\\w{1,16}) (activated|completed) a (terminal|lever|device)! \\((\\d+)/(\\d+)\\)$");
@@ -34,7 +35,7 @@ public final class TerminalsClient {
     private static Object lastLevel;
     private static int section, done, total;
     private static long sectionStart;
-    private static boolean gate;
+    private static boolean gate, closed;
     private static final List<Long> sectionTimes = new ArrayList<>();
     private static final Map<String, Integer> terminalsBy = new LinkedHashMap<>();
 
@@ -53,7 +54,7 @@ public final class TerminalsClient {
             lastLevel = mc.level;
             section = done = total = 0;
             sectionStart = 0;
-            gate = false;
+            gate = closed = false;
             sectionTimes.clear();
             terminalsBy.clear();
         }
@@ -70,27 +71,29 @@ public final class TerminalsClient {
         if (feature == null || !feature.isEnabled()) return;
         long now = System.currentTimeMillis();
         if (s.equals("The gate has been destroyed!")) {
-            gate = true;
+            if (section > 0 && !closed && done >= total) closeSection(now);
+            else gate = true;
             if (feature.gateAlert.get()) Alerts.show("Gate destroyed", GREEN, true);
             return;
         }
         if (s.startsWith("The Core entrance is opening")) {
-            if (section > 0 && done < total) closeSection(now);
+            if (section > 0 && !closed) closeSection(now);
             return;
         }
         Matcher m = PROGRESS.matcher(s);
         if (!m.matches()) return;
         int n = Integer.parseInt(m.group(4)), t = Integer.parseInt(m.group(5));
-        if (section == 0 || (done >= total && n <= total) || n < done) {
+        if (section == 0 || closed || n < done) {
             // new section
+            if (section > 0 && !closed) closeSection(now);
             section++;
             sectionStart = section == 1 ? DungeonRun.phases.getOrDefault("Goldor", now) : sectionStart;
-            gate = false;
+            closed = false;
         }
         done = n;
         total = t;
         if (m.group(3).equals("terminal")) terminalsBy.merge(m.group(1), 1, Integer::sum);
-        if (n >= t) closeSection(now);
+        if (n >= t && gate) closeSection(now);
     }
 
     private static void closeSection(long now) {
@@ -98,6 +101,8 @@ public final class TerminalsClient {
         sectionTimes.add(took);
         if (feature.sectionChat.get()) Chat.say("Section " + section + " done in §b" + DungeonRun.splitTime(took));
         sectionStart = now;
+        closed = true;
+        gate = false;
     }
 
     private static HudWidget.Content panel(boolean preview) {
@@ -112,7 +117,7 @@ public final class TerminalsClient {
         }
         long now = System.currentTimeMillis();
         if (section > 0) p.tag("S" + section, null);
-        boolean open = section > 0 && done < total;
+        boolean open = section > 0 && !closed;
         if (section == 0) p.line("Progress", LABEL, "waiting", GRAY, "", WHITE);
         else p.line("Progress", LABEL, done + "/" + total + (gate ? " · gate" : ""), done >= total ? GREEN : WHITE,
                 open ? DungeonRun.splitTime(now - sectionStart) : "", GOLD);

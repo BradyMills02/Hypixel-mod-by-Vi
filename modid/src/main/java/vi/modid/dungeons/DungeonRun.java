@@ -52,6 +52,8 @@ public final class DungeonRun {
     private static final Pattern DEATH = Pattern.compile("^☠ (\\w{1,16}) (?:was killed by |were killed by )?(.+?) and became a ghost\\.?$");
     private static final Pattern BLESSING = Pattern.compile("^DUNGEON BUFF! .*?Blessing of (\\w+) ([IVX]+)!?.*$");
 
+    // the whole message only, so a question like "mimic dead?" does not count
+    private static final Pattern MIMIC = Pattern.compile("(?i)^(?:party > [^:]+: (?:\\[[^\\]]+] )?)?mimic (?:dead|killed|slain)[!.]*$");
     private static final Pattern PARTY_PRINCE = Pattern.compile("(?i)^party > .*\\bprince (dead|killed)!?$");
     private static final Pattern PARTY_BAT = Pattern.compile("(?i)^party > .*\\bbat (dead|killed)!?$");
 
@@ -262,7 +264,7 @@ public final class DungeonRun {
             deathCause.put(who, m.group(2).trim());
         } else if ((m = BLESSING.matcher(s)).matches()) {
             blessings.put(Text.titleCase(m.group(1)), roman(m.group(2)) + blessings.getOrDefault(Text.titleCase(m.group(1)), 0));
-        } else if (s.toLowerCase(Locale.ROOT).matches("^party > .*mimic (dead|killed).*$|^mimic (dead|killed)!?$")) {
+        } else if (MIMIC.matcher(s).matches()) {
             mimicDead = true;
         } else if (s.equals("A Prince falls. +1 Bonus Score") || PARTY_PRINCE.matcher(s).matches()) {
             princeDead = true;

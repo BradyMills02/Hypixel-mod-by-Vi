@@ -127,15 +127,18 @@ public final class KuudraChestLogic {
 
     // ------------------------------------------------------------------ prices
 
-    /** Plain Crimson style armour is worth the essence it salvages into, not its auction price. */
-    public static Value value(List<Item> items, Prices prices) {
+    /**
+     * Plain Crimson style armour is worth the essence it salvages into, not its auction price.
+     * essenceBonus is the Kuudra pet's extra Crimson Essence in percent, on the essence a chest gives.
+     */
+    public static Value value(List<Item> items, Prices prices, double essenceBonus) {
         double coins = 0;
         int unpriced = 0;
         for (Item i : items) {
             double each = ARMOUR.matcher(i.id()).matches()
                     ? prices.each("ESSENCE_CRIMSON") * salvageEssence(i.name())
                     : best(i.id(), prices);
-            if (each > 0) coins += each * i.count();
+            if (each > 0) coins += each * i.count() * (i.id().equals("ESSENCE_CRIMSON") ? 1 + essenceBonus / 100 : 1);
             else unpriced++;
         }
         return new Value(coins, unpriced);

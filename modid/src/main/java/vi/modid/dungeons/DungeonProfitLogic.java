@@ -1,5 +1,7 @@
 package vi.modid.dungeons;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import vi.modid.tracker.PeriodLog;
 
 import java.util.LinkedHashMap;
@@ -30,6 +32,19 @@ public final class DungeonProfitLogic {
 
         /** The same chest at today's prices: prices may not have loaded yet when its menu was read. */
         public Chest priced() { return again == null ? this : again.get(); }
+    }
+
+    private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+
+    /** Lowest BIN id of a pet item, "SPIRIT;4" for a Legendary Spirit; "PET" (no price) if petInfo can't be read. */
+    public static String petPriceId(String petInfo) {
+        try {
+            JsonObject o = JsonParser.parseString(petInfo).getAsJsonObject();
+            int rarity = PET_RARITIES.indexOf(o.get("tier").getAsString());
+            return rarity < 0 ? "PET" : o.get("type").getAsString() + ";" + rarity;
+        } catch (RuntimeException e) {
+            return "PET";
+        }
     }
 
     /** "Wood" ... "Bedrock" for the reward line, else null. */
