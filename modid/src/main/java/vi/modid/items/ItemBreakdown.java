@@ -97,7 +97,7 @@ public final class ItemBreakdown {
             if (n > 0) out.add(new Part(c[1], n, buyPrice(c[2]) * n, -1, false, Kind.UPGRADE));
         }
         for (String[] f : FLAGS) {
-            if (!book && tag.getIntOr(f[0], 0) > 0)
+            if (!book && !f[2].equals(id) && tag.getIntOr(f[0], 0) > 0)
                 out.add(new Part(f[1], 1, buyPrice(f[2]), -1, false, Kind.UPGRADE));
         }
         ListTag scrolls = tag.getListOrEmpty("ability_scroll");
