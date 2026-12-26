@@ -1,5 +1,6 @@
 package vi.modid.lodestone.dungeons;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,9 +39,14 @@ public final class DungeonsRngMeterState {
 	private Logger logger;
 	private Map<String, Entry> entries = new LinkedHashMap<>();
 
-	public void load(Path configDir, Logger logger) {
+	public void init(Logger logger) {
 		this.logger = logger;
-		this.file = configDir.resolve("skyhub_lodestone_dungeons_rng_meter.json");
+		Profiles.store(() -> {}, this::load); // saved on every change
+	}
+
+	private void load() {
+		file = Profiles.file("skyhub_lodestone_dungeons_rng_meter.json");
+		entries = new LinkedHashMap<>();
 		Map<String, Entry> loaded = SafeFiles.readJson(file, GSON,
 				new TypeToken<LinkedHashMap<String, Entry>>() {
 				}.getType(), logger);

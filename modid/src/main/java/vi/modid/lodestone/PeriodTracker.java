@@ -1,5 +1,6 @@
 package vi.modid.lodestone;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -16,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Generic per-item Session/Daily/Total profit tracker, persisted to one JSON file.
+ * Generic per-item Session/Daily/Total profit tracker, persisted to one JSON file per SkyBlock profile.
  * Ported from Lodestone Profit Tracker's three-period design (ProfitSession/
  * DailyProfitTracker/TotalProfitTracker), consolidated into one reusable class instead of
  * three area-specific classes each, since every area needs the identical behavior:
@@ -54,22 +55,27 @@ public final class PeriodTracker {
 		}
 	}
 
-	private final Path file;
+	private final String name;
+	private Path file;
 	private final Logger logger;
 	private Data data = new Data();
 	private boolean dirty;
 	private long lastSave;
 
-	public PeriodTracker(Path file, Logger logger) {
-		this.file = file;
+	/** name: the file, listed in {@link Profiles}. */
+	public PeriodTracker(String name, Logger logger) {
+		this.name = name;
 		this.logger = logger;
-		load();
+		Profiles.store(this::saveOnExit, this::load);
 		// straight from the network thread: the game drops tasks that are still waiting for its own when you leave a server
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> saveOnExit());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveOnExit());
 	}
 
-	private void load() {
+	private synchronized void load() {
+		file = Profiles.file(name);
+		data = new Data();
+		dirty = false;
 		Data loaded = SafeFiles.readJson(file, GSON, Data.class, logger);
 		if (loaded != null) {
 			if (usable(loaded.session) && usable(loaded.daily) && usable(loaded.total)) {

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.35.0",
+    "title": "Separate stats for each SkyBlock profile",
+    "lines": [
+      "Every SkyBlock profile now has its own stats and trackers: minions, profit trackers, Diana, fishing, slayer, dungeons, shards, the Pet Wheel, the Shopping List and more. They change by themselves when you switch profile.",
+      "What you had so far is kept and goes to the profile you played last. If that is the wrong one, go to the right profile and type /lodestone profile claim.",
+      "Minions from another profile that are already in your list stay there. Remove them one by one in the Minion Fuel settings.",
+      "Your settings, panel positions, prices, waypoints and routes are still the same on every profile."
+    ]
+  },
+  {
     "version": "0.34.3",
     "title": "No more burrow guesses in the air",
     "lines": [

@@ -13,13 +13,26 @@
 6. In game press Right Shift to open the menu (rebindable in Controls).
 
 **Mod id is now `modbyvi`** (it was the template's `modid`). When you update, delete the old `modid-*.jar` from the
-mods folder, or both copies load. Your settings and trackers are kept (they live in `config/skyhub*.json`). If you had
+mods folder, or both copies load. Your settings and trackers are kept (settings live in `config/skyhub*.json`, trackers in
+`config/skyhub_profiles`). If you had
 changed the menu key, set it again in Controls.
 
 If the build fails, paste me the errors. The most likely spots are in
 `SkyHubClient.java` (keybind API) and `SkyHubScreen.java` (rendering/mouse API).
 
 ---
+# Separate stats for each SkyBlock profile (0.35.0)
+
+Stats and trackers are kept per SkyBlock profile and change by themselves when you switch. The profile comes from Hypixel's
+"Profile ID" chat line. Settings, panel positions, own prices, waypoints and routes are shared by all profiles.
+
+- Files: `config/skyhub_profiles/<profile id>/`. `profiles.json` next to those folders lists which ID is which profile.
+  Where a section below names a tracker file such as `config/skyhub_minions.json`, it is in that folder now.
+- Files from before 0.35.0 went to the profile you played last. The originals are in `config/skyhub_profiles/before_profiles`.
+- `/lodestone profile` says which profile is shown. `/lodestone profile claim` gives the old stats to the profile you are on
+  now; what was already counted on it goes to the other profile in return.
+- The Inferno Minion slots are set per profile too, since they describe the minions on it.
+
 # Mining Profit Tracker (v0.2)
 
 Enable it in the menu: Mining tab > Mining Profit Tracker (toggle on, click the card to open settings).

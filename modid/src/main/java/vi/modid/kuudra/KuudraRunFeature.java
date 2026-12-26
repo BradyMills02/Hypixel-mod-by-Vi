@@ -1,5 +1,6 @@
 package vi.modid.kuudra;
 
+import vi.modid.core.Profiles;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vi.modid.alerts.Alerts;
@@ -11,7 +12,6 @@ import vi.modid.hud.HudManager;
 import vi.modid.hud.HudWidget;
 import vi.modid.hud.Panel;
 
-import java.nio.file.Path;
 
 import static vi.modid.hud.Panel.*;
 
@@ -47,8 +47,8 @@ public class KuudraRunFeature extends Feature {
         return add(s);
     }
 
-    public void init(Path configDir) {
-        store.load(configDir.resolve("skyhub_kuudra.json"));
+    public void init() {
+        Profiles.store(store::save, () -> store.load(Profiles.file("skyhub_kuudra.json")));
     }
 
     /** Hooks the panel, the end of run message and the chest reminder to the run reader. */

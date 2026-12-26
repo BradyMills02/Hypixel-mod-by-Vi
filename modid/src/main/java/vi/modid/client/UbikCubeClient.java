@@ -1,5 +1,6 @@
 package vi.modid.client;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -29,7 +30,7 @@ import static vi.modid.hud.Panel.*;
 
 /**
  * Ubik's Cube cooldown. A Split or Steal match ends with "You earned X Motes in this match!" (X can be 0 when you
- * were stolen from). That message starts a real-time timer saved to config/skyhub_rift.json, so it keeps counting
+ * were stolen from). That message starts a real-time timer saved per SkyBlock profile in skyhub_rift.json, so it keeps counting
  * while the game is closed. When it runs out we remind you once (chat + sound), optionally again every N minutes.
  */
 public final class UbikCubeClient {
@@ -48,10 +49,9 @@ public final class UbikCubeClient {
 
     private UbikCubeClient() {}
 
-    public static void register(UbikCubeFeature f, Path configDir) {
+    public static void register(UbikCubeFeature f) {
         feature = f;
-        file = configDir.resolve("skyhub_rift.json");
-        load();
+        Profiles.store(UbikCubeClient::save, UbikCubeClient::load);
         ClientTickEvents.END_CLIENT_TICK.register(UbikCubeClient::tick);
         vi.modid.skyblock.ChatFeed.register((message, overlay) -> {
             if (!overlay) onChat(Text.strip(message.getString()));
@@ -140,7 +140,9 @@ public final class UbikCubeClient {
     }
 
     private static void load() {
-        if (file == null || !Files.exists(file)) return;
+        file = Profiles.file("skyhub_rift.json");
+        readyAt = remindedAt = 0;
+        if (!Files.exists(file)) return;
         try (Reader r = Files.newBufferedReader(file)) {
             JsonObject o = JsonParser.parseReader(r).getAsJsonObject();
             if (o.has("ubik_ready_at")) readyAt = o.get("ubik_ready_at").getAsLong();

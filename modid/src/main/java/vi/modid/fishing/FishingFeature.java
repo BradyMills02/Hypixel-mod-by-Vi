@@ -1,5 +1,6 @@
 package vi.modid.fishing;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -93,13 +94,17 @@ public class FishingFeature extends Feature {
         defaults.put("Sponge", "npc");
         pricer.init(configDir, "skyhub_fishing_prices.json", defaults);
         SeaCreatureData.init(configDir);
-        file = configDir.resolve("skyhub_fishing.json");
+        Profiles.store(this::saveOnExit, this::load);
+    }
+
+    private void load() {
+        file = Profiles.file("skyhub_fishing.json");
         Map<String, FishingStats> saved = new LinkedHashMap<>();
         Map<String, FishingStats> loaded = SafeFiles.readJson(file, GSON, new TypeToken<Map<String, FishingStats>>() {}.getType(), LOGGER);
         if (loaded != null) saved.putAll(loaded);
         saved.values().removeIf(java.util.Objects::isNull);
         tracker = new FishingTracker(saved);
-        periodsFile = configDir.resolve("skyhub_fishing_periods.json");
+        periodsFile = Profiles.file("skyhub_fishing_periods.json");
         tracker.load(SafeFiles.readJson(periodsFile, GSON, new TypeToken<Periods<Map<String, FishingStats>>>() {}.getType(), LOGGER));
     }
 

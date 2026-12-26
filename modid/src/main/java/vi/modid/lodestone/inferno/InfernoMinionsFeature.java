@@ -1,8 +1,10 @@
 package vi.modid.lodestone.inferno;
 
+import vi.modid.core.Profiles;
 import java.io.IOException;
 import vi.modid.core.ConfigManager;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import vi.modid.core.SafeFiles;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,6 +12,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,6 +63,7 @@ public class InfernoMinionsFeature extends Feature {
 	public PeriodTracker confirmed;
 	/** What the fuel cost, Session/Daily/Total like {@link #confirmed}, and the profit per day. */
 	public InfernoFuelLog fuelLog;
+	private static final String SLOTS_FILE = "skyhub_lodestone_inferno_slots.json";
 	/** When each slot's fuel runs out, kept across restarts so the same fuel is never paid for twice. */
 	private Path expiryFile;
 	public final InfernoMinionGroup[] groups = new InfernoMinionGroup[8];
@@ -117,16 +121,64 @@ public class InfernoMinionsFeature extends Feature {
 		return setting;
 	}
 
-	public void init(Path configDir) {
-		confirmed = new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_confirmed.json"), LOGGER);
-		expiryFile = configDir.resolve("skyhub_lodestone_inferno_fuel_expiry.json");
-		long[] expiry = SafeFiles.readJson(expiryFile, new Gson(), long[].class, LOGGER);
-		for (int i = 0; expiry != null && i < Math.min(expiry.length, groups.length); i++) {
-			groups[i].fuelExpiresAtMillis = expiry[i];
+	public void init() {
+		confirmed = new PeriodTracker("skyhub_lodestone_inferno_confirmed.json", LOGGER);
+		PeriodTracker fuelBeforeLog = new PeriodTracker("skyhub_lodestone_inferno_fuel_spent.json", LOGGER);
+		Profiles.store(this::saveSlots, () -> load(fuelBeforeLog));
+	}
+
+	private void load(PeriodTracker fuelBeforeLog) {
+		if (Profiles.switched()) {
+			loadSlots();
 		}
-		fuelLog = new InfernoFuelLog(configDir.resolve("skyhub_lodestone_inferno_fuel_log.json"),
-				new PeriodTracker(configDir.resolve("skyhub_lodestone_inferno_fuel_spent.json"), LOGGER),
+		expiryFile = Profiles.file("skyhub_lodestone_inferno_fuel_expiry.json");
+		long[] expiry = SafeFiles.readJson(expiryFile, new Gson(), long[].class, LOGGER);
+		for (int i = 0; i < groups.length; i++) {
+			groups[i].fuelExpiresAtMillis = expiry != null && i < expiry.length ? expiry[i] : -1;
+		}
+		fuelLog = new InfernoFuelLog(Profiles.file("skyhub_lodestone_inferno_fuel_log.json"), fuelBeforeLog,
 				expiry(), System.currentTimeMillis(), LOGGER);
+	}
+
+	/**
+	 * The slots are settings, but they describe the minions on one profile. The profile being played has them in
+	 * skyhub.json like any setting; this file keeps them for when you come back from another profile.
+	 */
+	private void saveSlots() {
+		JsonObject slots = new JsonObject();
+		slotSettings().forEach(s -> slots.add(s.id(), s.toJson()));
+		Path file = Profiles.file(SLOTS_FILE);
+		try {
+			SafeFiles.write(file, slots.toString());
+		} catch (IOException e) {
+			LOGGER.warn("Failed to save {}", file, e);
+		}
+	}
+
+	private void loadSlots() {
+		JsonObject saved = SafeFiles.readJson(Profiles.file(SLOTS_FILE), new Gson(), JsonObject.class, LOGGER);
+		slotSettings().forEach(s -> {
+			toDefault(s);
+			if (saved == null || !saved.has(s.id())) {
+				return;
+			}
+			try {
+				s.fromJson(saved.get(s.id()));
+			} catch (RuntimeException e) {
+				LOGGER.warn("Bad saved value for {}", s.id());
+			}
+		});
+		syncGroupsFromSettings();
+		ConfigManager.save();
+	}
+
+	private static <T> void toDefault(Setting<T> s) {
+		s.set(s.defaultValue());
+	}
+
+	private Stream<Setting<?>> slotSettings() {
+		List<Setting.Group> slots = Arrays.asList(slotGroups);
+		return settings().stream().filter(s -> s.persistent() && slots.contains(s.group()));
 	}
 
 	private long[] expiry() {

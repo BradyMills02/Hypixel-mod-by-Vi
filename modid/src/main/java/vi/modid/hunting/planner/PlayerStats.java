@@ -1,5 +1,6 @@
 package vi.modid.hunting.planner;
 
+import vi.modid.core.Profiles;
 import vi.modid.core.SafeFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -7,7 +8,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +30,7 @@ public final class PlayerStats {
     private PlayerStats() {}
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("skyhub_shard_planner_stats.json");
+        return Profiles.file("skyhub_shard_planner_stats.json");
     }
 
     private static Saved saved() {
@@ -39,6 +39,9 @@ public final class PlayerStats {
         if (saved == null) saved = new Saved();
         return saved;
     }
+
+    /** Written on every change, so a profile change only has to read the other file. */
+    public static void init() { Profiles.store(() -> {}, () -> saved = null); }
 
     /** Call every client tick; reads the tab list every five seconds. */
     public static void tick(Minecraft mc) {

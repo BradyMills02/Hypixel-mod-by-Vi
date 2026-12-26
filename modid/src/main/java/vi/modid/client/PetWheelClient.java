@@ -37,7 +37,6 @@ import vi.modid.skyblock.ChatFeed;
 import vi.modid.skyblock.Text;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,9 +55,9 @@ public final class PetWheelClient {
 
     private PetWheelClient() {}
 
-    public static void register(PetWheelFeature f, KeyMapping.Category category, Path configDir) {
+    public static void register(PetWheelFeature f, KeyMapping.Category category) {
         feature = f;
-        PetWheelStore.load(configDir);
+        PetWheelStore.init();
         openKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.modbyvi.pet_wheel", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, category));
         feature.key.attach(openKey);

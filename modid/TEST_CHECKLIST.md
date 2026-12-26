@@ -10,6 +10,7 @@
 - Kuudra Profit: set your faction and Key Discount, then check the key cost against the in game shop. [kuudra chest]
 - Kuudra Run: check run time, each phase, supplies, the summary and the chest reminder. [kuudra]
 - Profit Summary (Misc Settings): check the numbers match the single trackers and the 14 day chart.
+- Separate profiles: switch SkyBlock profile, check the Minion Fuel list and trackers change, switch back and check they return. [profiles]
 
 # 2. Never tried on Hypixel: items
 - Item Search (press O): open each storage once. Try tabs, sorting, prices and clicking an item to light it up.

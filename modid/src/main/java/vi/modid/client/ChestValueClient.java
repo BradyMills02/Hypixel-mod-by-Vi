@@ -2,7 +2,6 @@ package vi.modid.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -113,7 +112,7 @@ public final class ChestValueClient {
 
     public static void register(ChestValueFeature f) {
         feature = f;
-        f.kismetLog.load(FabricLoader.getInstance().getConfigDir());
+        f.kismetLog.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             watchReroll(mc);
             if (feature.isEnabled() && chestMenu() != null) {
