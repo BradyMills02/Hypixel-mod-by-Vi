@@ -46,3 +46,12 @@
 - Sack Pickup Log: pick up a few things into sacks. [sack log]
 - Commissions, Active Pet Display, Quiver Warning, Hoppity Egg Alert. [mining info] [pet display] [quiver] [hoppity egg]
 - Diana: highlight, cocoon marker, crown. [diana highlight] [cocoon marker] [diana crown]
+
+# 5. Added by the other branch, wording not confirmed
+- Dungeon waypoints: copy them from Odin, run /vidwp import, then take secrets and check their waypoints hide. [dungeon]
+- Split or Steal Rounds and Century Cakes: play a game, eat a cake, check the counts and timers. [split or steal] [century cakes]
+- Bazaar Price Alerts: set a price that is already reached and check the alert. [bazaar alerts]
+- Burrow Finder and Only With A Griffin: dig a chain with and without your Griffin. [burrow finder] [griffin check]
+- Crystal Hollows: compass, metal detector, powder chests and their loot, Nucleus loot, worms and golden goblin. [compass] [metal detector] [treasure chest] [chest loot] [nucleus loot] [worm] [goblin]
+- Waypoints from party coordinates, mining or foraging route import, sea creature alert. [waypoints] [routes] [sea creature alert]
+- Tab list: run /lodestone tab and paste the result. [tab dump]
