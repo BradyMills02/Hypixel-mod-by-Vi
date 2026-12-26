@@ -45,10 +45,14 @@ public final class SvenT5Client {
                 .where(HudWidget.Where.SLAYER).when(HudWidget.When.SLAYER));
     }
 
-    private static void render(WorldRender.Frame fr) {
-        if (!feature.isEnabled() || !tracker.active()) return;
+    /** Never through walls: nothing is drawn for a target you can't see, and blocks hide what is drawn. */
+    private static void render(WorldRender.Frame frame) {
+        var me = Minecraft.getInstance().player;
+        if (me == null || !feature.isEnabled() || !tracker.active()) return;
+        WorldRender.Frame fr = frame.occluded();
         // the boss itself whenever it's out; never while it's inside a chief
-        if (feature.showBoss.get() && !tracker.bossHidden() && tracker.bossTag() != null && !tracker.bossTag().isRemoved()) {
+        if (feature.showBoss.get() && !tracker.bossHidden() && tracker.bossTag() != null && !tracker.bossTag().isRemoved()
+                && me.hasLineOfSight(tracker.bossBody() != null ? tracker.bossBody() : tracker.bossTag())) {
             var body = tracker.bossBody();
             Vec3 tp = tracker.bossTag().position();
             AABB b = body != null ? body.getBoundingBox().inflate(0.25)
@@ -64,7 +68,7 @@ public final class SvenT5Client {
         Chief t = tracker.bossHidden() ? tracker.target() : null;
         for (Pup p : tracker.pups().values()) {
             boolean isTarget = p.type() == t;
-            if (!isTarget) continue;
+            if (!isTarget || !p.visibleTo(me)) continue;
             // the box outline itself now comes from SvenGlowHighlight's real vanilla glow
             // (yellow likely, green confirmed) instead of being drawn here
             int col = tracker.confirmed() ? GREEN : YELLOW;

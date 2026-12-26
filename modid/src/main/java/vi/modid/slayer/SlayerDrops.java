@@ -20,11 +20,32 @@ final class SlayerDrops {
     /** The drop lines can arrive just before or just after the kill line. */
     static final long BEFORE_KILL_MS = 2_000, AFTER_KILL_MS = 10_000;
 
+    private static final Pattern SLAIN = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$");
+    private static final Pattern COMPLETE = Pattern.compile("^SLAYER QUEST COMPLETE!?$");
+    private static final Pattern QUEST_OVER = Pattern.compile("^SLAYER QUEST (?:STARTED|FAILED)!?$");
+    /** Both kill lines can arrive for one boss. */
+    private static final long SAME_KILL_MS = 5_000;
+
     record Drop(String name, long count) {}
     private record Held(Drop drop, long at) {}
 
     private final List<Held> held = new ArrayList<>();
     private long diedAt = Long.MIN_VALUE / 2;
+    private long killedAt = Long.MIN_VALUE / 2;
+    /** A "SLAIN" boss was counted and its "COMPLETE" line (when claimed at Maddox) has not come yet. */
+    private boolean claimDue;
+
+    /** True when this chat line means one more boss was killed. */
+    boolean newKill(String line, long now) {
+        if (QUEST_OVER.matcher(line).matches()) claimDue = false;
+        boolean slain = SLAIN.matcher(line).matches();
+        if (!slain && !COMPLETE.matcher(line).matches()) return false;
+        boolean claim = !slain && claimDue;
+        claimDue = slain;
+        if (claim || now - killedAt <= SAME_KILL_MS) return false;
+        killedAt = now;
+        return true;
+    }
 
     /** The drops to count now that this chat line has arrived. */
     List<Drop> accept(String line, boolean questOnSidebar, long now) {

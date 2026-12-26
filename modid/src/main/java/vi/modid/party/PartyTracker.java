@@ -37,6 +37,7 @@ public final class PartyTracker {
     private static final Pattern KICKED_OFFLINE = Pattern.compile("^Kicked " + NAME + " because they were offline\\.$");
     private static final Pattern DISCONNECT_REMOVED = Pattern.compile("^" + NAME + " was removed from your party because they disconnected\\.?$");
     private static final Pattern TRANSFERRED = Pattern.compile("^The party was transferred to " + NAME + " by " + NAME + "$");
+    private static final Pattern TRANSFERRED_LEFT = Pattern.compile("^The party was transferred to " + NAME + " because " + NAME + " left\\.?$");
     private static final Pattern PARTY_FINDER = Pattern.compile("^Party Finder > " + NAME + " joined the (?:dungeon )?group!.*$");
     private static final Pattern PARTY_CHAT = Pattern.compile("^Party > " + NAME + ": .*$");
     private static final Pattern LIST_HEADER = Pattern.compile("^Party Members \\(\\d+\\)$");
@@ -128,6 +129,7 @@ public final class PartyTracker {
             return;
         }
         if ((m = TRANSFERRED.matcher(line)).matches()) { add(m.group(1)); add(m.group(2)); return; }
+        if ((m = TRANSFERRED_LEFT.matcher(line)).matches()) { add(m.group(1)); remove(m.group(2)); scheduleRefresh(); return; }
         if ((m = PARTY_FINDER.matcher(line)).matches()) { add(m.group(1)); scheduleRefresh(); return; }
         if (LIST_HEADER.matcher(line).matches()) { clearSilently(); return; }
         if ((m = LIST_LINE.matcher(line)).matches()) {

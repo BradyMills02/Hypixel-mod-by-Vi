@@ -26,7 +26,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import static vi.modid.hud.Panel.*;
 
@@ -39,7 +38,6 @@ import static vi.modid.hud.Panel.*;
  */
 public class SlayerLootFeature extends Feature {
     private static final Logger LOGGER = LoggerFactory.getLogger("skyhub");
-    private static final Pattern KILL = Pattern.compile("^(?:NICE! )?SLAYER BOSS SLAIN!?$");
 
     /** Off hides the panel only; counting depends on isEnabled(), so it keeps going. */
     public final Setting.Bool showPanel = add(new Setting.Bool("show_panel", "Show Panel (off = hidden, still counts)", true));
@@ -111,12 +109,10 @@ public class SlayerLootFeature extends Feature {
 
     void onChat(String s) {
         long now = System.currentTimeMillis();
-        if (KILL.matcher(s).matches()) {
+        if (filter.newKill(s, now)) {
             log.activity(now);
-            if (now - lastKill > 5_000) log.add(p -> p.bosses++);
+            log.add(p -> p.bosses++);
             lastKill = now;
-            addDrops(filter.accept(s, questOnSidebar, now), now);
-            return;
         }
         if (debug.get() && s.contains("DROP!")) LOGGER.info("[slayer loot] '{}' (quest on sidebar: {})", s, questOnSidebar);
         addDrops(filter.accept(s, questOnSidebar, now), now);
