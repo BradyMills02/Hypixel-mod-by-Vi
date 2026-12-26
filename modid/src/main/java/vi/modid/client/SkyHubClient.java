@@ -108,6 +108,7 @@ public class SkyHubClient implements ClientModInitializer {
         vi.modid.kuudra.KuudraRun.onEnd(Features.KUUDRA_PROFIT::runEnded);
         Features.VISITORS.install();
         Features.CROP_FEVER.install();
+        GreenhouseClient.register(Features.GREENHOUSE, Features.GREENHOUSE_PANEL);
         Features.GLACITE.install();
         Features.SACK_LOG.install();
         Features.QUIVER_WARNING.install();
@@ -179,6 +180,7 @@ public class SkyHubClient implements ClientModInitializer {
     private static final String[] HELP = {
             "/lodestone - open the menu",
             "/lodestone search - find any item you own",
+            "/lodestone greenhouse - plan your greenhouse and see which mutations to grow",
             "/lodestone whatsnew - what changed in each version",
             "/lodestone profit - profit from all trackers",
             "/lodestone profile - which SkyBlock profile the trackers show",

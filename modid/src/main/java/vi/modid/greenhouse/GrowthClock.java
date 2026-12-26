@@ -9,6 +9,8 @@ public final class GrowthClock {
 
     /** When it grows next, and how long a cycle takes. 0 = not known. */
     public long next, cycle;
+    /** True once {@link #next} has passed without knowing what comes after it. */
+    public boolean over;
     /** The longest wait the menu has shown: a cycle takes at least that long. */
     public long longest;
 
@@ -29,16 +31,19 @@ public final class GrowthClock {
             }
         }
         next = at;
+        over = false;
     }
 
     /** True while the next growth is known to be ahead. */
     public boolean known(long now) { return next > now; }
 
-    /** Moves on past cycles that are over. Returns how many went by; without a cycle length it can't, so {@link #known} turns false. */
+    /** Moves on past cycles that are over. Returns how many went by. Without a cycle length that is one, once, and then {@link #known} is false. */
     public int advance(long now) {
         if (next <= 0 || now < next) return 0;
         if (cycle <= 0) {
-            return 0;
+            if (over) return 0;
+            over = true;
+            return 1;
         }
         int n = (int) ((now - next) / cycle) + 1;
         next += n * cycle;

@@ -17,7 +17,7 @@ final class MenuLayout {
     /** Section titles in the order they are shown. Tabs with subcategories use those names. */
     private static final List<String> ORDER = List.of(
             "Mod", "Alerts",
-            "Pests", "Garden",
+            "Pests", "Garden", "Greenhouse",
             "Tracking", "Alerts and timers",
             "Profit and info", "Glacite", "Crystal Hollows",
             "General", "Slayers", "Kuudra",
@@ -31,6 +31,7 @@ final class MenuLayout {
             Map.entry("mod_settings", "Mod"), Map.entry("other_mods", "Mod"), Map.entry("alerts", "Alerts"),
             Map.entry("pest_alert", "Pests"), Map.entry("pest_swap", "Pests"),
             Map.entry("garden_visitors", "Garden"), Map.entry("crop_fever", "Garden"),
+            Map.entry("greenhouse_planner", "Greenhouse"), Map.entry("greenhouse_panel", "Greenhouse"),
             Map.entry("fishing_tracker", "Tracking"), Map.entry("trophy_checklist", "Tracking"),
             Map.entry("hook_timer", "Alerts and timers"), Map.entry("sea_creature_alert", "Alerts and timers"),
             Map.entry("bait_warning", "Alerts and timers"),
